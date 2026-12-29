@@ -23,7 +23,7 @@ const app = express();
 const PORT = 3000;
 
 app.use(session({
-  secret: 'yeshey010',
+  secret: process.env.SESSION_SECRET, // set this in your environment
   resave: false,
   saveUninitialized: false,
   cookie: { 
@@ -36,15 +36,7 @@ app.use(session({
 
 const bcrypt = require('bcrypt');
 const { console } = require('inspector');
-//const pool = mysql.createPool({
-  //host: '172.30.85.184',
-  //user: 'ysam',
-  //password: '1510',
-  //database: 'gmcias',
-  //waitForConnections: true,
-  //connectionLimit: 10,
-  //queueLimit: 0
-//});
+
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
@@ -80,15 +72,7 @@ const BASE_URL = "http://localhost:3000"
 //Database connection
 // Use mysql2/promise for easier async/await
 //-------------------
-//const connection = mysql.createPool({ // Using a pool is generally better for performance
-  //  host:'172.30.85.184',//'157.10.136.152',//'172.21.22.9', // '202.144.155.22',Database Host
-   // user: 'ysam', // Database User
-    //password: '1510', // Database Password
-    //database: 'gmcias', // Database Name
-    //waitForConnections: true,
-    //connectionLimit: 10,
-    //queueLimit: 0
-//});
+
 const connection = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
