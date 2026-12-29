@@ -135,13 +135,13 @@
     const password = document.getElementById('password').value;
     const contact = document.getElementById('contact').value;
     const email = document.getElementById('email').value;
-    const ulevel = 2;
+    //const ulevel = 2;
     
     try {
       const response = await fetch('/registeruser', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password, contact, email, ulevel }),
+        body: JSON.stringify({ username, password, contact, email }),
       });
 
       const result = await response.text();

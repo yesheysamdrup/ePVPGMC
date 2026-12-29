@@ -73,6 +73,19 @@ const BASE_URL = "http://localhost:3000"
 // Use mysql2/promise for easier async/await
 //-------------------
 
+const bcrypt = require('bcrypt');
+const { console } = require('inspector');
+const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0
+});
+
+
 const connection = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
@@ -413,67 +426,28 @@ function noCache(req, res, next) {
 }
 // Inside your route handler:
 app.post('/registeruser', async (req, res) => {
-  const { username, password, contact, email , ulevel} = req.body;
-
-  if (
-    typeof username !== 'string' ||
-    typeof password !== 'string' ||
-    !username.trim() ||
-    !password
-  ) {
-    return res.status(400).json({
-      success: false,
-      message: 'Username and password are required.'
-    });
-  }
-
-  try {
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    connection.getConnection((err, conn) => {
-      if (err) {
-        console.error('Error getting connection:', err);
-        return res.status(500).json({
-          success: false,
-          message: 'Database connection error'
-        });
-      }
-      conn.query(
-  'INSERT INTO userT (`user`, `password`, `contact`, `email`, `userlevel`) VALUES (?, ?, ?, ?, ?)',
-  [username.trim(), hashedPassword, contact || null, email || null, 'user'],
-  (queryErr) => {
-    conn.release();
-
-    if (queryErr) {
-      console.error('Registration query error:', queryErr);
-
-      if (queryErr.code === 'ER_DUP_ENTRY') {
-        return res.status(409).json({
-          success: false,
-          message: 'Username or email already exists.'
-        });
-      }
-
-      return res.status(500).json({
-        success: false,
-        message: 'Could not register user.'
-      });
+    const { username, password, contact, email} = req.body;
+    if (!username || !password) {
+        return res.status(400).send('Username and password are required.');
     }
 
-    return res.status(201).json({
-      success: true,
-      message: 'User registered successfully!'
-    });
-  }
-);
-    });
-  } catch (err) {
-    console.error('Password hashing error:', err);
-    return res.status(500).json({
-      success: false,
-      message: 'Server error'
-    });
-  }
+    try {
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        // Either:
+        await pool.execute(
+            'INSERT INTO userT (user, password, contact,email) VALUES (?,?,?,?)',
+            [username, hashedPassword,contact, email]
+        );
+        res.send('User registered successfully!');
+    } catch (err) {
+        console.error(err);
+        if (err.code === 'ER_DUP_ENTRY') {
+            res.status(409).send('Username already exists.');
+        } else {
+            res.status(500).send('Error registering user.');
+        }
+    }
 });
 
 // // Your login route
