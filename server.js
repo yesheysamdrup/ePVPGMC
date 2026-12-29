@@ -423,7 +423,7 @@ app.post('/registeruser', async (req, res) => {
 
         // Either:
         await pool.execute(
-            'INSERT INTO users (user, password, contact,email) VALUES (?,?,?,?)',
+            'INSERT INTO userT (user, password, contact,email) VALUES (?,?,?,?)',
             [username, hashedPassword,contact, email]
         );
         res.send('User registered successfully!');
