@@ -1,6 +1,6 @@
 const express = require('express');
 const mysql = require('mysql2');
-const mysql = require('mysql2/promise');
+const mysql1 = require('mysql2/promise');
 //const mysql = require('mysql2/promise');
 const bodyParser = require('body-parser');
 const cors = require('cors');
@@ -76,7 +76,7 @@ const BASE_URL = "http://localhost:3000"
 
 const bcrypt = require('bcrypt');
 const { console } = require('inspector');
-const pool = mysql.createPool({
+const pool = mysql1.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
