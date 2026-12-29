@@ -1,5 +1,6 @@
 const express = require('express');
 const mysql = require('mysql2');
+const mysql = require('mysql2/promise');
 //const mysql = require('mysql2/promise');
 const bodyParser = require('body-parser');
 const cors = require('cors');
@@ -429,6 +430,9 @@ function noCache(req, res, next) {
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
 app.post('/registeruser', async (req, res) => {
   const { username, password, contact, email } = req.body;
 
@@ -454,10 +458,6 @@ app.post('/registeruser', async (req, res) => {
       ]
     );
 
-    if (result.affectedRows !== 1) {
-      return res.status(500).send('Insert did not add a row.');
-    }
-
     console.log('Inserted user ID:', result.insertId);
     return res.status(201).send('User registered successfully!');
   } catch (err) {
@@ -470,6 +470,7 @@ app.post('/registeruser', async (req, res) => {
     return res.status(500).send('Error registering user.');
   }
 });
+
 // // Your login route
 // app.post('/login', (req, res) => {
 //   const { user, password } = req.body;
