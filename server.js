@@ -73,21 +73,21 @@ const BASE_URL = "http://localhost:3000"
 // Use mysql2/promise for easier async/await
 //-------------------
 
-// const connection = mysql.createPool({
-//   host: process.env.DB_HOST,
-//   user: process.env.DB_USER,
-//   password: process.env.DB_PASSWORD,
-//   database: process.env.DB_NAME,
-//   waitForConnections: true,
-//   connectionLimit: 10,
-//   queueLimit: 0
-// });
+const connection = mysql.createPool({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0
+});
 
 // Wrap pool with promise API
 const promisePool = pool.promise();
 
 // // Test database connection on startup
-pool.getConnection((err, conn) => {
+connection.getConnection((err, conn) => {
     if (err) {
         console.error('Database Connection Error:', err.stack);
         // Depending on severity, you might want to exit the process here
@@ -412,55 +412,29 @@ function noCache(req, res, next) {
   next();
 }
 // Inside your route handler:
-// app.post('/registeruser', async (req, res) => {
-//     const { username, password, contact, email} = req.body;
-//     if (!username || !password) {
-//         return res.status(400).send('Username and password are required.');
-//     }
-
-//     try {
-//         const hashedPassword = await bcrypt.hash(password, 10);
-
-//         // Either:
-//         await pool.execute(
-//             'INSERT INTO userT (user, password, contact,email) VALUES (?,?,?,?)',
-//             [username, hashedPassword,contact, email]
-//         );
-//         res.send('User registered successfully!');
-//     } catch (err) {
-//         console.error(err);
-//         if (err.code === 'ER_DUP_ENTRY') {
-//             res.status(409).send('Username already exists.');
-//         } else {
-//             res.status(500).send('Error registering user.');
-//         }
-//     }
-// });
 app.post('/registeruser', async (req, res) => {
-  const { username, password, contact, email } = req.body;
-
-  if (!username || !password) {
-    return res.status(400).send('Username and password are required.');
-  }
-
-  try {
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    await pool.execute(
-      'INSERT INTO userT (`user`, `password`, contact, email) VALUES (?, ?, ?, ?)',
-      [username, hashedPassword, contact, email]
-    );
-
-    res.send('User registered successfully!');
-  } catch (err) {
-    console.error(err);
-
-    if (err.code === 'ER_DUP_ENTRY') {
-      return res.status(409).send('Username already exists.');
+    const { username, password, contact, email} = req.body;
+    if (!username || !password) {
+        return res.status(400).send('Username and password are required.');
     }
 
-    res.status(500).send('Error registering user.');
-  }
+    try {
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        // Either:
+        await pool.execute(
+            'INSERT INTO userT (user, password, contact,email) VALUES (?,?,?,?)',
+            [username, hashedPassword,contact, email]
+        );
+        res.send('User registered successfully!');
+    } catch (err) {
+        console.error(err);
+        if (err.code === 'ER_DUP_ENTRY') {
+            res.status(409).send('Username already exists.');
+        } else {
+            res.status(500).send('Error registering user.');
+        }
+    }
 });
 
 // // Your login route
@@ -505,97 +479,49 @@ app.post('/registeruser', async (req, res) => {
 //     });
 //   });
 // });
-// // Your login route
-// app.post('/login', (req, res) => {
-//   const { user, password, userlevel } = req.body;
-//   console.log('Received login:', user, password, userlevel);
+// Your login route
+app.post('/login', (req, res) => {
+  const { user, password, userlevel } = req.body;
+  console.log('Received login:', user, password, userlevel);
   
-//   // Get a connection from the pool
-//   connection.getConnection((err, conn) => {
-//     if (err) {
-//       console.error('Error getting connection:', err);
-//       return res.status(500).json({ success: false, message: 'Database connection error' });
-//     }
-//     // Query the user
-//     conn.query('SELECT * FROM userT WHERE user = ?', [user], async (err, results) => {
-//       conn.release();
-
-//       if (err) {
-//         console.error('Query error:', err);
-//         return res.status(500).json({ success: false, message: 'Query error' });
-//       }
-
-//       if (results.length === 0) {
-//         return res.status(401).json({ success: false, message: 'Invalid username or password' });
-//       }
-
-//       const userRecord = results[0];
-
-//       try {
-//         const match = await bcrypt.compare(password, userRecord.password);
-//         if (match) {
-//           req.session.user = { username: userRecord.user };
-//           // Send JSON with user level, no redirect
-//           // Assuming your user table has a 'userLevel' field
-//           return res.json({ success: true, userlevel: userRecord.userlevel });
-//         } else {
-//           return res.status(401).json({ success: false, message: 'Invalid username or password' });
-//         }
-//       } catch (bcryptErr) {
-//         console.error('Error comparing passwords:', bcryptErr);
-//         return res.status(500).json({ success: false, message: 'Server error' });
-//       }
-//     });
-//   });
-// });
-app.post('/login', async (req, res) => {
-  const { user, password } = req.body;
-
-  if (!user || !password) {
-    return res.status(400).json({
-      success: false,
-      message: 'Username and password are required'
-    });
-  }
-
-  try {
-    const [results] = await pool.execute(
-      'SELECT * FROM userT WHERE user = ?',
-      [user]
-    );
-
-    if (results.length === 0) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid username or password'
-      });
+  // Get a connection from the pool
+  connection.getConnection((err, conn) => {
+    if (err) {
+      console.error('Error getting connection:', err);
+      return res.status(500).json({ success: false, message: 'Database connection error' });
     }
+    // Query the user
+    conn.query('SELECT * FROM userT WHERE user = ?', [user], async (err, results) => {
+      conn.release();
 
-    const userRecord = results[0];
-    const match = await bcrypt.compare(password, userRecord.password);
+      if (err) {
+        console.error('Query error:', err);
+        return res.status(500).json({ success: false, message: 'Query error' });
+      }
 
-    if (!match) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid username or password'
-      });
-    }
+      if (results.length === 0) {
+        return res.status(401).json({ success: false, message: 'Invalid username or password' });
+      }
 
-    req.session.user = { username: userRecord.user };
+      const userRecord = results[0];
 
-    return res.json({
-      success: true,
-      userlevel: userRecord.userlevel
+      try {
+        const match = await bcrypt.compare(password, userRecord.password);
+        if (match) {
+          req.session.user = { username: userRecord.user };
+          // Send JSON with user level, no redirect
+          // Assuming your user table has a 'userLevel' field
+          return res.json({ success: true, userlevel: userRecord.userlevel });
+        } else {
+          return res.status(401).json({ success: false, message: 'Invalid username or password' });
+        }
+      } catch (bcryptErr) {
+        console.error('Error comparing passwords:', bcryptErr);
+        return res.status(500).json({ success: false, message: 'Server error' });
+      }
     });
-  } catch (err) {
-    console.error('Login error:', err);
-    return res.status(500).json({
-      success: false,
-      message: 'Server error'
-    });
-  }
+  });
 });
-
 
 app.post('/logout', (req, res) => {
     req.session.destroy(err=>{
