@@ -15,6 +15,7 @@ const multer = require('multer');
 const basicAuth = require('basic-auth');
 //const sharp = require('sharp');
 require('dotenv').config();
+const crypto = require('crypto');
 //app.use(express.json()); // to parse JSON request bodies
 
 const session = require('express-session');
@@ -6762,112 +6763,154 @@ app.post('/api/updateBoQ', async (req, res) => {
 //     });
 //   }
 // });
+const uploadDir010 = path.resolve(__dirname, 'uploads');
+fs.mkdirSync(uploadDir010, { recursive: true });
 
 const storage010 = multer.diskStorage({
-  destination: function (req, file, cb) {
-    const uploadPath = 'uploads/';
-    fs.mkdirSync(uploadPath, { recursive: true });
-    cb(null, uploadPath);
+  destination: (req, file, cb) => cb(null, uploadDir010),
+  filename: (req, file, cb) => {
+    // Never derive the stored filename from request fields or originalname.
+    cb(null, `${crypto.randomUUID()}${path.extname(file.originalname).toLowerCase()}`);
+  }
+});
+
+const upload010 = multer({
+  storage,
+  limits: {
+    files: 1,
+    fileSize: 5 * 1024 * 1024 // adjust as needed
   },
-  filename: function (req, file, cb) {
-    // Save with a temporary name, will rename later
-    const tempName = Date.now() + path.extname(file.originalname);
-    cb(null, tempName);
+  fileFilter: (req, file, cb) => {
+    const allowed = new Set(['image/jpeg', 'image/png', 'image/webp']);
+    cb(null, allowed.has(file.mimetype));
   }
 });
-const upload010 = multer({ storage: storage010 }); // Initialize multer
 
-app.post('/api/uploadAndUpdate', upload010.single('photo'), async (req, res) => {
-  const {
-    structureId,
-    structureNameId,
-    plotid,
-    owner,
-    cid,
-    dkaccount,
-    contact,
-    structureTypeId,
-    structureDescription,
-    photopath,
-    enumerator,
-    AoI
-  } = req.body;
-
-  console.log('Received data:', req.body);
-  console.log('File:', req.file);
-
-  if (!structureId) {
-    return res.status(400).json({ error: 'structureId is required' });
+//Checking login and valid structure ID in structure Table
+function requireLogin(req, res, next) {
+  if (!req.session?.user) {
+    return res.status(401).json({ error: 'Login required' });
   }
+  next();
+}
 
-  const fieldMap = {
-    structureNameId: 'structureNameId',
-    plotid: 'plotid',
-    owner: 'owner',
-    cid: 'cid',
-    dkaccount: 'dkaccount',
-    contact: 'contact',
-    structureTypeId: 'structureTypeId',
-    structureDescription: 'structureDescription',
-    enumerator: 'enumerator',
-    AoI: 'AoI',
-  };
+// async function requireStructureAccess(req, res, next) {
+//   try {
+//     const { structureId } = req.body;
 
-  const setClauses = [];
-  const params = [];
-  let photoUrl = null;
+//     if (!/^\d+$/.test(String(structureId || ''))) {
+//       return res.status(400).json({ error: 'Invalid structureId' });
+//     }
 
-  if (req.file) {
-    
-    const ext = path.extname(req.file.originalname);
-    const filename = `${plotid}-${structureId}${ext}`;
-    const uploadDir = path.join(__dirname, 'uploads');
+//     // Replace this query/condition with your actual ownership or role rules.
+//     const [rows] = await promisePool.execute(
+//       'SELECT structureId FROM structure WHERE structureId = ? AND owner = ?',
+//       [structureId, req.session.user.id]
+//     );
 
-    fs.mkdirSync(uploadDir, { recursive: true });
-    const newPath = path.join(uploadDir, filename);
-    fs.renameSync(req.file.path, newPath);
-    // Generate URL
-    photoUrl = `/uploads/${filename}`;
-  }
+//     if (rows.length === 0) {
+//       return res.status(403).json({ error: 'Not authorized for this structure' });
+//     }
 
-  // Map fields
-  Object.keys(fieldMap).forEach(frontendKey => {
-    if (req.body[frontendKey] !== undefined) {
-      const dbField = fieldMap[frontendKey];
-      setClauses.push(`${dbField} = ?`);
-      params.push(req.body[frontendKey]);
+//     next();
+//   } catch (err) {
+//     console.error('Authorization check failed:', err);
+//     res.status(500).json({ error: 'Authorization check failed' });
+//   }
+// } 
+
+// Replace these with your application's real authentication/authorization middleware.
+app.post(
+  '/api/uploadAndUpdate',
+  requireLogin,
+  //requireStructureAccess,
+  upload.single('photo'),
+  async (req, res) => {
+    const { structureId } = req.body;
+
+    // Validate IDs according to their actual format/type.
+    if (!/^\d+$/.test(String(structureId || ''))) {
+      return res.status(400).json({ error: 'Invalid structureId' });
     }
-  });
 
-  // Save photo URL if exists
-  if (photoUrl) {
-    setClauses.push(`photopath = ?`);
-    params.push(photoUrl);
-  }
+    const fieldMap = {
+      structureNameId: 'structureNameId',
+      plotid: 'plotid',
+      owner: 'owner',
+      cid: 'cid',
+      dkaccount: 'dkaccount',
+      contact: 'contact',
+      structureTypeId: 'structureTypeId',
+      structureDescription: 'structureDescription',
+      enumerator: 'enumerator',
+      AoI: 'AoI'
+    };
 
-  if (setClauses.length === 0) {
-    return res.status(400).json({ error: 'No fields to update' });
-  }
+    const setClauses = [];
+    const params = [];
 
-  params.push(structureId);
-
-  const sql = `
-    UPDATE structure
-    SET ${setClauses.join(', ')}
-    WHERE structureId = ?
-  `;
-
-  try {
-    const [result] = await promisePool.execute(sql, params);
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ error: 'Record not found' });
+    for (const [requestField, dbField] of Object.entries(fieldMap)) {
+      if (req.body[requestField] !== undefined) {
+        setClauses.push(`\`${dbField}\` = ?`);
+        params.push(req.body[requestField]);
+      }
     }
-    res.json({ message: 'Update successful', photopath: photoUrl });
-  } catch (err) {
-    console.error('DB error:', err);
-    res.status(500).json({ error: 'Database error', details: err.message });
+
+    let photoUrl = null;
+
+    if (req.file) {
+      // Use only validated identifiers in the final name; do not use plotid as a path.
+      const plotid = String(req.body.plotid || '');
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(plotid)) {
+        fs.unlink(req.file.path, () => {});
+        return res.status(400).json({ error: 'Invalid plotid' });
+      }
+
+      const filename = `${plotid}-${structureId}${path.extname(req.file.filename)}`;
+      const finalPath = path.resolve(uploadDir, filename);
+
+      // Defense in depth: ensure the resolved path remains inside uploadDir.
+      if (!finalPath.startsWith(uploadDir + path.sep)) {
+        fs.unlink(req.file.path, () => {});
+        return res.status(400).json({ error: 'Invalid upload path' });
+      }
+
+      try {
+        await fs.promises.rename(req.file.path, finalPath);
+      } catch (err) {
+        fs.unlink(req.file.path, () => {});
+        console.error('Upload rename failed:', err);
+        return res.status(500).json({ error: 'Could not save upload' });
+      }
+
+      photoUrl = `/uploads/${encodeURIComponent(filename)}`;
+      setClauses.push('`photopath` = ?');
+      params.push(photoUrl);
+    }
+
+    if (setClauses.length === 0) {
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+
+    params.push(structureId);
+
+    try {
+      const [result] = await promisePool.execute(
+        `UPDATE structure SET ${setClauses.join(', ')} WHERE structureId = ?`,
+        params
+      );
+
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ error: 'Record not found' });
+      }
+
+      return res.json({ message: 'Update successful', photopath: photoUrl });
+    } catch (err) {
+      console.error('DB error:', err);
+      return res.status(500).json({ error: 'Database error' });
+    }
   }
-});
+);
 
 //Api Claimant Compensation by AoI excluding Kanjur Lab
 app.get('/api/claimants1', (req, res) => {
