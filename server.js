@@ -415,7 +415,12 @@ function noCache(req, res, next) {
 app.post('/registeruser', async (req, res) => {
   const { username, password, contact, email } = req.body;
 
-  if (!username || !password) {
+  if (
+    typeof username !== 'string' ||
+    typeof password !== 'string' ||
+    !username.trim() ||
+    !password
+  ) {
     return res.status(400).json({
       success: false,
       message: 'Username and password are required.'
@@ -435,9 +440,9 @@ app.post('/registeruser', async (req, res) => {
       }
 
       conn.query(
-        'INSERT INTO userT (`user`, `password`, contact, email) VALUES (?, ?, ?, ?)',
-        [username, hashedPassword, contact || null, email || null],
-        (queryErr, result) => {
+        'INSERT INTO userT (`user`, `password`, `contact`, `email`) VALUES (?, ?, ?, ?)',
+        [username.trim(), hashedPassword, contact || null, email || null],
+        (queryErr) => {
           conn.release();
 
           if (queryErr) {
@@ -446,13 +451,13 @@ app.post('/registeruser', async (req, res) => {
             if (queryErr.code === 'ER_DUP_ENTRY') {
               return res.status(409).json({
                 success: false,
-                message: 'Username already exists.'
+                message: 'Username or email already exists.'
               });
             }
 
             return res.status(500).json({
               success: false,
-              message: 'Error registering user.'
+              message: 'Could not register user. Check the server log and userT table columns.'
             });
           }
 
