@@ -37,15 +37,15 @@ app.use(session({
 const bcrypt = require('bcrypt');
 const { console } = require('inspector');
 
-const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
-});
+// const pool = mysql.createPool({
+//   host: process.env.DB_HOST,
+//   user: process.env.DB_USER,
+//   password: process.env.DB_PASSWORD,
+//   database: process.env.DB_NAME,
+//   waitForConnections: true,
+//   connectionLimit: 10,
+//   queueLimit: 0
+// });
 
 
 // Middleware to set security headers
@@ -416,26 +416,59 @@ app.post('/registeruser', async (req, res) => {
   const { username, password, contact, email } = req.body;
 
   if (!username || !password) {
-    return res.status(400).send('Username and password are required.');
+    return res.status(400).json({
+      success: false,
+      message: 'Username and password are required.'
+    });
   }
 
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    await pool.execute(
-      'INSERT INTO userT (`user`, `password`, contact, email) VALUES (?, ?, ?, ?)',
-      [username, hashedPassword, contact ?? null, email ?? null]
-    );
+    connection.getConnection((err, conn) => {
+      if (err) {
+        console.error('Error getting connection:', err);
+        return res.status(500).json({
+          success: false,
+          message: 'Database connection error'
+        });
+      }
 
-    return res.status(201).send('User registered successfully!');
+      conn.query(
+        'INSERT INTO userT (`user`, `password`, contact, email) VALUES (?, ?, ?, ?)',
+        [username, hashedPassword, contact || null, email || null],
+        (queryErr, result) => {
+          conn.release();
+
+          if (queryErr) {
+            console.error('Registration query error:', queryErr);
+
+            if (queryErr.code === 'ER_DUP_ENTRY') {
+              return res.status(409).json({
+                success: false,
+                message: 'Username already exists.'
+              });
+            }
+
+            return res.status(500).json({
+              success: false,
+              message: 'Error registering user.'
+            });
+          }
+
+          return res.status(201).json({
+            success: true,
+            message: 'User registered successfully!'
+          });
+        }
+      );
+    });
   } catch (err) {
-    console.error('Registration error:', err);
-
-    if (err.code === 'ER_DUP_ENTRY') {
-      return res.status(409).send('Username already exists.');
-    }
-
-    return res.status(500).send('Error registering user.');
+    console.error('Password hashing error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Server error'
+    });
   }
 });
 
