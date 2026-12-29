@@ -438,35 +438,34 @@ app.post('/registeruser', async (req, res) => {
           message: 'Database connection error'
         });
       }
-
       conn.query(
-        'INSERT INTO userT (`user`, `password`, `contact`, `email`) VALUES (?, ?, ?, ?)',
-        [username.trim(), hashedPassword, contact || null, email || null],
-        (queryErr) => {
-          conn.release();
+  'INSERT INTO userT (`user`, `password`, `contact`, `email`, `userlevel`) VALUES (?, ?, ?, ?, ?)',
+  [username.trim(), hashedPassword, contact || null, email || null, 'user'],
+  (queryErr) => {
+    conn.release();
 
-          if (queryErr) {
-            console.error('Registration query error:', queryErr);
+    if (queryErr) {
+      console.error('Registration query error:', queryErr);
 
-            if (queryErr.code === 'ER_DUP_ENTRY') {
-              return res.status(409).json({
-                success: false,
-                message: 'Username or email already exists.'
-              });
-            }
+      if (queryErr.code === 'ER_DUP_ENTRY') {
+        return res.status(409).json({
+          success: false,
+          message: 'Username or email already exists.'
+        });
+      }
 
-            return res.status(500).json({
-              success: false,
-              message: 'Could not register user. Check the server log and userT table columns.'
-            });
-          }
+      return res.status(500).json({
+        success: false,
+        message: 'Could not register user.'
+      });
+    }
 
-          return res.status(201).json({
-            success: true,
-            message: 'User registered successfully!'
-          });
-        }
-      );
+    return res.status(201).json({
+      success: true,
+      message: 'User registered successfully!'
+    });
+  }
+);
     });
   } catch (err) {
     console.error('Password hashing error:', err);
