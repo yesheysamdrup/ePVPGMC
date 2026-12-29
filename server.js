@@ -87,7 +87,7 @@ const BASE_URL = "http://localhost:3000"
 const promisePool = pool.promise();
 
 // // Test database connection on startup
-connection.getConnection((err, conn) => {
+pool.getConnection((err, conn) => {
     if (err) {
         console.error('Database Connection Error:', err.stack);
         // Depending on severity, you might want to exit the process here
