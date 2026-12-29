@@ -33,7 +33,6 @@ app.use(session({
   } // set to true if using HTTPS
 }));
 
-
 const bcrypt = require('bcrypt');
 const { console } = require('inspector');
 
