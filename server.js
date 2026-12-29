@@ -413,7 +413,7 @@ function noCache(req, res, next) {
 }
 // Inside your route handler:
 app.post('/registeruser', async (req, res) => {
-  const { username, password, contact, email } = req.body;
+  const { username, password, contact, email , ulevel} = req.body;
 
   if (
     typeof username !== 'string' ||
