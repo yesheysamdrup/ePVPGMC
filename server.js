@@ -84,7 +84,7 @@ const connection = mysql.createPool({
 });
 
 // Wrap pool with promise API
-const promisePool = pool.promise();
+const promisePool = connection.promise();
 
 // // Test database connection on startup
 connection.getConnection((err, conn) => {
