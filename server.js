@@ -413,28 +413,30 @@ function noCache(req, res, next) {
 }
 // Inside your route handler:
 app.post('/registeruser', async (req, res) => {
-    const { username, password, contact, email} = req.body;
-    if (!username || !password) {
-        return res.status(400).send('Username and password are required.');
+  const { username, password, contact, email } = req.body;
+
+  if (!username || !password) {
+    return res.status(400).send('Username and password are required.');
+  }
+
+  try {
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await pool.execute(
+      'INSERT INTO userT (`user`, `password`, contact, email) VALUES (?, ?, ?, ?)',
+      [username, hashedPassword, contact ?? null, email ?? null]
+    );
+
+    return res.status(201).send('User registered successfully!');
+  } catch (err) {
+    console.error('Registration error:', err);
+
+    if (err.code === 'ER_DUP_ENTRY') {
+      return res.status(409).send('Username already exists.');
     }
 
-    try {
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        // Either:
-        await pool.execute(
-            'INSERT INTO userT (user, password, contact,email) VALUES (?,?,?,?)',
-            [username, hashedPassword,contact, email]
-        );
-        res.send('User registered successfully!');
-    } catch (err) {
-        console.error(err);
-        if (err.code === 'ER_DUP_ENTRY') {
-            res.status(409).send('Username already exists.');
-        } else {
-            res.status(500).send('Error registering user.');
-        }
-    }
+    return res.status(500).send('Error registering user.');
+  }
 });
 
 // // Your login route
