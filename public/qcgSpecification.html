@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IAS QCG Spec</title>
+    <style>
+        /* Basic reset */
+        body, h1, h2, form, table {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Body styling */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 30px;
+            color: #34495e;
+        }
+
+        /* Form Styling */
+        form {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        input[type="text"],
+        select,
+        input[type="radio"],
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Response message styling */
+        #response {
+            margin-top: 20px;
+            padding: 10px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+    </style>
+</head>
+<body>
+    <form id="qcgForm">
+        <h2>Property e-Valuation Portal Method QCG Specification</h2>
+        <label for="structureId">Structure ID:</label>
+        <input type="text" id="structureId" name="structureId" readonly>
+        <label for="nooffloors">No. of Floors:</label>
+        <input type="text" id="nooffloors" name="nooffloors" />
+        <label for="foundationp">Foundation and Plinth:</label>
+        <input type="text" id="foundationp" name="foundationp" />
+        <label for="ss">SuperStructure:</label>
+        <input type="text" id="ss" name="ss" />
+        <label for="pw">Partition wall and its finishing:</label>
+        <input type="text" id="pw" name="pw" />
+        <label for="df">Doorframes and Shutters:</label>
+        <input type="text" id="df" name="df" />
+        <label for="wf">Windowframes and Shutters:</label>
+        <input type="text" id="wf" name="wf" />
+        <label for="ff">Flooring and its finishing:</label>
+        <input type="text" id="ff" name="ff" />
+        <label for="cf">Ceiling and its finishing:</label>
+        <input type="text" id="cf" name="cf" />
+        <label for="cornices">Cornices:</label>
+        <input type="text" id="cornices" name="cornices" />
+        <label for="rr">Roofing and Roof Truss:</label>
+        <input type="text" id="rr" name="rr" />
+        <label for="ef">Electrical wiring and fittings:</label>
+        <input type="text" id="ef" name="ef" />
+        <label for="pf">Plumbing and sanitary fittings:</label>
+        <input type="text" id="pf" name="pf" />
+        <label for="ratethetype">Rate the type of finishing provided:</label>
+        <input type="text" id="ratethetype" name="ratethetype" />
+        <label for="dp">Drainage and plinth protection:</label>
+        <input type="text" id="dp" name="dp" />
+        <label for="totarea">Total Plinth Area:</label>
+        <input type="text" id="totarea" name="totarea" readonly />
+        <label for="height">Height:</label>
+        <input type="text" id="height" name="height" />
+        <label for="roomno">Number of Rooms:</label>
+        <input type="text" id="roomno" name="roomno" />
+        <label for="ages">Age of Structure:</label>
+        <input type="text" id="ages" name="ages" />
+        <label for="yearofcons">Year of Construction:</label>
+        <input type="text" id="yearofcons" name="yearofcons" />
+        <label for="economiclife">Economic Lifespan:</label>
+        <input type="text" id="economiclife" name="economiclife" />
+        <label for="itemcode">Item Code:</label>
+        <select id="itemcode" name="itemcode">
+            <option value="">Select Item Code</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+            <option value="11">11</option>
+            <option value="12">12</option>
+            <option value="13">13</option>
+            <option value="14">14</option>
+            <option value="15">15</option>
+            <option value="16">16</option>
+            <option value="17">17</option>
+        </select>
+        <label for="itemDescription">Item Description:</label>
+        <textarea id="itemDescription" rows="6" cols="80" readonly></textarea>
+        <label for="basedrate">Based Rate:</label>
+        <input type="text" id="basedrate" name="basedrate" readonly />
+        <label for="avgroomsize">Average Room Size:</label>
+        <input type="text" id="avgroomsize" name="avgroomsize" readonly />
+        <label for="avgroomsizeF">Average Room Size Factor:</label>
+        <input type="text" id="avgroomsizeF" name="avgroomsizeF" readonly />
+        <label for="scost">Structure Cost:</label>
+        <input type="text" id="scost" name="scost" readonly />
+        <label for="costindex">Adjustment (%):</label>
+        <input type="text" id="costindex" name="costindex" />
+        <label for="deduction">Deduction (%):</label>
+        <input type="text" id="deduction" name="deduction" />
+        <label for="reasondeduction">Reasons for Adjustment/Deduction:</label>
+        <input type="text" id="reasondeduction" name="reasondeduction" />
+        <label for="costadjusted">Final Structure Value after Adjustment/Deduction:</label>
+        <input type="text" id="costadjusted" name="costadjusted" />
+        <button type="button" id="submitBtn">Submit Data</button>
+        <button type="button" id="submitBack">HOME</button>
+        <div id="response"></div>
+    </form>
+
+    <!-- Include SheetJS library for Excel export -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+
+    <script>
+        // Declare API_URL globally
+        let API_URL = '';
+
+        // Room Size Factors Array
+        const roomSizeFactors = [
+            { averageRoomSize: 2.5, factor: 1.18 },
+            { averageRoomSize: 2.54, factor: 1.17 },
+            { averageRoomSize: 2.57, factor: 1.16 },
+            { averageRoomSize: 2.6, factor: 1.15 },
+            { averageRoomSize: 2.65, factor: 1.14 },
+            { averageRoomSize: 2.67, factor: 1.13 },
+            { averageRoomSize: 2.72, factor: 1.12 },
+            { averageRoomSize: 2.74, factor: 1.11 },
+            { averageRoomSize: 2.79, factor: 1.1 },
+            { averageRoomSize: 2.82, factor: 1.09 },
+            { averageRoomSize: 2.86, factor: 1.08 },
+            { averageRoomSize: 2.9, factor: 1.07 },
+            { averageRoomSize: 2.97, factor: 1.06 },
+            { averageRoomSize: 3, factor: 1.055 },
+            { averageRoomSize: 3.05, factor: 1.05 },
+            { averageRoomSize: 3.125, factor: 1.04 },
+            { averageRoomSize: 3.21, factor: 1.03 },
+            { averageRoomSize: 3.32, factor: 1.02 },
+            { averageRoomSize: 3.43, factor: 1.01 },
+            { averageRoomSize: 3.5, factor: 1 },
+            { averageRoomSize: 3.68, factor: 0.99 },
+            { averageRoomSize: 3.86, factor: 0.98 },
+            { averageRoomSize: 4, factor: 0.97 },
+            { averageRoomSize: 4.22, factor: 0.96 },
+            { averageRoomSize: 4.43, factor: 0.95 },
+            { averageRoomSize: 4.5, factor: 0.974 },
+            { averageRoomSize: 4.72, factor: 0.94 },
+            { averageRoomSize: 5, factor: 0.93 },
+            { averageRoomSize: 5.38, factor: 0.92 },
+            { averageRoomSize: 5.5, factor: 0.917 },
+            { averageRoomSize: 5.78, factor: 0.91 },
+            { averageRoomSize: 6, factor: 0.904 },
+            { averageRoomSize: 6.2, factor: 0.9 },
+            { averageRoomSize: 6.5, factor: 0.894 },
+            { averageRoomSize: 6.71, factor: 0.89 },
+            { averageRoomSize: 7, factor: 0.885 },
+            { averageRoomSize: 7.38, factor: 0.88 },
+            { averageRoomSize: 8, factor: 0.872 },
+            { averageRoomSize: 8.2, factor: 0.87 },
+            { averageRoomSize: 8.75, factor: 0.86 },
+            { averageRoomSize: 9, factor: 0.858 },
+            { averageRoomSize: 10, factor: 0.85 },
+            { averageRoomSize: 11, factor: 0.838 },
+            { averageRoomSize: 12, factor: 0.832 },
+            { averageRoomSize: 13, factor: 0.825 },
+            { averageRoomSize: 14, factor: 0.82 },
+            { averageRoomSize: 15, factor: 0.81 }
+        ];
+
+        document.addEventListener("DOMContentLoaded", function() {
+            // Get structureId from URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const structureId = urlParams.get('structureId');
+            document.getElementById('structureId').value = structureId || '';
+
+            fetchConfig(); // Fetch API URL on load
+
+            // Event for HOME button
+            document.getElementById('submitBack').addEventListener('click', () => {
+                window.location.href = 'structuremanage.html'; // Adjust as needed
+            });
+
+            // Submit data
+            document.getElementById('submitBtn').addEventListener('click', submitData);
+
+            // Fetch base rate on item code change
+            document.getElementById('itemcode').addEventListener('change', fetchBaseRate);
+
+            // Input events for average room size calculation
+            document.getElementById('height').addEventListener('input', displayAverageRoomSize);
+            document.getElementById('roomno').addEventListener('input', displayAverageRoomSize);
+            document.getElementById('totarea').addEventListener('input', displayAverageRoomSize);
+
+            // Initial fetch for structure data if structureId exists
+            if (structureId) {
+                fetchStructureData(structureId);
+            }
+        });
+
+        async function fetchConfig() {
+            try {
+                const response = await fetch('/config');
+                const data = await response.json();
+                API_URL = data.BASE_URL;
+                console.log(`API URL set to: ${API_URL}`);
+            } catch (error) {
+                console.error("Failed to fetch config:", error);
+            }
+        }
+
+        async function fetchStructureData(structureId) {
+            try {
+                const response = await fetch(`${API_URL}/fetch-totarea-data?structureId=${structureId}`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const { totArea } = await response.json();
+                document.getElementById("totarea").value = totArea;
+            } catch (error) {
+                console.error("Error fetching structure data:", error);
+                document.getElementById("response").innerText = `Error: ${error.message}`;
+            }
+        }
+
+        async function fetchBaseRate() {
+            const selectedItemCode = document.getElementById('itemcode').value;
+            if (selectedItemCode) {
+                try {
+                    const response = await fetch(`${API_URL}/fetch-base-rate?itemcode=${selectedItemCode}`);
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const data = await response.json();
+                    document.getElementById("basedrate").value = data.rate;
+                    calculateStructureCost();
+                } catch (error) {
+                    console.error("Error fetching base rate:", error);
+                    document.getElementById("response").innerText = `Error: ${error.message}`;
+                }
+            } else {
+                document.getElementById("basedrate").value = '';
+            }
+        }
+
+        async function submitData() {
+            const formData = new FormData(document.getElementById('qcgForm'));
+
+            if (!formData.get('structureId')) {
+                alert("Structure ID is required.");
+                return;
+            }
+            if (!confirm("Please check all the Parameters because you cannot change it once submitted?")) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/submit-specqcg`, {
+                    method: "POST",
+                    body: formData
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const result = await response.json();
+                document.getElementById("response").innerText = result.message;
+                // Refresh structure data
+                await fetchStructureData(formData.get('structureId'));
+            } catch (error) {
+                console.error("Error submitting data:", error);
+                alert("Failed to submit data.");
+            }
+        }
+
+        // Calculate average room size
+        function calculateAverageRoomSize(totalpare, height, numberOfRooms) {
+            if (numberOfRooms === 0) throw new Error("Number of rooms cannot be zero");
+            const value = (totalpare * height) / numberOfRooms;
+            return Math.cbrt(value);
+        }
+
+        function displayAverageRoomSize() {
+            const totalpare = parseFloat(document.getElementById('totarea').value);
+            const height = parseFloat(document.getElementById('height').value);
+            const numberOfRooms = parseFloat(document.getElementById('roomno').value);
+
+            if (!isNaN(totalpare) && !isNaN(height) && !isNaN(numberOfRooms)) {
+                try {
+                    const result = calculateAverageRoomSize(totalpare, height, numberOfRooms);
+                    document.getElementById('avgroomsize').value = result.toFixed(2);
+                    updateRoomSizeFactor(result);
+                } catch (error) {
+                    document.getElementById('avgroomsize').value = '';
+                    console.error(error.message);
+                }
+            } else {
+                document.getElementById('avgroomsize').value = '';
+                document.getElementById('scost').value = '';
+            }
+        }
+
+        function updateRoomSizeFactor(avgRoomSize) {
+            // Check if avgRoomSize is valid
+            if (isNaN(avgRoomSize)) {
+                document.getElementById('avgroomsizeF').value = '';
+                return;
+            }
+
+            // Find exact match
+            const exactMatch = roomSizeFactors.find(item => Math.abs(item.averageRoomSize - avgRoomSize) < 0.0001);
+            if (exactMatch) {
+                document.getElementById('avgroomsizeF').value = exactMatch.factor.toFixed(3);
+                calculateStructureCost();
+                return;
+            }
+
+            // Determine min and max
+            const minRange = Math.min(...roomSizeFactors.map(i => i.averageRoomSize));
+            const maxRange = Math.max(...roomSizeFactors.map(i => i.averageRoomSize));
+            // If outside known range, assign closest boundary factor
+            if (avgRoomSize < minRange) {
+                const minFactor = Math.min(...roomSizeFactors.map(i => i.factor));
+                document.getElementById('avgroomsizeF').value = minFactor.toFixed(3);
+                calculateStructureCost();
+                return;
+            }
+            if (avgRoomSize > maxRange) {
+                const maxFactor = Math.max(...roomSizeFactors.map(i => i.factor));
+                document.getElementById('avgroomsizeF').value = maxFactor.toFixed(3);
+                calculateStructureCost();
+                return;
+            }
+
+            // Find bounds for interpolation
+            const lower = roomSizeFactors.reduce((prev, curr) => (curr.averageRoomSize <= avgRoomSize ? curr : prev));
+            const upper = roomSizeFactors.reduce((prev, curr) => (curr.averageRoomSize >= avgRoomSize && curr.averageRoomSize > lower.averageRoomSize ? curr : prev));
+
+            if (lower && upper && lower !== upper) {
+                const interpolated = linearInterpolation(lower, upper, avgRoomSize);
+                document.getElementById('avgroomsizeF').value = interpolated.toFixed(3);
+                calculateStructureCost();
+            } else {
+                document.getElementById('avgroomsizeF').value = 'Not Available';
+                calculateStructureCost();
+            }
+        }
+
+        function linearInterpolation(lower, upper, x) {
+            return lower.factor + (upper.factor - lower.factor) * ((x - lower.averageRoomSize) / (upper.averageRoomSize - lower.averageRoomSize));
+        }
+
+        function calculateStructureCost() {
+            const totalPlinthArea = parseFloat(document.getElementById('totarea').value);
+            const height = parseFloat(document.getElementById('height').value);
+            const avgRoomSizeFactor = parseFloat(document.getElementById('avgroomsizeF').value);
+            const basedRate = parseFloat(document.getElementById('basedrate').value);
+
+            if (!isNaN(totalPlinthArea) && !isNaN(height) && !isNaN(avgRoomSizeFactor) && !isNaN(basedRate)) {
+                const structureCost = totalPlinthArea * height * avgRoomSizeFactor * basedRate;
+                document.getElementById('scost').value = structureCost.toFixed(2);
+            } else {
+                document.getElementById('scost').value = '';
+            }
+        }
+
+        // Calculate final structure cost after adjustment
+        function calculateCostAdjusted() {
+            const structureCost = parseFloat(document.getElementById('scost').value) || 0;
+            const costIndex = parseFloat(document.getElementById('costindex').value) || 0;
+            const deduction = parseFloat(document.getElementById('deduction').value) || 0;
+
+            if (isNaN(structureCost) || isNaN(costIndex) || isNaN(deduction)) {
+                document.getElementById('costadjusted').value = '';
+                return;
+            }
+            const adjustedCost = structureCost + ((costIndex - deduction) / 100) * structureCost;
+            document.getElementById('costadjusted').value = adjustedCost.toFixed(2);
+        }
+
+        // Attach event for deduction input
+        document.getElementById('deduction').addEventListener('input', calculateCostAdjusted);
+
+        // Initial calculation
+        document.addEventListener("DOMContentLoaded", () => {
+            calculateStructureCost();
+        });
+
+        // Input events
+        document.getElementById('height').addEventListener('input', displayAverageRoomSize);
+        document.getElementById('roomno').addEventListener('input', displayAverageRoomSize);
+        document.getElementById('totarea').addEventListener('input', displayAverageRoomSize);
+
+        // Fetch item description
+        async function fetchItemDescription(itemCode) {
+            if (!itemCode) {
+                document.getElementById('itemDescription').value = '';
+                return;
+            }
+            try {
+                const response = await fetch(`${API_URL}/api/itemcodes1?itemcode=${encodeURIComponent(itemCode)}`);
+                if (!response.ok) {
+                    document.getElementById('itemDescription').value = 'Error fetching description.';
+                    return;
+                }
+                const data = await response.json();
+                if (Array.isArray(data)) {
+                    const item = data.find(i => i.ItemCode === itemCode);
+                    if (item && item.Description && item.Description.trim() !== '') {
+                        document.getElementById('itemDescription').value = item.Description;
+                    } else {
+                        document.getElementById('itemDescription').value = 'No description available.';
+                    }
+                } else {
+                    document.getElementById('itemDescription').value = 'No description available.';
+                    console.warn('Unexpected data structure:', data);
+                }
+            } catch (error) {
+                console.error('Error fetching item description:', error);
+                document.getElementById('itemDescription').value = 'Error fetching description.';
+            }
+        }
+
+        document.getElementById('itemcode').addEventListener('change', () => {
+            fetchItemDescription(document.getElementById('itemcode').value);
+        });
+    </script>
+</body>
+</html>

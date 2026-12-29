@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fodder Record Fetch & Update</title>
+  <!-- Google Fonts for a clean, professional look -->
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans&display=swap" rel="stylesheet" />
+  <style>
+    /* Reset some default styles */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Open Sans', Arial, sans-serif;
+      background-color: #f9f9f9;
+      color: #333;
+      line-height: 1.6;
+    }
+
+    h1 {
+      text-align: center;
+      padding: 30px 20px 10px;
+      font-size: 2rem;
+      color: #2c3e50;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Fetch Section */
+    .fetch-section {
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .fetch-section select,
+    .fetch-section input[type="text"] {
+      padding: 10px 15px;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      flex: 1;
+      min-width: 150px;
+    }
+
+    .fetch-section button {
+      padding: 10px 20px;
+      font-size: 1rem;
+      background-color: #3498db;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    .fetch-section button:hover {
+      background-color: #2980b9;
+    }
+
+    /* Buttons */
+    #submitBack {
+      margin-left: 10px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      background-color: #e74c3c;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    #submitBack:hover {
+      background-color: #c0392b;
+    }
+
+    /* Table Container */
+    #recordsTableContainer {
+      margin-top: 20px;
+      display: none; /* Hidden initially */
+    }
+
+    #recordsTable {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    #recordsTable th, #recordsTable td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: left;
+    }
+
+    #recordsTable th {
+      background-color: #ecf0f1;
+    }
+
+    /* Edit Form Styles */
+    #editSection {
+      margin-top: 30px;
+      display: none;
+    }
+
+    #editSection h2 {
+      margin-bottom: 15px;
+      color: #2c3e50;
+    }
+
+    form#editForm {
+      background: #fff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      display: flex;
+      flex-direction: column;
+      max-width: 600px;
+    }
+
+    form#editForm label {
+      margin-top: 10px;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    form#editForm input[type="text"],
+    form#editForm input[type="number"] {
+      padding: 10px 15px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 1rem;
+      width: 100%;
+    }
+
+    /* Buttons */
+    button[type="submit"] {
+      margin-top: 20px;
+      padding: 12px;
+      font-size: 1rem;
+      background-color: #27ae60;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+
+    button[type="submit"]:hover {
+      background-color: #1e8449;
+    }
+
+    /* Responsive Design */
+    @media(max-width: 600px) {
+      .fetch-section {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Fetch and Update Fodder Record</h1>
+  <div class="container">
+
+    <!-- Selection for fetch criteria -->
+    <div class="fetch-section">
+      <select id="fetchType" aria-label="Select fetch type">
+        <option value="cid">CID</option>
+        <option value="plotid">Plot ID</option>
+      </select>
+      <input type="text" id="fetchValue" placeholder="Enter CID or Plot ID" aria-label="Fetch value" />
+      <button onclick="fetchRecords()">Fetch Records</button>
+      <button type="button" id="submitBack">HOME</button>
+    </div>
+
+    <!-- Table for multiple records -->
+    <div id="recordsTableContainer">
+      <h2>Records List</h2>
+      <table id="recordsTable">
+        <thead>
+          <tr>
+            <th>CID</th>
+            <th>PlotID</th>
+            <th>Claimant</th>
+            <th>Fodder Type</th>
+            <th>Fodder Area</th>
+            <th>Fodder Count</th>
+            <th>Contact</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- Step 2: Edit form (hidden initially) -->
+    <div id="editSection">
+      <h2>Edit Record</h2>
+      <form id="editForm" onsubmit="submitUpdate(event)">
+        <input type="hidden" id="recordId" />
+
+        <label for="tcid">CID:</label>
+        <input type="text" id="tcid" />
+
+        <label for="plotid">Plot ID:</label>
+        <input type="text" id="plotid" readonly />
+
+        <label for="claimant">Claimant:</label>
+        <input type="text" id="claimant" />
+
+        <label for="fodderType">Fodder Type:</label>
+        <input type="text" id="fodderType" />
+
+        <label for="fodderArea">Fodder Area:</label>
+        <input type="text" id="fodderArea" />
+
+        <label for="fodderCount">Fodder Count:</label>
+        <input type="number" id="fodderCount" />
+
+        <label for="ownerortenant">Owner/Tenant:</label>
+        <input type="text" id="ownerortenant" />
+
+        <label for="fodderTcontact">Contact:</label>
+        <input type="text" id="fodderTcontact" />
+
+        <label for="fodderTdkacc">DK Account:</label>
+        <input type="text" id="fodderTdkacc" />
+
+        <button type="submit">Update Record</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Fetch multiple records and display in table
+    async function fetchRecords() {
+      try {
+        const fetchType = document.getElementById('fetchType').value; // 'cid' or 'plotid'
+        const fetchValue = document.getElementById('fetchValue').value.trim();
+        if (!fetchValue) {
+          alert('Please enter the value');
+          return;
+        }
+
+        const url = `/get-fodder-by-${fetchType}?${fetchType}=` + encodeURIComponent(fetchValue);
+        const response = await fetch(url);
+        const contentType = response.headers.get('content-type');
+
+        if (contentType && contentType.includes('application/json')) {
+          const data = await response.json();
+          console.log('Fetch response:', data); // Debug
+
+          if (data.status === 'success' && Array.isArray(data.records) && data.records.length > 0) {
+            document.getElementById('recordsTableContainer').style.display = 'block';
+
+            // Clear previous rows
+            const tbody = document.querySelector('#recordsTable tbody');
+            tbody.innerHTML = '';
+
+            // Populate table
+            data.records.forEach(rec => {
+              const row = document.createElement('tr');
+              row.innerHTML = `
+                <td>${rec.tcid || ''}</td>
+                <td>${rec.plotid || ''}</td>
+                <td>${rec.claimant || ''}</td>
+                <td>${rec.fodderType || ''}</td>
+                <td>${rec.fodderArea || ''}</td>
+                <td>${rec.fodderCount || ''}</td>
+                <td>${rec.fodderTcontact || ''}</td>
+                <td><button onclick="editRecord('${rec.id}')">Edit</button></td>
+              `;
+              tbody.appendChild(row);
+            });
+          } else {
+            alert('No records found.');
+            document.getElementById('recordsTableContainer').style.display = 'none';
+            document.getElementById('editSection').style.display = 'none';
+          }
+        } else {
+          const text = await response.text();
+          console.error('Unexpected response:', text);
+          alert('Server returned a non-JSON response.');
+        }
+      } catch (error) {
+        console.error('Error fetching records:', error);
+        alert('Failed to fetch records.');
+      }
+    }
+
+    // Fetch single record by ID for editing
+    async function editRecord(id) {
+      try {
+        const response = await fetch(`/get-fodder-record-by-id?id=${id}`);
+        const data = await response.json();
+        console.log('Edit fetch:', data); // Debug
+
+        if (data.status === 'success' && data.record) {
+          const rec = data.record;
+          document.getElementById('recordId').value = rec.id || '';
+          document.getElementById('tcid').value = rec.tcid || '';
+          document.getElementById('plotid').value = rec.plotid || '';
+          document.getElementById('claimant').value = rec.claimant || '';
+          document.getElementById('fodderType').value = rec.fodderType || '';
+          document.getElementById('fodderArea').value = rec.fodderArea || '';
+          document.getElementById('fodderCount').value = rec.fodderCount || '';
+          document.getElementById('ownerortenant').value = rec.ownerortenant || '';
+          document.getElementById('fodderTcontact').value = rec.fodderTcontact || '';
+          document.getElementById('fodderTdkacc').value = rec.fodderTdkacc || '';
+
+          document.getElementById('editSection').style.display = 'block';
+        } else {
+          alert('Record not found.');
+        }
+      } catch (error) {
+        console.error('Error fetching record by ID:', error);
+        alert('Failed to fetch record details.');
+      }
+    }
+
+    // Submit updated record
+    async function submitUpdate(e) {
+      e.preventDefault();
+      try {
+        const payload = {
+          tcid: document.getElementById('tcid').value,
+          plotid: document.getElementById('plotid').value,
+          claimant: document.getElementById('claimant').value,
+          fodderType: document.getElementById('fodderType').value,
+          fodderArea: document.getElementById('fodderArea').value,
+          fodderCount: document.getElementById('fodderCount').value,
+          ownerortenant: document.getElementById('ownerortenant').value,
+          fodderTcontact: document.getElementById('fodderTcontact').value,
+          fodderTdkacc: document.getElementById('fodderTdkacc').value,
+          id: document.getElementById('recordId').value
+        };
+
+        const response = await fetch('/update-fodder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const contentType = response.headers.get('content-type');
+
+        if (contentType && contentType.includes('application/json')) {
+          const result = await response.json();
+          alert(result.message);
+          fetchRecords(); // refresh list after update
+        } else {
+          const text = await response.text();
+          console.error('Unexpected response:', text);
+          alert('Server returned a non-JSON response.');
+        }
+      } catch (error) {
+        console.error('Error updating record:', error);
+        alert('Failed to update record.');
+      }
+    }
+
+    // HOME button handler
+    document.getElementById('submitBack').addEventListener('click', () => {
+      window.location.href = 'main.html'; // change as needed
+    });
+  </script>
+</body>
+</html>

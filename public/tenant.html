@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAS Tenant</title>
+    <style>
+        /* Basic reset */
+        body, h1, h2, form, table {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Body styling */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 30px;
+            color: #34495e;
+        }
+
+        /* Form Styling */
+        form {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        input[type="text"], select, input[type="radio"] {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        input[type="radio"] {
+            width: auto;
+            display: inline-block;
+        }
+
+        .radio-label {
+            margin-right: 15px;
+        }
+        .radio-group {
+        display: flex; /* Use flexbox for horizontal alignment */
+        align-items: center; /* Center items vertically */
+        margin: 10px 0; /* Space out the groups vertically */
+        margin-bottom: 20px; /* Add space between radio groups and buttons */
+        }
+
+        .radio-group input[type="radio"] {
+            margin-right: 10px; /* Space between the radio button and label */
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Table styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #2c3e50;
+            color: white;
+        }
+
+        td {
+            background-color: #ecf0f1;
+        }
+
+        /* Response message styling */
+        #response {
+            margin-top: 20px;
+            padding: 10px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Enter CID of Plot owner to Fetch Thram Details</h1>
+    <form id="cidForm">
+        <label for="cid">CID:</label>
+        <input type="text" id="cid" name="cid" required>
+        <button type="submit">Fetch Data</button>
+    </form>
+
+    <h2>Thram Details (Click on Plot you want to capture the survey for):</h2>
+    <table id="plotsTable">
+        <thead>
+            <tr>
+                <th>CID</th>
+                <th>Owner Name</th>
+                <th>Plot ID</th>
+                <th>Land Type</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Property e-Valuation Portal - Tenant:</h2>
+    <form id="plotDetailsForm">
+        <label for="ocid">1. Tenant CID:</label>
+        <input type="text" id="ocid" name="ocid">
+        <label for="name">2. Tenant Name:</label>
+        <input type="text" id="name" name="name">
+        <label for="plotID">3. Owner Plot ID:</label>
+        <input type="text" id="plotID" name="plotID" readonly>
+        <label for="contact">4. Tenant Contact:</label>
+        <input type="text" id="contact" name="contact">
+        <label for="dkaccount">5. Dk Account:</label>
+        <input type="text" id="dkaccount" name="dkaccount">
+        <!-- <label>6. Do you have Alternative Place to go:</label>
+        <div class="radio-group">
+            <input type="radio" id="altplYes" name="altpl" value="Yes" required>
+            <label for="altplYes">Yes</label>
+            <input type="radio" id="altplNo" name="altpl" value="No" required>
+            <label for="altplNo">No</label>
+        </div> -->
+        <div id="dzongkhagContainer" style="display: none;">
+            <label>6. If Yes, specify Dzongkhag:</label>
+            <select id="dzongkhagPreference">
+                <option value="21">None</option>
+                <option value="3">Chhukha</option>
+                <option value="8">Dagana</option>
+                <option value="6">Gasa</option>
+                <option value="1">Haa</option>
+                <option value="10">Bumthang</option>
+                <option value="12">Lhuentse</option>
+                <option value="13">Mongar</option>
+                <option value="2">Paro</option>
+                <option value="15">Pemagatshel</option>
+                <option value="5">Punakha</option>
+                <option value="16">Samdrup Jongkhar</option>
+                <option value="19">Samtse</option>
+                <option value="17">Sarpang</option>
+                <option value="4">Thimphu</option>
+                <option value="14">Trashigang</option>
+                <option value="20">Trashiyangtse</option>
+                <option value="9">Trongsa</option>
+                <option value="18">Tsirang</option>
+                <option value="7">Wangdue Phodrang</option>
+                <option value="11">Zhemgang</option>
+            </select>
+        </div>
+
+        <!-- Further Fields: RSSamepl, Rent Support, etc. -->
+
+<!-- 
+        <label>6. Will you accept to resettle within the same community in a new location?</label>
+        <div class="radio-group">
+            <input type="radio" id="rssameplYes" name="rssamepl" value="Yes">
+            <label for="rssameplYes">Yes</label>
+            <input type="radio" id="rssameplNo" name="rssamepl" value="No">
+            <label for="rssameplNo">No</label>
+        </div> -->
+
+        <!-- Other fields related to rental, transport, income, etc. -->
+        <div id="rssameplContainer1" style="display: none;">
+            <label>7. Do you need Rental Support?</label>
+                <div class="radio-group">
+                    <input type="radio" id="rentsupYes" name="rentsup" value="Yes">
+                    <label for="rentsupYes">Yes</label>
+                    <input type="radio" id="rentsupNo" name="rentsup" value="No">
+                    <label for="rentsupNo">No</label>
+                </div>
+                </div>
+            <div id="rssameplContainer2" style="display: none;">    
+            <label>8. Do you need Transportation Support?</label>
+            <div class="radio-group">
+                <input type="radio" id="transsupYes" name="transsup" value="Yes">
+                <label for="transsupYes">Yes</label>
+                <input type="radio" id="transsupNo" name="transsup" value="No">
+                <label for="transsupNo">No</label>
+            </div>
+            </div>
+                <label for="studentaff">9. No. People living:</label>
+                <input type="text" id="nopeople" name="nopeople">
+            <label for="studentaff">10. No. of Student Affected:</label>
+            <input type="text" id="studentaff" name="studentaff" required>
+       
+            <label>11. Agriculture Income (Annually)</label>
+            <input type="text" id="agincome" name="agincome" required>
+            <label>12. LiveStock Income (Annually)</label>
+            <input type="text" id="liveincome" name="liveincome" required>
+            <label>13. Business Income (Annually)</label>
+            <input type="text" id="busincome" name="busincome" required>
+            <label>14. Year of occupancy</label>
+            <input type="text" id="rentingyear" name="rentingyear" required>
+            <label>15. Monthly Rent</label>
+            <input type="text" id="monthlyrent" name="monthlyrent" required>
+
+            <label>16. Enumerator</label>
+            <input type="text" id="enumerator" name="enumerator" ><br>
+            <label>17. Enumerator Contact</label>
+            <input type="text" id="enumeratorC" name="enumeratorC" ><br>
+
+            <label>18. Survey Team:</label>
+            <select id="team">
+                <option value="1">Team 1</option>
+                <option value="2">Team 2</option>
+                <option value="3">Team 3</option>
+                <option value="4">Team 4</option>
+            </select>
+        <button type="button" id="submitBtn">Submit Data</button>
+        <button type="button" id="submitBack">HOME</button>
+
+        <div id="response"></div>
+    </form>
+
+    <script>
+        //const API_URL = "https://926f-2405-d000-b10b-e93a-70ea-2091-a463-98a3.ngrok-free.app";
+        let API_URL;
+        async function fetchConfig() {
+            try {
+                const response = await fetch('/config');
+                const data = await response.json();
+                API_URL = data.BASE_URL; // Set the global API_URL variable
+                console.log(`API URL set to: ${API_URL}`); // Log for debugging
+            } catch (error) {
+                console.error("Failed to fetch API config:", error);
+                alert("Failed to initialize API URL.");
+            }
+        }
+        // Fetch Data
+        fetchConfig().then(() => {
+        // Fetch Plot Data by CID
+        document.getElementById("cidForm").addEventListener("submit", async function (event) {
+            event.preventDefault();
+            const cid = document.getElementById("cid").value.trim();
+            if (!cid) {
+                alert("Please enter a CID.");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/fetch-data`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ cid }),
+                });
+
+                const data = await response.json();
+                if (data.status === 'success') {
+                    const tableBody = document.getElementById('plotsTable').getElementsByTagName('tbody')[0];
+                    tableBody.innerHTML = '';
+                    data.data.plots.forEach(plot => {
+                        const row = tableBody.insertRow();
+                        row.insertCell(0).textContent = data.data.cid;
+                        row.insertCell(1).textContent = data.data.name;
+                        row.insertCell(2).textContent = plot.plotID;
+                        row.insertCell(3).textContent = plot.landType;
+<<<<<<< Updated upstream
+=======
+                        row.insertCell(1).textContent = data.data.ownerName;
+                        row.insertCell(2).textContent = plot.plotid;
+                        row.insertCell(3).textContent = plot.landType;
+
+>>>>>>> Stashed changes
+                        row.addEventListener('click', function () {
+                            document.getElementById('plotID').value = plot.plotID;
+                        });
+                    });
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                alert("Failed to fetch data.");
+            }
+        });
+
+        // Submit Data from Plot Details Form
+        document.getElementById("submitBtn").addEventListener("click", async function (event) {
+            event.preventDefault();
+
+            const formData = {
+                cid: getValue('ocid'),
+                name: getValue('name'),
+                plotID: getValue('plotID'),
+                contact: getValue('contact'),
+                dkaccount: getValue('dkaccount'),
+                altpl: getCheckedValue('altpl'),
+                dzongkhagPreference: getValue('dzongkhagPreference'),
+                rssamepl: getCheckedValue('rssamepl'),
+                rentsup: getCheckedValue('rentsup'),
+                transsup: getCheckedValue('transsup'),
+                nopeople: getValue('nopeople'),
+                // dis: getCheckedValue('dis'),
+                // diss: getValue('diss'),
+                studentaff: getValue('studentaff'),
+                agincome: getValue('agincome'),
+                liveincome: getValue('liveincome'),
+                busincome: getValue('busincome'),
+                rentingyear: getValue('rentingyear'),
+                monthlyrent: getValue('monthlyrent'),
+                enumerator: getValue('enumerator'),
+                enumeratorC: getValue('enumeratorC'),
+                team: getValue('team')
+            };
+
+            // Validate required fields
+            if (!formData.cid || !formData.name || !formData.plotID || !formData.contact) {
+                alert("CID, Owner Name, Plot ID, and Contact are required.");
+                return;
+            }
+
+            // If alternative place is 'Yes', ensure dzongkhagPreference is selected
+            if (formData.altpl === 'Yes' && !formData.dzongkhagPreference) {
+                alert("Please select a Dzongkhag if you have an alternative place.");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/submit-tenant`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(formData),
+                });
+
+                const result = await response.json();
+
+                // Display the response message
+                document.getElementById("response").innerHTML = `<p style="color: ${result.status === "success" ? "green" : "red"};">${result.message}</p>`;
+
+                // If submission is successful, reset the form
+                if (result.status === "success") {
+                    document.getElementById("plotDetailsForm").reset();
+                }
+            } catch (error) {
+                console.error("Error submitting data:", error);
+                alert("Failed to submit data. Please try again later.");
+            }
+        });
+
+        // Helper functions for getting values
+        const getValue = (id) => {
+            const element = document.getElementById(id);
+            return element ? element.value.trim() : '';
+        };
+
+        const getCheckedValue = (name) => {
+            const element = document.querySelector(`input[name="${name}"]:checked`);
+            return element ? element.value.trim() : '';
+        };
+
+        // // Event listener to handle alternative place radio change
+        // document.querySelectorAll('input[name="altpl"]').forEach(radio => {
+        //     radio.addEventListener('change', function () {
+        //         const dzongkhagContainer = document.getElementById('dzongkhagContainer');
+        //         if (this.value === 'Yes') {
+        //             dzongkhagContainer.style.display = 'block';
+        //         } else {
+        //             dzongkhagContainer.style.display = 'none';
+        //         }
+        //     });
+        // });
+         // Show/hide Dzongkhag based on the "Alternative Place" radio selection
+         document.querySelectorAll('input[name="altpl"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const dzongkhagContainer = document.getElementById('dzongkhagContainer');
+                if (this.value === 'Yes') {
+                    dzongkhagContainer.style.display = 'block';
+                   // rssameplContainer.style.display='none';
+                    rssameplContainer1.style.display='none';
+                    rssameplContainer2.style.display='none';
+                    //rssameplContainer3.style.display='none';
+                } else {
+                    dzongkhagContainer.style.display = 'none';
+                   // rssameplContainer.style.display='block';
+                    rssameplContainer1.style.display='block';
+                    rssameplContainer2.style.display='block';
+                    //rssameplContainer3.style.display='block';
+                }
+            });
+        });
+
+          // Show/hide disability Specify based on the "Disbility" radio selection
+          document.querySelectorAll('input[name="dis"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    const disContainer = document.getElementById('disContainer');
+                    if (this.value === 'Yes') {
+                        disContainer.style.display = 'block';
+                    } else {
+                        disContainer.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+            document.getElementById('submitBack').addEventListener('click', function() {
+            // Redirect to another page (you can replace 'your-page.html' with the desired URL)
+            window.location.href = 'main.html'; // Replace with your actual target URL
+            });
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Structure BoQ Report</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; }
+  #controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  #controls > * {
+    margin-right: 10px;
+    margin-bottom: 10px;
+  }
+  input[type="text"] {
+    padding: 8px;
+    font-size: 14px;
+  }
+  button {
+    padding: 10px 15px;
+    font-size: 14px;
+    cursor: pointer;
+    background-color: #007bff;
+    border: none;
+    color: white;
+    border-radius: 4px;
+  }
+  button:hover {
+    background-color: #0056b3;
+  }
+  #homeBtn {
+    background-color: #6c757d;
+  }
+  #homeBtn:hover {
+    background-color: #5a6268;
+  }
+  #mainSection {
+    border: 1px solid #ccc;
+    padding: 10px;
+    margin-bottom: 10px; /* space before report container */
+    background: #f9f9f9;
+  }
+  #reportContainer {
+    border: 2px solid #000;
+    padding: 20px;
+    background: #fff;
+  }
+  h2 { text-align: center; }
+  h3, h4, h5 { margin-top: 20px; margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+  th { background: #f4f4f4; }
+  #grandTotal {
+    font-weight: bold;
+    font-size: 1.2em;
+    margin-top: 10px;
+    text-align: right;
+  }
+</style>
+</head>
+<body>
+<h3>Structure BoQ Report</h3>
+<div id="controls">
+  <button id="homeBtn" onclick="goHome()">Home</button>
+  <form id="cidForm" style="display:inline-block; margin-right:10px;">
+    <input type="text" id="cidInput" placeholder="Enter CID" required />
+    <button type="submit">Get Data</button>
+  </form>
+  <button onclick="printReport()">Print</button>
+  <button onclick="downloadPDF()">Download PDF</button>
+  <button onclick="downloadExcel()">Download Excel</button>
+</div>
+
+<!-- Owner info section -->
+<div id="mainSection"></div>
+
+<!-- Structure details section (initially empty, will be populated) -->
+<div id="structureDetails"></div>
+
+<!-- Report content -->
+<div id="reportContainer"></div>
+
+<!-- Include necessary libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<script>
+  function goHome() {
+    window.location.href = '/index.html'; // Adjust URL as needed
+  }
+
+  document.getElementById('cidForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const cid = document.getElementById('cidInput').value.trim();
+    fetch('/api/getStructureData-BoQ?cid=' + encodeURIComponent(cid))
+      .then(res => {
+        if (!res.ok) {
+          return res.json().then(errData => { throw new Error(errData.message || 'Error fetching data'); });
+        }
+        return res.json();
+      })
+      .then(data => {
+        displayData(data);
+      })
+      .catch(err => {
+        document.getElementById('reportContainer').innerHTML = `<p style="color:red;">${err.message}</p>`;
+        document.getElementById('mainSection').innerHTML = ''; // clear owner info
+        document.getElementById('structureDetails').innerHTML = '';
+      });
+  });
+
+async function displayData(data) {
+  const container = document.getElementById('reportContainer');
+  container.innerHTML = '';
+
+  const ownerData = data;
+  const structures = ownerData.structures;
+  if (!structures || structures.length === 0) {
+    container.innerHTML = '<p>No data available.</p>';
+    return;
+  }
+
+  // Populate owner info once
+  const mainSection = document.getElementById('mainSection');
+  if (mainSection.innerHTML.trim() === '') {
+    mainSection.innerHTML = `
+      <h3>Owner Information</h3>
+      <p><strong>Name:</strong> ${ownerData.owner_name || 'N/A'}</p>
+      <p><strong>CID:</strong> ${ownerData.cid || 'N/A'}</p>
+      <p><strong>Plot ID:</strong> ${ownerData.plotid || 'N/A'}</p>
+    `;
+  }
+
+  // Populate structure details section below owner info
+  const structureDiv = document.getElementById('structureDetails');
+  structureDiv.innerHTML = ''; // clear previous
+
+  // Group by description
+  const grouped = {};
+  structures.forEach(item => {
+    if (item.structureDescription) {
+      if (!grouped[item.structureDescription]) {
+        grouped[item.structureDescription] = [];
+      }
+      grouped[item.structureDescription].push(item);
+    }
+  });
+
+  let grandTotal = 0;
+
+  for (const desc in grouped) {
+    const groupItems = grouped[desc];
+
+    let groupHTML = `
+      <div style="margin-top:20px; border:1px solid #ccc; padding:10px;">
+        <h3 style="margin-top:0;">${desc}</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Item Code</th>
+              <th>Unit</th>
+              <th>No</th>
+              <th>Length</th>
+              <th>Width</th>
+              <th>Height</th>
+              <th>Qty</th>
+              <th>Rate</th>
+              <th>Amount</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+
+    let totalFinalCost = 0;
+    groupItems.forEach(item => {
+      const total = parseFloat(item.total) || 0;
+      totalFinalCost += total;
+
+      // Render each row with rate as-is
+      groupHTML += `
+        <tr>
+          <td>${item.itemCode || ''}</td>
+          <td>${item.unit || ''}</td>
+          <td>${item.no || ''}</td>
+          <td>${item.length || ''}</td>
+          <td>${item.width || ''}</td>
+          <td>${item.height || ''}</td>
+          <td>${item.qty || ''}</td>
+          <td>${item.rate != null ? item.rate : ''}</td>
+          <td>${item.total || ''}</td>
+          <td>${item.remarks || ''}</td>
+        </tr>
+      `;
+    });
+
+    grandTotal += totalFinalCost;
+
+    // show Structure details for the first item of this group
+    const firstItem = groupItems[0];
+
+    // Append structure details with button next to Structure ID
+    groupHTML += `
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="6" style="text-align:right; font-weight:bold;">Total Cost before Adjustment:</td>
+            <td style="font-weight:bold;">${totalFinalCost.toFixed(2)}</td>
+          </tr>
+        </tfoot>
+      </table>
+      <div style="margin-top:10px;">
+        <h3>Structure Details</h3>
+        <p><strong>Structure ID:</strong> ${firstItem.structureId || 'N/A'}
+          <button onclick="checkAdjustment('${firstItem.structureId}', this)">Check Adjustment</button>
+        </p>
+        <p><strong>Structure Name:</strong> ${firstItem.structure_name || 'N/A'}</p>
+        <p><strong>Structure Type:</strong> ${firstItem.StructureType || 'N/A'}</p>
+        <p><strong>Description:</strong> ${firstItem.structureDescription || 'N/A'}</p>
+        <p><strong>Photo:</strong> ${
+          firstItem.photopath ? `<img src="${firstItem.photopath}" style="max-width:300px; height:auto; border: 1px solid #000; border-width: thin;" />` : 'N/A'
+        }</p>
+      </div>
+      <div id="adjustmentSection_${firstItem.structureId}"></div>
+    `;
+    container.innerHTML += groupHTML;
+  }
+
+  // Grand total
+  container.innerHTML += `
+    <div id="grandTotal">Grand Total: ${grandTotal.toFixed(2)}</div>
+  `;
+}
+
+// Function to handle 'Check Adjustment' button click
+async function checkAdjustment(structureId, btn) {
+  const adjustmentDivId = `adjustmentSection_${structureId}`;
+  const containerDiv = document.getElementById(adjustmentDivId);
+  if (!containerDiv) return;
+
+  // disable button during fetch
+  const originalText = btn.innerText;
+  btn.disabled = true;
+  btn.innerText = "Checking...";
+
+  try {
+    // Use GET request with structureId in URL
+    const res = await fetch(`https://epropertyvaluation.gmc.bt/api/getBoqAdjustment?structureIds=${structureId}`);
+    if (res.ok) {
+      const adjRecords = await res.json();
+      if (adjRecords.length === 0) {
+        containerDiv.innerHTML = "<p>No adjustment record found.</p>";
+      } else {
+        const adj = adjRecords[0];
+        containerDiv.innerHTML = `
+         <h3>Adjustment Details</h3>
+            <table style="width:100%; border-collapse:collapse; border:1px solid #ccc;">
+            <thead>
+                <tr>
+                <th>Electrical Works</th>
+                <th>Adjustment</th>
+                <th>Deduction</th>
+                <th>Specify reason for adjustment or Deduction</th>
+                <th>Total Cost</th>
+                <th>Final Value</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                <td>${adj.electricalworks || 'N/A'}</td>
+                <td>${adj.costindex || 'N/A'}</td>
+                <td>${adj.deduction || 'N/A'}</td>
+                <td>${adj.reasondeduction || 'N/A'}</td>
+                <td>${adj.totalcost || 'N/A'}</td>
+                <td>${adj.finalvaluestructure || 'N/A'}</td>
+                </tr>
+                <tr>
+                <td colspan="5" style="text-align:right; font-weight:bold;">Total Cost After Adjustment:</td>
+                <td style="font-weight:bold;">${adj.finalvaluestructure || 'N/A'}</td>
+                </tr>
+            </tbody>
+            </table>
+        `;
+      }
+    } else {
+      containerDiv.innerHTML = "<p>Error fetching adjustment data.</p>";
+    }
+  } catch (err) {
+    containerDiv.innerHTML = "<p>Error: " + err.message + "</p>";
+  } finally {
+    btn.disabled = false;
+    btn.innerText = originalText;
+  }
+}
+// Remaining functions (printReport, downloadPDF, downloadExcel)
+function printReport() {
+  const printContents = document.getElementById('reportContainer').innerHTML;
+  const originalContents = document.body.innerHTML;
+  document.body.innerHTML = `<html><head><title>Print Report</title></head><body>${printContents}</body></html>`;
+  window.print();
+  document.body.innerHTML = originalContents;
+}
+
+function downloadPDF() {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const content = document.getElementById('reportContainer');
+
+  const cidElement = document.querySelector('#mainSection p:nth-child(2) > strong');
+  const cid = cidElement ? cidElement.nextSibling?.textContent.trim() : 'Report';
+
+  doc.html(content, {
+    callback: function () {
+      const filename = `${cid}.pdf`;
+      doc.save(filename);
+    },
+    margin: [10, 10, 10, 10],
+    autoPaging: true,
+  });
+}
+
+function downloadExcel() {
+  const wb = XLSX.utils.book_new();
+  const ws_data = [];
+
+  // Owner info
+  ws_data.push(['Owner Information']);
+  ws_data.push(['Name', document.querySelector('#mainSection p:nth-child(1) > strong')?.nextSibling?.textContent || 'N/A']);
+  ws_data.push(['CID', document.querySelector('#mainSection p:nth-child(2) > strong')?.nextSibling?.textContent || 'N/A']);
+  ws_data.push(['Plot ID', document.querySelector('#mainSection p:nth-child(3) > strong')?.nextSibling?.textContent || 'N/A']);
+  ws_data.push([]);
+
+  // Loop through tables if any
+  const tables = document.querySelectorAll('#reportContainer table');
+  tables.forEach((table, index) => {
+    const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.innerText);
+    ws_data.push([`Structure Group ${index + 1}`]);
+    ws_data.push(headers);
+    Array.from(table.querySelectorAll('tbody tr')).forEach(tr => {
+      ws_data.push(Array.from(tr.querySelectorAll('td')).map(td => td.innerText));
+    });
+    ws_data.push([]);
+  });
+
+  // Add grand total
+  const grandTotalText = document.querySelector('#grandTotal')?.innerText || '';
+  ws_data.push(['Grand Total', grandTotalText]);
+
+  const ws = XLSX.utils.aoa_to_sheet(ws_data);
+  XLSX.utils.book_append_sheet(wb, ws, 'Report');
+  XLSX.writeFile(wb, 'Structure_Report.xlsx');
+}
+</script>
+</body>
+</html>

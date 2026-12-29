@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAS Livestock</title>
+    <style>
+        /* Basic reset */
+        body, h1, h2, form, table {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Body styling */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 30px;
+            color: #34495e;
+        }
+
+        /* Form Styling */
+        form {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        input[type="text"],
+        select,
+        input[type="radio"] {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        input[type="radio"] {
+            width: auto;
+            display: inline-block;
+        }
+
+        .radio-label {
+            margin-right: 15px;
+        }
+
+        .radio-group {
+            display: flex; /* Use flexbox for horizontal alignment */
+            align-items: center; /* Center items vertically */
+            margin: 10px 0; /* Space out the groups vertically */
+            margin-bottom: 20px; /* Add space between radio groups and buttons */
+        }
+
+        .radio-group input[type="radio"] {
+            margin-right: 10px; /* Space between the radio button and label */
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Table styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #2c3e50;
+            color: white;
+        }
+
+        td {
+            background-color: #ecf0f1;
+        }
+
+        /* Response message styling */
+        #response {
+            margin-top: 20px;
+            padding: 10px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+
+        /* Hidden Class */
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <h1>Enter CID of Plot owner to Fetch Thram Details</h1>
+    <form id="cidForm">
+        <label for="cid">CID:</label>
+        <input type="text" id="cid" name="cid" required>
+        <button type="submit">Fetch Data</button>
+    </form>
+
+    <h2>Thram Details (Click on Plot you want to capture the survey for Livestock):</h2>
+    <table id="plotsTable">
+        <thead>
+            <tr>
+                <th>CID</th>
+                <th>Owner Name</th>
+                <th>Plot ID</th>
+                <th>Land Type</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Integrated Assessment Survey - Livestock:</h2>
+    <form id="plotDetailsForm">
+        <label for="plotID">1. Plot ID:</label>
+        <input type="text" id="plotID" name="plotID" readonly>
+        
+        <div>
+            <label>2. Type of Livestock:</label>
+            <select id="livestockt" onchange="updateCounts()">
+                <option value="0">None</option>
+                <option value="1">Jersey</option>
+                <option value="2">Brown Swiss</option>
+                <option value="3">Holstein-Friesian</option>
+                <option value="4">Jatsha-Jatsham</option>
+                <option value="5">Yanku-Yankum</option>
+                <option value="6">Doeb-Doebum</option>
+                <option value="7">Doethra-Doethram</option>
+                <option value="8">Nublang-Thrabum</option>
+                <option value="9">Jaba</option>
+                <option value="10">Pure Mithun</option>
+                <option value="11">Yak</option>
+                <option value="12">Zozom</option>
+                <option value="13">Buffalo</option>
+                <option value="14">Equine</option>
+                <option value="15">Pig</option>
+                <option value="16">Poultry</option>
+                <option value="17">Sheep</option>
+                <option value="18">Goat</option>
+            </select>
+        </div>
+        
+        <label>3. Is it supported by Government Initiative?</label>
+        <div class="radio-group">
+            <input type="radio" id="gYes" name="g" value="Yes" required>
+            <label for="gYes">Yes</label>
+            <input type="radio" id="gNo" name="g" value="No" required>
+            <label for="gNo">No</label>
+            <input type="radio" id="gPartially" name="g" value="Partially" required>
+            <label for="gPartially">Partially</label>
+        </div>
+
+        <div id="cattleInputFields" class="hidden">    
+            <label>4. Calf Count:</label>
+            <input type="text" id="ccount" name="ccount" oninput="calculateAmounts()">
+            <label>5. Milch/Dry Count:</label>
+            <input type="text" id="mcount" name="mcount" oninput="calculateAmounts()">
+            <label>6. Sterile/Bull Count:</label>
+            <input type="text" id="stcount" name="stcount" oninput="calculateAmounts()">
+        </div>
+
+        <div id="goatSheepInputFields" class="hidden">
+            <label>7. Newborn/Juvenile Count:</label>
+            <input type="text" id="ncount" name="ncount" oninput="calculateAmounts()">
+            <label>8. Adult/Production Age Count:</label>
+            <input type="text" id="acount" name="acount" oninput="calculateAmounts()">
+        </div>
+
+        <label>9. Total Count:</label>
+        <input type="text" id="tcount" name="tcount">
+        
+        <label>10. Annual Income:</label>
+        <input type="text" id="annualincome" name="annualincome">            
+        
+        <label>11. Are you?</label>
+        <div class="radio-group">
+            <input type="radio" id="otYes" name="ot" value="O" required>
+            <label for="otYes">Owner</label>
+            <input type="radio" id="otNo" name="ot" value="T" required>
+            <label for="otNo">Tenant</label>
+        </div>
+        
+        <label for="cid">12. CID:</label>
+        <input type="text" id="cid2" name="cid" required> 
+        
+        <label>13. Rate:</label>
+        <input type="text" id="rate" name="rate" readonly>
+
+        <label>14. Calf Amount:</label>
+        <input type="text" id="amt1" name="amt1" readonly>
+
+        <label>15. Milch/Dry Amount:</label>
+        <input type="text" id="amt2" name="amt2" readonly>
+
+        <label>16. Sterile/Bull Amount:</label>
+        <input type="text" id="amt3" name="amt3" readonly>
+
+        <label>17. Newborn Amount:</label>
+        <input type="text" id="amt4" name="amt4" readonly>
+
+        <label>18. Adult Amount:</label>
+        <input type="text" id="amt5" name="amt5" readonly>
+
+        <label>19. Grand Total Amount:</label>
+        <input type="text" id="gamt" name="gamt" readonly>
+        
+        <label>20. Survey Team:</label>
+        <select id="team">
+            <option value="1">Team 1</option>
+            <option value="2">Team 2</option>
+            <option value="3">Team 3</option>
+            <option value="4">Team 4</option>
+        </select>
+        
+        <button type="button" id="submitBtn">Submit Data</button>
+        <button type="button" id="submitBack">HOME</button>
+
+        <div id="response"></div>
+    </form>
+    
+    <script>
+        // Fetch Data from API
+        let API_URL;
+        async function fetchConfig() {
+            try {
+                const response = await fetch('/config');
+                const data = await response.json();
+                API_URL = data.BASE_URL; // Set the global API_URL variable
+                console.log(`API URL set to: ${API_URL}`); // Log for debugging
+            } catch (error) {
+                console.error("Failed to fetch API config:", error);
+                alert("Failed to initialize API URL.");
+            }
+        }
+
+        // Initial API Call to fetch configuration
+        fetchConfig().then(() => {
+            document.getElementById("cidForm").addEventListener("submit", async function (event) {
+                event.preventDefault();
+                const cid = document.getElementById("cid").value.trim();
+                if (!cid) {
+                    alert("Please enter a CID.");
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_URL}/fetch-data`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ cid }),
+                    });
+
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        const tableBody = document.getElementById('plotsTable').getElementsByTagName('tbody')[0];
+                        tableBody.innerHTML = '';
+                        data.data.plots.forEach(plot => {
+                            const row = tableBody.insertRow();
+                            row.insertCell(0).textContent = data.data.cid;
+                            row.insertCell(1).textContent = data.data.name;
+                            row.insertCell(2).textContent = plot.plotID;
+                            row.insertCell(3).textContent = plot.landType;
+                            row.addEventListener('click', function () {
+                                document.getElementById('plotID').value = plot.plotID;
+                            });
+                        });
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                } catch (error) {
+                    console.error("Error fetching data:", error);
+                    alert("Failed to fetch data.");
+                }
+            });
+        });
+
+        // Submit Data from Plot Details Form
+        document.getElementById("submitBtn").addEventListener("click", async function (event) {
+            event.preventDefault();
+            const formData = {
+                plotID: getValue('plotID'),
+                livestockt: getValue('livestockt'),
+                g: getCheckedValue('g'),
+                ccount:getValue('ccount'),
+                mcount: getValue('mcount'),
+                stcount: getValue('stcount'),
+                ncount: getValue('ncount'),
+                acount: getValue('acount'),
+                tcount: getValue('tcount'),
+                annualincome: getValue('annualincome'),
+                ot: getCheckedValue('ot'),
+                cid: getValue('cid2'), // Changed to second CID
+                rate: getValue('rate'),
+                amt1:getValue('amt1'),
+                amt2:getValue('amt2'),
+                amt3:getValue('amt3'),
+                amt4:getValue('amt4'),
+                amt5:getValue('amt5'),
+                gamt: getValue('gamt'),
+                team: getValue('team')
+            };
+
+            // Validate required fields
+            if (!formData.plotID) {
+                alert("Plot ID is required. Please click one above.");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/submit-pblivestock`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(formData),
+                });
+
+                const result = await response.json();
+
+                // Display the response message
+                document.getElementById("response").innerHTML = `<p style="color: ${result.status === "success" ? "green" : "red"};">${result.message}</p>`;
+
+                // If submission is successful, reset the form
+                if (result.status === "success") {
+                    document.getElementById("plotDetailsForm").reset();
+                    updateCounts(); // Reset visibility of counts based on new selection
+                }
+            } catch (error) {
+                console.error("Error submitting data:", error);
+                alert("Failed to submit data. Please try again later.");
+            }
+        });
+
+        // Helper functions to get values
+        const getValue = (id) => {
+            const element = document.getElementById(id);
+            return element ? element.value.trim() : '';
+        };
+
+        const getCheckedValue = (name) => {
+            const element = document.querySelector(`input[name="${name}"]:checked`);
+            return element ? element.value.trim() : '';
+        };
+
+        // Livestock selection logic
+        function updateCounts() {
+            const livestockId = parseInt(document.getElementById("livestockt").value, 10);
+            console.log("Selected livestock ID:", livestockId); // Debug logging
+            
+            // Hide all input fields initially
+            document.getElementById("cattleInputFields").classList.add("hidden");
+            document.getElementById("goatSheepInputFields").classList.add("hidden");
+
+            // Show input fields based on the selected option
+            if (livestockId >= 1 && livestockId <= 13) {
+                document.getElementById("cattleInputFields").classList.remove("hidden");
+            } else if (livestockId >= 14 && livestockId <= 18) {
+                document.getElementById("goatSheepInputFields").classList.remove("hidden");
+            }
+        }
+
+        // // Initial call to set the correct state based on the default selection
+        // document.addEventListener('DOMContentLoaded', updateCounts);
+
+
+         // Rates for each livestock type
+         const livestockRates = [
+            { id: 1, calf: 5000, milch: 50000, sterile: 30000 },
+            { id: 2, calf: 455, milch: 55555, sterile: 4444 },
+            { id: 3, calf: 2222, milch: 6666, sterile: 3333 },
+            { id: 4, calf: 0, milch: 0, sterile: 0 },
+            { id: 5, calf: 0, milch: 0, sterile: 0 },
+            { id: 6, calf: 0, milch: 0, sterile: 0 },
+            { id: 7, calf: 0, milch: 0, sterile: 0 },
+            { id: 8, calf: 0, milch: 0, sterile: 0 },
+            { id: 9, calf: 0, milch: 0, sterile: 0 },
+            { id: 10, calf: 0, milch: 0, sterile: 0 },
+            { id: 11, calf: 0, milch: 0, sterile: 0 },
+            { id: 12, calf: 0, milch: 0, sterile: 0 },
+            { id: 13, calf: 0, milch: 0, sterile: 0 },
+            { id: 14, newborn: 5555, adult: 20000 },
+            { id: 15, newborn: 12000, adult: 40000 },
+            { id: 16, newborn: 800, adult: 2000 },
+            { id: 17, newborn: 0, adult: 0 },
+            { id: 18, newborn: 0, adult: 0 },
+        ];
+
+        // Function to calculate amounts
+        function calculateAmounts() {
+            const livestockId = parseInt(document.getElementById("livestockt").value, 10);
+            const calfCount = parseFloat(document.getElementById("ccount").value) || 0;
+            const milchCount = parseFloat(document.getElementById("mcount").value) || 0;
+            const sterileCount = parseFloat(document.getElementById("stcount").value) || 0;
+            const newbornCount = parseFloat(document.getElementById("ncount").value) || 0;
+            const adultCount = parseFloat(document.getElementById("acount").value) || 0;
+
+            let calfAmount = 0;
+            let milchAmount = 0;
+            let sterileAmount = 0;
+            let newbornAmount = 0;
+            let adultAmount = 0;
+
+            if (livestockId >= 1 && livestockId <= 13) {
+                calfAmount = calfCount * livestockRates[livestockId - 1].calf;
+                milchAmount = milchCount * livestockRates[livestockId - 1].milch;
+                sterileAmount = sterileCount * livestockRates[livestockId - 1].sterile;
+            } else if (livestockId >= 14 && livestockId <= 18) {
+                newbornAmount = newbornCount * livestockRates[livestockId - 1].newborn;
+                adultAmount = adultCount * livestockRates[livestockId - 1].adult;
+            }
+
+            // Update amounts in input fields
+            document.getElementById("amt1").value = calfAmount.toFixed(2);
+            document.getElementById("amt2").value = milchAmount.toFixed(2);
+            document.getElementById("amt3").value = sterileAmount.toFixed(2);
+            document.getElementById("amt4").value = newbornAmount.toFixed(2);
+            document.getElementById("amt5").value = adultAmount.toFixed(2);
+
+            // Calculate grand total
+            const grandTotal = calfAmount + milchAmount + sterileAmount + newbornAmount + adultAmount;
+            document.getElementById("gamt").value = grandTotal.toFixed(2);
+        }
+
+        // Livestock selection logic
+        function updateCounts() {
+            const livestockId = parseInt(document.getElementById("livestockt").value, 10);
+            
+            // Hide all input fields initially
+            document.getElementById("cattleInputFields").classList.add("hidden");
+            document.getElementById("goatSheepInputFields").classList.add("hidden");
+
+            // Show input fields based on the selected option
+            if (livestockId >= 1 && livestockId <= 13) {
+                document.getElementById("cattleInputFields").classList.remove("hidden");
+            } else if (livestockId >= 14 && livestockId <= 18) {
+                document.getElementById("goatSheepInputFields").classList.remove("hidden");
+            }
+
+            // Reset all amounts
+            calculateAmounts();
+        }
+
+        // Initial call to set the correct state based on the default selection
+        document.addEventListener('DOMContentLoaded', updateCounts);
+
+            document.getElementById('submitBack').addEventListener('click', function() {
+            // Redirect to another page (you can replace 'your-page.html' with the desired URL)
+            window.location.href = 'main.html'; // Replace with your actual target URL
+            });
+    </script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>View Transfer Data by CID</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+  }
+
+  h2 {
+    color: #2c3e50;
+  }
+
+  #searchForm {
+    margin-bottom: 20px;
+  }
+
+  label {
+    font-weight: bold;
+  }
+
+  input[type="text"] {
+    padding: 8px;
+    width: 200px;
+    margin-right: 10px;
+  }
+
+  button {
+    padding: 8px 16px;
+    background-color: #2980b9;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background-color: #3498db;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+  }
+
+  th, td {
+    border: 2px solid #000;
+    padding: 8px;
+    font-size: 14px;
+    text-align: left;
+  }
+
+  thead {
+    background-color: #2c3e50;
+    color: white;
+  }
+</style>
+</head>
+<body>
+
+<h2>View Data by CID</h2>
+
+<form id="searchForm">
+  <label for="cidInput">Enter Transferor CID:</label>
+  <input type="text" id="cidInput" required />
+  <button type="submit">Search</button>
+</form>
+
+<div id="resultsContainer"></div>
+<button type="button" id="verify">VERIFY</button>
+<button type="button" id="submitBack">HOME</button>
+<script>
+  document.getElementById('searchForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const cid = document.getElementById('cidInput').value.trim();
+    if (!cid) {
+      alert('Please enter a CID');
+      return;
+    }
+
+    document.getElementById('resultsContainer').innerHTML = '';
+
+try {
+  const response = await fetch('/fetch-gmcland', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cid: cid }),
+  });
+  console.log("cid", cid);
+  console.log("Response status:", response.status);
+
+  const contentType = response.headers.get('Content-Type');
+
+  if (contentType && contentType.includes('application/json')) {
+    const data = await response.json();
+
+    if (data && data.length > 0) {
+      // Generate table
+      const table = document.createElement('table');
+
+      // Table headers based on your data fields
+      const headers = [
+        'ID', 'Date', 'TransType', 'Transferor', 'TrorCid', 'TrorDz', 'TrorGewog', 'TrorVil',
+        'TrorContact', 'Transferee', 'TreeCid', 'TreeDz', 'TreeGewog', 'TreeVil', 'TreeContact',
+        'Thram', 'PlotId', 'LandType', 'NetArea', 'TransArea', 'Cost', 'Reasons'
+      ];
+
+      const thead = document.createElement('thead');
+      const headerRow = document.createElement('tr');
+      headers.forEach(h => {
+        const th = document.createElement('th');
+        th.textContent = h;
+        headerRow.appendChild(th);
+      });
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      // Table body
+      const tbody = document.createElement('tbody');
+      data.forEach(record => {
+        const row = document.createElement('tr');
+        headers.forEach(field => {
+          const td = document.createElement('td');
+          td.textContent = record[field] || '';
+          row.appendChild(td);
+        });
+        tbody.appendChild(row);
+      });
+      table.appendChild(tbody);
+
+      document.getElementById('resultsContainer').appendChild(table);
+    } else {
+      document.getElementById('resultsContainer').innerHTML = '<p>No records found for this CID.</p>';
+    }
+  } else {
+    // If not JSON, get the raw text for debugging
+    const text = await response.text();
+    console.error('Unexpected response:', text);
+    document.getElementById('resultsContainer').innerHTML = '<p>Unexpected response format. Please try again later.</p>';
+  }
+} catch (err) {
+  console.error('Error fetching data:', err);
+  document.getElementById('resultsContainer').innerHTML = '<p>Error fetching data. Please try again later.</p>';
+}
+  });
+
+
+document.getElementById('verify').addEventListener('click', function() {
+  const cid = document.getElementById('cidInput').value.trim();
+  if (!cid) {
+    alert('Please enter a CID first.');
+    return;
+  }
+  // Pass CID via URL
+  window.location.href = `verification.html?cid=${encodeURIComponent(cid)}`;
+});
+// Handle HOME button (navigate back)
+    submitBack.addEventListener('click', () => {
+      window.location.href = 'mainu5.html'; // Change to your actual home page URL
+    });
+</script>
+
+</body>
+</html>

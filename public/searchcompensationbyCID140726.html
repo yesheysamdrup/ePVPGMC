@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IAS Compensation Details</title>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+
+<style>
+/* Your existing CSS styles (unchanged) */
+body, h1, h2, form, table { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: Arial, sans-serif; background-color: #f4f4f9; color: #333; padding: 20px; }
+h1 { text-align: center; font-size: 2.5em; margin-bottom: 20px; color: #2c3e50; }
+h2 { text-align: center; margin-top: 30px; color: #34495e; }
+form { background-color: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 700px; margin: 0 auto; }
+label { font-weight: bold; display: block; margin-top: 10px; margin-bottom: 5px; color: #2c3e50; }
+input[type="text"], select, input[type="radio"] { width: 100%; padding: 10px; margin: 8px 0 20px; border: 1px solid #ddd; border-radius: 4px; }
+button { background-color: #3498db; color: white; padding: 12px 20px; font-size: 1em; border: none; border-radius: 4px; cursor: pointer; transition: background-color 0.3s; margin-top: 10px; margin-right: 10px; }
+button:hover { background-color: #2980b9; }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+th, td { padding: 12px; text-align: center; border: 1px solid #ddd; }
+th { background-color: #2c3e50; color: white; }
+td { background-color: #ecf0f1; }
+#results { margin-top: 20px; }
+.grand-total { font-weight: bold; font-size: 1.2em; color: #e74c3c; margin-top: 20px; text-align: center; }
+@media print {
+  body { background-color: #fff; color: #000; }
+  #submitBack, #fetch-details, #print-btn { display: none; }
+  table { width: 100%; border: 1px solid #000; }
+  th, td { border: 1px solid #000; padding: 10px; }
+  h1, h2 { page-break-after: avoid; }
+}
+</style>
+</head>
+<body>
+
+<h1>Compensation Details</h1>
+
+<label for="cid">Enter CID:</label>
+<input type="text" id="cid" />
+
+<label for="aoi">Select AoI:</label>
+<select id="aoi">
+  <option value="">--Select AoI--</option>
+  <option value="0">Select a AoI</option>
+  <option value="1">Druk Jarung Chorten</option>
+  <option value="2">Kezang Doknga Shedrupling</option>
+  <option value="3">Gelephu Town Core</option>
+  <option value="4">Kangyur Labyrinth</option>
+  <option value="5">Airport Buffer</option>
+  <option value="6">Kurkulee</option>
+  <option value="7">Barshong GC</option>
+  <option value="8">108 Jangchub Chorten</option>
+  <option value="9">Dheyma</option>
+</select>
+
+<button id="fetch-details">Fetch All Details</button>
+<button type="button" id="submitBack">HOME</button>
+<button id="print-btn">Print</button>
+
+<div id="results"></div>
+<div id="total-cost"></div>
+<div id="grand-total" class="grand-total"></div>
+
+<script>
+function formatNumber(num) {
+    return Number(num).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function parseCost(value) {
+    if (value === 'NA' || value === '' || value === null || value === undefined) {
+        return 0;
+    }
+    const num = parseFloat(value);
+    return isNaN(num) ? 0 : num;
+}
+function sanitizeCellContent(value) {
+    if (value === undefined || value === null || value === '') {
+        return '';
+    }
+    return value;
+}
+
+// Fetch data
+$('#fetch-details').on('click', function() {
+    const cid = $('#cid').val().trim();
+    const aoi = $('#aoi').val();
+    if (!cid) {
+        alert('Please enter a CID.');
+        return;
+    }
+
+    $('#results').empty();
+    $('#total-cost').empty();
+    $('#grand-total').empty();
+
+    $.ajax({
+        url: "/fetch-compensationdetails",
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ cid: cid, aoi: aoi }),
+        success: function(data) {
+            if (!data || Object.keys(data).length === 0) {
+                $('#results').html('<p>No data available for this CID.</p>');
+                return;
+            }
+            // Assign default source if not provided
+            if (!data.fruitsSource) {
+                data.fruitsSource = 'fruits'; // fallback
+            }
+            displayAllResults(data);
+        },
+        error: function(jqXHR, textStatus, errorThrown) {
+            console.error('Error:', textStatus, errorThrown);
+            alert('Error fetching data.');
+        }
+    });
+});
+
+function createTable(title, columns, dataKeys, rows, sectionType) {
+    let html = `<h3>${title}</h3>`;
+    html += `<table><thead><tr>`;
+    columns.forEach(col => html += `<th>${col}</th>`);
+    html += `<th>Actions</th></tr></thead><tbody>`;
+    rows.forEach((row, index) => {
+        html += `<tr data-row-index="${index}" data-section="${sectionType}">`;
+        dataKeys.forEach(key => {
+            let value = row[key];
+            value = sanitizeCellContent(value);
+            html += `<td>${value}</td>`;
+        });
+        html += `<td>
+                    <button class="edit-btn" data-index="${index}" disabled>Edit</button>
+                    <button class="update-btn" data-index="${index}" style="display:none;">Update</button>
+                 </td>`;
+        html += `</tr>`;
+    });
+    html += `</tbody></table>`;
+    return html;
+}
+
+function displayAllResults(data) {
+    let grandTotal = 0;
+    $('#results').empty();
+
+    // Fodder
+    if (data.fodder && data.fodder.length > 0) {
+        const rows = data.fodder.map(i => ({
+            tcid: i.tcid,
+            claimant: i.claimant,
+            plotid: i.plotid,
+            fodderTdkacc: i.fodderTdkacc,
+            fodder: i.fodder,
+            fodderArea: i.fodderArea,
+            fodderCount: i.fodderCount,
+            Rate: i.Rate,
+            Amount: formatNumber(i.Amount)
+        }));
+        $('#results').append(createTable('Fodder', ['CID', 'Claimant', 'PlotID', 'DK', 'Fodder Type', 'Fodder Area', 'Fodder Count', 'Rate', 'Amount'], ['tcid', 'claimant', 'plotid', 'fodderTdkacc','fodder', 'fodderArea', 'fodderCount', 'Rate', 'Amount'], rows, 'fodders'));
+        const totalFodder = data.fodder.reduce((sum, i) => sum + parseCost(i.Amount), 0);
+        $('#results').append(`<p>Total Fodder Cost: ${formatNumber(totalFodder)}</p>`);
+        grandTotal += totalFodder;
+    }
+
+    // Fruits
+    if (data.fruits && data.fruits.length > 0) {
+        const rows = data.fruits.map(i => ({
+            fruitTenantCID: i.fruitTenantCID,
+            claimant: i.claimant,
+            plotid: i.plotid,
+            fname: i.fname,
+            fruitbearingCount: i.fruitbearingCount,
+            fruitYear: i.fruitYear,
+            friutOwnerTenant: i.friutOwnerTenant,
+            fruitTenantcontact: i.fruitTenantcontact,
+            fruitTenantDkacct: i.fruitTenantDkacct,
+            Rate: i.Rate,
+            Amount: formatNumber(i.Amount)
+        }));
+        $('#results').append(
+            createTable(
+                'Fruits',
+                ['CID', 'Claimant', 'PlotID', 'Fruit', 'Fruit Bearing Count', 'Fruit Year', 'Fruit Owner/Tenant', 'Contact', 'Dk Account', 'Rate', 'Amount'],
+                ['fruitTenantCID', 'claimant', 'plotid', 'fname', 'fruitbearingCount', 'fruitYear', 'friutOwnerTenant', 'fruitTenantcontact', 'fruitTenantDkacct', 'Rate', 'Amount'],
+                rows,
+                'fruits'
+            )
+        );
+        const totalFruits = data.fruits.reduce((sum, i) => sum + parseCost(i.Amount), 0);
+        $('#results').append(`<p>Total Fruits: ${formatNumber(totalFruits)}</p>`);
+        grandTotal += totalFruits;
+    } else {
+        // Create empty Fruits table if no data
+        $('#results').append(createTable('Fruits', ['CID', 'Claimant', 'PlotID', 'Fruit', 'Fruit Bearing Count', 'Fruit Year', 'Fruit Owner/Tenant', 'Contact', 'Dk Account', 'Rate', 'Amount'], ['fruitTenantCID', 'claimant', 'plotid', 'fname', 'fruitbearingCount', 'fruitYear', 'friutOwnerTenant', 'fruitTenantcontact', 'fruitTenantDkacct', 'Rate', 'Amount'], [], 'fruits'));
+        $('#results').append(`<p>Total Fruits: 0.00</p>`);
+    }
+
+    // Fruits (New)
+    if (data.fruitsNew && data.fruitsNew.length > 0) {
+        const rows = data.fruitsNew.map(i => {
+            return {
+                cid: i.cid,
+                claimant: i.claimant,
+                plotid: i.plotid,
+                fname: i.fname,
+                year0: i.yr0,
+                year1: i.yr1,
+                year2: i.yr2,
+                year3: i.yr3,
+                year4: i.yr4,
+                year5: i.yr5,
+                contact: i.contact,
+                dk: i.dk,
+                Amount: formatNumber(i.Amount)
+            };
+        });
+        $('#results').append(createTable('Fruits (New)', ['CID', 'Claimant', 'PlotID', 'Fruit', 'Year 0', 'Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5', 'Contact', 'Dk', 'Amount'], ['cid', 'claimant', 'plotid', 'fname', 'year0', 'year1', 'year2', 'year3', 'year4', 'year5', 'contact', 'dk', 'Amount'], rows, 'fruitsNew'));
+        const totalFruitsNew = data.fruitsNew.reduce((sum, i) => sum + parseCost(i.Amount), 0);
+        $('#results').append(`<p>Total Fruits (New): ${formatNumber(totalFruitsNew)}</p>`);
+        grandTotal += totalFruitsNew;
+    } else {
+        // Create empty Fruits (New) table if no data
+        $('#results').append(createTable('Fruits (New)', ['CID', 'Claimant', 'PlotID', 'Fruit', 'Year 0', 'Year 1', 'Year 2', 'Year 3', 'Year 4', 'Year 5', 'Contact', 'Dk', 'Amount'], ['cid', 'claimant', 'plotid', 'fname', 'year0', 'year1', 'year2', 'year3', 'year4', 'year5', 'contact', 'dk', 'Amount'], [], 'fruitsNew'));
+        $('#results').append(`<p>Total Fruits (New): 0.00</p>`);
+    }
+
+    // show total of all fruits
+    $('#results').append(`<p>Total Fruits Combined: ${formatNumber(grandTotal)}</p>`);
+
+    // Final grand total
+    $('#grand-total').text(`Grand Total: ${formatNumber(grandTotal)}`);
+
+    // Your other code for structure, trees, buttons etc. should go here, outside this function.
+    // --- Rest of your code for structures, trees, button handlers ---
+
+    // Structures
+    if (data.structures && data.structures.length > 0) {
+        const rows = data.structures.map((i, index) => ({
+            cid: i.cid,
+            owner: i.owner,
+            plotid: i.plotid,
+            contact: i.contact,
+            structure_name: i.structure_name,
+            StructureType: i.StructureType,
+            structureDescription: i.structureDescription,
+            dkaccount: i.dkaccount,
+            finalvaluestructure: formatNumber(i.finalvaluestructure),
+            costadjusted: formatNumber(i.costadjusted),
+            enumerator: i.enumerator,
+            _index: index
+        }));
+        $('#results').append(createTable('Structures', ['CID', 'Owner', 'PlotID', 'Contact', 'Structure Name', 'Type', 'Description', 'DK', 'BoQ Cost', 'QCG Cost', 'Enumerator'], ['cid', 'owner', 'plotid', 'contact', 'structure_name', 'StructureType', 'structureDescription', 'dkaccount', 'finalvaluestructure', 'costadjusted', 'enumerator'], rows));
+        const totalBoQ = data.structures.reduce((sum, i) => sum + parseCost(i.finalvaluestructure), 0);
+        const totalQCG = data.structures.reduce((sum, i) => sum + parseCost(i.costadjusted), 0);
+        $('#results').append(`<div><p>Total Structure Cost BoQ: ${formatNumber(totalBoQ)}</p></div>`);
+        $('#results').append(`<div><p>Total Structure Cost QCG: ${formatNumber(totalQCG)}</p></div>`);
+        grandTotal += totalBoQ + totalQCG;
+    }
+
+    // Trees
+    if (data.trees && data.trees.length > 0) {
+        const rows = data.trees.map(i => ({
+            treeTenantcid: i.treeTenantcid,
+            claimant: i.claimant,
+            treeTenantContact: i.treeTenantContact,
+            treeTenantDKAcc: i.treeTenantDKAcc,
+            plotid: i.plotid,
+            treesLocalCommon: i.treesLocalCommon,
+            timberClass: i.timberClass,
+            treeNo: i.treeNo,
+            treerate: i.treerate,
+            treeamt: i.treeamt,
+            polesCount: i.polesCount,
+            polesRate: i.polesRate,
+            polesAmt: i.polesAmt,
+            saplingCount: i.saplingCount,
+            saplingRate: i.saplignRate,
+            saplingAmt: i.saplignAmt,
+            GrandTotalAmount: formatNumber(i.GrandTotalAmount)
+        }));
+        $('#results').append(createTable('Trees', [
+            'CID', 'Claimant', 'Contact', 'DK', 'PlotID',
+            'Trees Local', 'Timber Class', 'Tree No', 'Tree Rate', 'Tree Amt',
+            'Poles Count', 'Poles Rate', 'Poles Amt', 'Sml Count', 'Sml Rate', 'Sml Amt', 'Grand Total'
+        ], [
+            'treeTenantcid', 'claimant', 'treeTenantContact', 'treeTenantDKAcc', 'plotid',
+            'treesLocalCommon', 'timberClass', 'treeNo', 'treerate', 'treeamt',
+            'polesCount', 'polesRate', 'polesAmt', 'saplingCount', 'saplingRate', 'saplingAmt', 'GrandTotalAmount'
+        ], rows, 'trees'));
+        const totalTree = data.trees.reduce((sum, i) => sum + parseCost(i.GrandTotalAmount), 0);
+        $('#results').append(`<p>Total Tree Cost: ${formatNumber(totalTree)}</p>`);
+        grandTotal += totalTree;
+    }
+
+    // Final total
+    $('#grand-total').text(`Grand Total: ${formatNumber(grandTotal)}`);
+}
+
+// --- Button handlers ---
+$(document).on('click', '.edit-btn', function() {
+    // your existing code
+});
+$(document).on('click', '.update-btn', function() {
+    // your existing code
+});
+$('#submitBack').on('click', () => {
+    window.location.href = 'main.html';
+});
+$('#print-btn').on('click', () => {
+    window.print();
+});
+</script>
+
+</body>
+</html>

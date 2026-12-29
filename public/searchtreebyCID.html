@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IAS Tree Details</title>
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<style>
+/* Your existing styles ... (kept as is) */
+body, h1, h2, form, table {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f9;
+    color: #333;
+    padding: 20px;
+}
+h1 {
+    text-align: center;
+    font-size: 2.5em;
+    margin-bottom: 20px;
+    color: #2c3e50;
+}
+h2 {
+    text-align: center;
+    margin-top: 30px;
+    color: #34495e;
+}
+/* Form Styling */
+form {
+    background-color: #ffffff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    max-width: 700px;
+    margin: 0 auto;
+}
+label {
+    font-weight: bold;
+    display: block;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    color: #2c3e50;
+}
+input[type="text"], select, input[type="radio"] {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0 20px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+button {
+    background-color: #3498db;
+    color: white;
+    padding: 12px 20px;
+    font-size: 1em;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+button:hover {
+    background-color: #2980b9;
+}
+/* Table styling ... (unchanged) */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+th, td {
+    padding: 12px;
+    text-align: center;
+    border: 1px solid #ddd;
+}
+th {
+    background-color: #2c3e50;
+    color: white;
+}
+td {
+    background-color: #ecf0f1;
+}
+.subtotal {
+    font-weight: bold;
+    background-color: #d5f3db;
+}
+.grand-total {
+    font-weight: bold;
+    font-size: 1.2em;
+    color: #e74c3c;
+    margin-top: 20px;
+}
+</style>
+</head>
+<body>
+
+<h1>Tree Details</h1>
+<label for="cid">Enter CID:</label>
+<input type="text" id="cid" />
+<button id="fetch-details">Fetch Details</button>
+
+<div id="results"></div>
+<div id="total-cost" style="font-weight: bold; margin-top: 20px;"></div>
+<div id="grand-total" class="grand-total"></div>
+
+<!-- Additional inputs for Owner details after fetching -->
+<div id="tenant-update-section" style="margin-top:30px; display:none;">
+    <h3>Update Tree Owner Info for CID</h3>
+    <label for="TreeTenantCID">Tree Owner CID:</label>
+    <input type="text" id="TreeTenantCID" />
+
+    <label for="TreeTenantContact">Crops Owner Contact:</label>
+    <input type="text" id="TreeTenantContact" />
+
+    <label for="TreeTenantDkacc">Crops Owner Dk Account:</label>
+    <input type="text" id="TreeTenantDkacc" />
+
+
+    <label for="scannedDoc">Attach Scanned Document Authoziration Letter (PDF, JPG, PNG):</label>
+    <input type="file" id="scannedDoc1" accept=".pdf,.jpg,.jpeg,.png" />
+
+     <label for="scannedDoc">Attach Scanned Document AFFIDAVIT (PDF, JPG, PNG):</label>
+    <input type="file" id="scannedDoc2" accept=".pdf,.jpg,.jpeg,.png" />
+
+
+    <button id="updateTenantInfo">Update Owner Info</button>
+</div>
+<button type="button" id="submitBack">HOME</button>
+<script>
+$(document).ready(function() {
+    let API_URL;
+    let fetchedData = {}; // To store fetched data
+    let currentCID = '';
+
+    // Fetch API config
+    async function fetchConfig() {
+        try {
+            const response = await fetch('/config');
+            if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+            const data = await response.json();
+            API_URL = data.BASE_URL;
+            console.log(`API URL set to: ${API_URL}`);
+        } catch (error) {
+            console.error("Failed to fetch API config:", error);
+            alert("Failed to initialize API URL.");
+        }
+    }
+    fetchConfig();
+
+    // Fetch details by CID
+    $('#fetch-details').on('click', function() {
+        currentCID = $('#cid').val().trim();
+        if (!currentCID) {
+            alert('Please enter a CID.');
+            return;
+        }
+        fetchData(currentCID);
+    });
+
+    // Fetch data function
+    function fetchData(cid) {
+        $.get(`${API_URL}/fetch-treedetails/${cid}`, function(data) {
+            $('#results').empty();
+            $('#tenant-update-section').hide(); // hide tenant update section initially
+            $('#results').append('<p>Data fetched. You can now update Tree Owner info below.</p>');
+            let totalCost = 0;
+            let grandTotal = 0;
+            fetchedData = {}; // reset
+            for (const section in data) {
+                if (data[section].length > 0) {
+                    fetchedData[section] = data[section];
+
+                    let tableHtml = `<div class="section"><h2>${capitalizeFirstLetter(section)}</h2><table><thead><tr>`;
+                    const keys = Object.keys(data[section][0]);
+                    keys.forEach(key => {
+                        tableHtml += `<th>${capitalizeFirstLetter(key.replace(/_/g, ' '))}</th>`;
+                    });
+                    tableHtml += `</tr></thead><tbody>`;
+                    let sectionTotal = 0;
+
+                    data[section].forEach((item, index) => {
+                        let cost = item.crop_cost || item.fodder_cost || item.fruit_cost || item.livestock_cost || item.structure_cost || item.tree_cost || 0;
+                        cost = parseFloat(cost) || 0;
+                        sectionTotal += cost;
+                        totalCost += cost;
+
+                        tableHtml += `<tr data-index="${index}" data-section="${section}">`;
+                        Object.keys(item).forEach(key => {
+                            tableHtml += `<td>${item[key]}</td>`;
+                        });
+                        tableHtml += `</tr>`;
+                    });
+                    // Remove subtotal row
+                    // tableHtml += `<tr class="subtotal"><td colspan="${Object.keys(data[section][0]).length}">Subtotal</td><td>${sectionTotal.toFixed(2)}</td></tr>`;
+                    tableHtml += `</tbody></table></div>`;
+                    $('#results').append(tableHtml);
+                    grandTotal += sectionTotal;
+                }
+            }
+            $('#total-cost').text(`Total Cost: ${totalCost.toFixed(2)}`);
+            $('#grand-total').text(`Grand Total (Sum of Subtotals): ${grandTotal.toFixed(2)}`);
+            // Show owner update section
+            $('#tenant-update-section').show();
+            // Clear previous owner inputs
+            $('#TreeTenantCID').val('');
+            $('#TreeTenantContact').val('');
+            $('#TreeTenantDkacc').val('');
+            $('#scannedDoc1').val('');
+            $('#scannedDoc2').val('');
+        }).fail(function() {
+            alert('Failed to fetch data. Please check the CID and try again.');
+        });
+    }
+// When user clicks "Update Owner Info"
+$('#updateTenantInfo').on('click', function() {
+    if (!currentCID) {
+        alert('Fetch data first.');
+        return;
+    }
+
+    const ownerCID = $('#TreeTenantCID').val().trim();
+    const ownerContact = $('#TreeTenantContact').val().trim();
+    const ownerDkacc = $('#TreeTenantDkacc').val().trim();
+    const fileInput1 = $('#scannedDoc1')[0];
+    const fileInput2 = $('#scannedDoc2')[0];
+
+    const formData = new FormData();
+
+    // Append textual data
+    formData.append('cid', currentCID);
+    formData.append('TreeTenantCID', ownerCID);
+    formData.append('TreeTenantContact', ownerContact);
+    formData.append('TreeTenantDkacc', ownerDkacc);
+
+    // Append files
+    if (fileInput1.files.length > 0) {
+        const ext1 = fileInput1.files[0].name.split('.').pop();
+        formData.append(
+            'scannedDoc1',
+            fileInput1.files[0],
+            `${currentCID}_auth_letter.${ext1}`
+        );
+    }
+    if (fileInput2.files.length > 0) {
+        const ext2 = fileInput2.files[0].name.split('.').pop();
+        formData.append(
+            'scannedDoc2',
+            fileInput2.files[0],
+            `${currentCID}_affidavit.${ext2}`
+        );
+    }
+
+    // Send AJAX request
+    $.ajax({
+        url: `${API_URL}/update-tree-cid`,
+        method: 'POST',
+        processData: false, // Important
+        contentType: false, // Important
+        data: formData,
+        success: function() {
+            alert('Tree Owner info updated successfully.');
+            fetchData(currentCID);
+        },
+        error: function(jqXHR) {
+            alert('Failed to update Owner info: ' + jqXHR.responseText);
+        }
+    });
+});
+    // Handle HOME button
+    $('#submitBack').on('click', function() {
+        window.location.href = 'main.html';
+    });
+
+    function capitalizeFirstLetter(string) {
+        return string.charAt(0).toUpperCase() + string.slice(1);
+    }
+});
+</script>
+
+</body>
+</html>

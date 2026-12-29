@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IAS Fruits</title>
+<style>
+    /* Your existing styles */
+    body,
+    h1,
+    h2,
+    form,
+    table {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f4f9;
+        color: #333;
+        padding: 20px;
+    }
+    h1 {
+        text-align: center;
+        font-size: 2.5em;
+        margin-bottom: 20px;
+        color: #2c3e50;
+    }
+    h2 {
+        text-align: center;
+        margin-top: 30px;
+        color: #34495e;
+    }
+    form {
+        background-color: #ffffff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        max-width: 700px;
+        margin: 0 auto;
+    }
+    label {
+        font-weight: bold;
+        display: block;
+        margin-top: 10px;
+        margin-bottom: 5px;
+        color: #2c3e50;
+    }
+    input[type="text"],
+    select {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0 20px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+    input[type="radio"] {
+        width: auto;
+        display: inline-block;
+    }
+    .radio-label {
+        margin-right: 15px;
+    }
+    .radio-group {
+        display: flex;
+        align-items: center;
+        margin: 10px 0;
+        margin-bottom: 20px;
+    }
+    .radio-group input[type="radio"] {
+        margin-right: 10px;
+    }
+    button {
+        background-color: #3498db;
+        color: white;
+        padding: 12px 20px;
+        font-size: 1em;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+        margin-top: 10px;
+        margin-right: 10px;
+    }
+    button:hover {
+        background-color: #2980b9;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+    th,
+    td {
+        padding: 12px;
+        text-align: center;
+        border: 1px solid #ddd;
+    }
+    th {
+        background-color: #2c3e50;
+        color: white;
+    }
+    td {
+        background-color: #ecf0f1;
+    }
+    #response {
+        margin-top: 20px;
+        padding: 10px;
+        font-weight: bold;
+        color: #27ae60;
+    }
+</style>
+</head>
+<body>
+<h1>Enter CID of Plot owner to Fetch Thram Details</h1>
+<form id="cidForm">
+    <label for="cid">CID:</label>
+    <input type="text" id="cid" name="cid" required>
+    <button type="submit">Fetch Data</button>
+</form>
+
+<h2>Thram Details (Click on Plot you want to capture the survey for FRUITS):</h2>
+<table id="plotsTable">
+    <thead>
+        <tr>
+            <th>CID</th>
+            <th>Owner Name</th>
+            <th>Plot ID</th>
+            <th>Land Type</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<h2>Property e-Valuation Portal - FRUITS:</h2>
+<form id="plotDetailsForm">
+    <!-- Plot ID (readonly) -->
+    <label for="plotID">1. Plot ID:</label>
+    <input type="text" id="plotID" name="plotID" readonly>
+    
+    <!-- Fruit Name -->
+    <div>
+        <label>2. Fruit Name:</label>
+        <select name="fruitsname" id="fruitsname" onchange="handleFruitSelection()">
+            <option value="">-- Select Fruit --</option>
+            <option value="1">Apple</option>
+            <option value="2">Lime</option>
+            <option value="3">Litchi</option>
+            <option value="4">Mango</option>
+            <option value="5">Olive</option>
+            <option value="6">Orange</option>
+            <option value="7">Papaya</option>
+            <option value="8">Peach</option>
+            <option value="9">Pear</option>
+            <option value="10">Plum</option>
+            <option value="11">Pomegranate</option>
+            <option value="12">Apricot</option>
+            <option value="13">Pomelo</option>
+            <option value="14">Tree Tomato</option>
+            <option value="15">Bamboo4</option>
+            <option value="16">Bamboo2</option>
+            <option value="17">Walnut</option>
+            <option value="18">Coconut</option>
+            <option value="19">Persimmon</option>
+            <option value="20">Passion fruit</option>
+            <option value="21">Tamerind</option>
+            <option value="22">Sapota</option>
+            <option value="23">Areca nut</option>
+            <option value="24">Grapes</option>
+            <option value="25">Sugarcane</option>
+            <option value="26">Pineapple</option>
+            <option value="27">Watermelon</option>
+            <option value="28">Coffee</option>
+            <option value="29">Hazelnut</option>
+            <option value="30">Kiwi</option>
+            <option value="31">Strawberry</option>
+            <option value="32">Fodder Trees</option>
+            <option value="33">Dragon Fruit</option>
+            <option value="34">Avocado</option>
+            <option value="35">Custard Apple/Sugar Apple</option>
+            <option value="36">Rambutan Litchi</option>
+            <option value="37">Moringa</option>
+            <option value="38">Banana</option>
+            <option value="39">Cardamom</option>
+            <option value="40">Guava</option>
+            <option value="41">Jackfruit</option>
+            <option value="42">Lemon</option>
+            <option value="43">Macadamia</option>
+            <option value="44">Goose Berry</option>
+            <option value="45">Mangosteen</option>
+            <option value="46">Betel Leaf</option>
+            <option value="47">Black Pepper</option>
+            
+        </select>
+    </div>
+    
+    <!-- If other fruit -->
+    <div id="otherfruitContainer" style="display: none;">
+        <label for="fruito">3. If other, Specify Fruits:</label>
+        <input type="text" id="fruito" name="fruito">
+    </div>
+    
+    <!-- Total number of fruit trees -->
+    <!-- <label>4. Total Number of fruit trees in the plot (Irrespective Of Ages):</label>
+    <input type="text" id="fcount" name="fcount">
+     -->
+    <!-- Supported by Million Fruit Tree Initiative -->
+    <label>4. Is it supported by Million Fruit Tree Initiative?:</label>
+    <div class="radio-group">
+        <input type="radio" id="mfYes" name="mf" value="Yes" required>
+        <label for="mfYes">Yes</label>
+        <input type="radio" id="mfNo" name="mf" value="No" required>
+        <label for="mfNo">No</label>
+    </div>
+    
+    <!-- Age of the fruit trees -->
+    <label>5. Age of the fruit trees:</label>
+    <input type="text" id="age" name="age">
+    
+    <!-- Total count of fruit bearing trees -->
+    <label>6. Total count of fruit trees (For paticular Age):</label>
+    <input type="text" id="fbearing" name="fbearing" oninput="calculateAmount()">
+    
+    <!-- Annual Income
+    <label>8. Annual Income:</label>
+    <input type="text" id="annualincome" name="annualincome"> -->
+    
+    <!-- Are you? (Owner/Tenant) -->
+    <label>7. Are you?</label>
+    <select id="ot">
+        <option value=" ">Select</option>
+        <option value="yes">Owner</option>
+        <option value="No">Tenant</option>
+    </select>
+    <!-- Owner/Tenant CID section -->
+    <div id="cidcon1">
+        <label for="tcid">8. Owner/ Tenant CID:</label>
+        <input type="text" id="tcid" name="tcid"/>
+        <label for="claimant">9. Claimant:</label>
+        <input type="text" id="claimant" name="claimant"/>
+        <label for="tcontact">10. Owner/ Tenant Contact:</label>
+        <input type="text" id="tcontact" name="tcontact" />
+        <label for="tdkacc">11. Owner/ Tenant DK Account No.:</label>
+        <input type="text" id="tdkacc" name="tdkacc" />
+    </div>
+    
+    <!-- Rate -->
+    <label>12. Rate</label>
+    <input type="text" id="rate" name="rate" readonly>
+    
+    <!-- Amount -->
+    <label>13. Amount</label>
+    <input type="text" id="amt" name="amt" readonly><br>
+    <label>14. Enumerator</label>
+    <input type="text" id="enumerator" name="enumerator" ><br>
+    <label>15. Enumerator Contact</label>
+    <input type="text" id="enumeratorC" name="enumeratorC" ><br>
+    
+    <label for="aoi">16. AoI:</label>
+         <select id="aoi" name="aoi">
+            <option value="0">Select a AoI</option>
+            <option value="1">Druk Jarung Chorten</option>
+            <option value="2">Kezang Doknga Shedrupling</option>
+            <option value="3">Gelephu Town Core</option>
+            <option value="4">Kangyur Labyrinth</option>
+    </select>
+
+    <!-- Team selection -->
+    <label>Number of Fruit Bearing Trees * Rate (As of Age of Tree)</label>
+    <select id="team">
+        <label>17. Survey Team:</label>
+        <option value="1">Team 1</option>
+        <option value="2">Team 2</option>
+        <option value="3">Team 3</option>
+        <option value="4">Team 4</option>
+    </select>
+    
+    <button type="button" id="submitBtn">Submit Data</button>
+    <button type="button" id="submitBack">HOME</button>
+    <div id="response"></div>
+</form>
+<script>
+const CONFIG = {
+    API_URL: "https://epropertyvaluation.gmc.bt"
+};
+
+// Your fruitsRate object
+const fruitsRate = {
+    "1": [746.73, 1209.58, 2135.28, 2598.13, 3060.98, 6333.33],
+    "2": [450.51, 697.36, 944.22, 1191.07, 1252.78, 1643.12],
+    "3": [956.56, 1647.74, 2338.94, 3030.12, 3721.32, 5129.92],
+    "4": [746.73, 1579.86, 2412.99, 3246.12, 4079.25, 6140.47],
+    "5": [549.25, 1166.38, 1783.52, 2092.08, 2246.37, 2807.96],
+    "6": [703.53, 1444.09, 2184.65, 2925.21, 3665.77, 5507.91],
+    "7": [277.71, 347.14, 416.56, 439.71, 586.28, 586.28],
+    "8": [573.94, 1004.39, 1434.83, 1726.43, 2567.27, 2610.48],
+    "9": [604.79, 1098.5, 1592.21, 2085.91, 2579.62, 3841.65],
+    "10": [647.99, 1197.24, 1746.49, 2295.73, 2844.98, 4242.79],
+    "11": [444.33, 826.96, 1209.58, 1592.21, 1789.69, 2406.82],
+    "12": [765.25, 1314.5, 1863.74, 2412.99, 2962.24, 4389.36],
+    "13": [581.65, 708.78, 1417.55, 2126.33, 2835.1, 3543.89],
+    "14": [167.39, 334.8, 502.19, 669.59, 669.59, 669.59],
+    "15": [15.38, 15.38, 15.38, 15.38, 61.51, 124.42],
+    "16": [7.69, 7.69, 7.69, 7.69, 24, 50],
+    "17": [1092.32, 1715.63, 2338.94, 2962.24, 3585.54, 5261.06],
+    "18": [1432.9, 1845.3, 2157.57, 2369.75, 2481.81, 3583],
+    "19": [1464.28, 1816.9, 2079.88, 2253.2, 2336.87, 3351.41],
+    "20": [679.84, 889.03, 1048.91, 1048.91, 1048.91, 1048.91],
+    "21": [826.28, 984.65, 1101.19, 1172.92, 1202.8, 1709.32],
+    "22": [930.86, 1080.28, 1187.86, 1250.61, 1271.53, 1795.99],
+    "23": [265.37, 499.88, 672.68, 993.58, 1487.29, 2167.68],
+    "24": [307.79, 439.29, 533.41, 1016.03, 1016.03, 1016.03],
+    "25": [17.85, 17.85, 17.85, 17.85, 17.85, 17.85],
+    "26": [23.57, 23.57, 23.57,23.57,23.57,23.57],
+    "27": [64.04, 64.04, 64.04, 64.04, 64.04, 64.04],
+    "28": [655.54, 768.11, 999.86, 1152.16, 1783.42, 1783.42],
+    "29": [329.29, 376.97, 427.09, 430.4, 721.98, 721.98],
+    "30": [3423.37, 3718.03, 4148.43, 4800.66, 7270.52, 7270.52],
+    "31": [17.65, 17.65, 17.65, 17.65, 17.65, 17.65],
+    "32": [110.36, 441.56, 772.52, 1103.6, 1434.68, 1699.54],
+    "33": [350, 1350, 3200, 3200, 3200, 3200],
+    "34": [654.16, 1147.87, 1641.57, 2073.57, 2628.98, 3517.66],
+    "35": [100, 1250, 1700, 2100, 2100,2100],
+    "36": [1647.74, 2338.94, 3030.12, 3721.23, 5129.92, 5129.92],
+    "37": [60, 1200, 1200, 1200, 1200, 1200],
+    "38": [175.88, 268.45, 268.45, 268.45, 268.45, 268.45],
+    "39": [49.83, 73.42, 107.93, 139.13, 170.58, 477.31],
+    "40": [573.94, 888.67, 1203.41, 1518.15, 1832.88, 2298.82],
+    "41": [999.75, 1690.95, 2382.13, 3073.33, 3764.51, 5569.63],
+    "42": [549.25, 1166.38, 1783.52, 2092.08, 2246.37, 2807.96],
+    "43": [200.00, 650.00 , 1450.00, 2250.00 , 3200.00,4050.00],
+    "44": [0.00, 200.00 , 1100.00, 1100.00,1100.00, 1100.00],
+    "44": [0.00, 200.00 , 1200.00, 1200.00 ,1200.00, 1200.00],
+    "45": [0.00, 200.00 , 850.00, 1750.00 ,2200.00, 2900.00],
+    "46": [0.00, 20.00 , 2100.00, 2100.00, 2100.00, 2100.00],
+    "47": [0.00, 50.00 , 850.00, 2850.00, 2850.00, 2850.00]
+    	 	  	   	  	   	   
+};
+
+// Utility functions
+function getValue(id) {
+    return document.getElementById(id)?.value || '';
+}
+const getCheckedValue = (name) => {
+    const el = document.querySelector(`input[name="${name}"]:checked`);
+    return el ? el.value.trim() : '';
+}
+
+// Check duplicate in table based on plotID, fruitType, fruitYear
+function isDuplicateInTable() {
+    const plotID = getValue('plotID').trim();
+    const fruitType = getValue('fruitsname').trim();
+    const fruitYear = getValue('age').trim();
+
+    if (!plotID || !fruitType || !fruitYear) return false;
+
+    const tbody = document.getElementById('fruitsTable')?.getElementsByTagName('tbody')[0];
+    if (!tbody) return false;
+
+    for (let row of tbody.rows) {
+        const rowPlotID = row.querySelector('.plotID')?.textContent.trim() || '';
+        const rowFruitType = row.querySelector('.fruitType')?.textContent.trim() || '';
+        const rowFruitYear = row.querySelector('.fruitYear')?.textContent.trim() || '';
+
+        if (rowPlotID === plotID && rowFruitType === fruitType && rowFruitYear === fruitYear) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Check duplicate via API
+async function checkDuplicateFruit(plotID, fruitname, age) {
+    try {
+        const response = await fetch(`${CONFIG.API_URL}/check-duplicate-fruit`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plotID, fruitname, age })
+        });
+        const result = await response.json();
+        return result.duplicate;
+    } catch (error) {
+        console.error("Error checking duplicate:", error);
+        return false;
+    }
+}
+async function checkForDuplicate() {
+    const plotID = getValue('plotID').trim();
+    const fruitname = getValue('fruitsname').trim();
+    const age = getValue('age').trim();
+    if (!plotID || !fruitname || !age) return false;
+    const isDuplicate = await checkDuplicateFruit(plotID, fruitname, age);
+    if (isDuplicate) {
+        alert(`Duplicate entry detected: A fruit with the same name and age already exists for this plot.`);
+        document.getElementById('age').focus();
+        return true;
+    }
+    return false;
+}
+
+// Attach input listener to age
+function attachAgeInputListener() {
+    const ageInput = document.getElementById('age');
+    if (ageInput) {
+        ageInput.removeEventListener('input', ageInputHandler);
+        ageInput.addEventListener('input', ageInputHandler);
+    }
+}
+
+// Handler for age input
+async function ageInputHandler() {
+    await checkForDuplicate();
+    handleFruitSelection();
+}
+
+// Check duplicate when all fields filled
+async function checkDuplicateIfFieldsFilled() {
+    const plotID = getValue('plotID').trim();
+    const fruitname = getValue('fruitsname').trim();
+    const age = getValue('age').trim();
+
+    if (plotID && fruitname && age) {
+        const isDuplicate = await checkDuplicateFruit(plotID, fruitname, age);
+        if (isDuplicate) {
+            alert(`Duplicate entry detected: A fruit with the same name and age already exists for this plot.`);
+            document.getElementById('age').focus();
+            return true;
+        }
+    }
+    return false;
+}
+
+// Attach real-time duplicate checks
+function attachRealTimeDuplicateChecks() {
+    const plotID = document.getElementById('plotID');
+    const fruitsname = document.getElementById('fruitsname');
+    const age = document.getElementById('age');
+
+    if (plotID) {
+        plotID.removeEventListener('change', checkDuplicateAndUpdate);
+        plotID.removeEventListener('blur', checkDuplicateAndUpdate);
+        plotID.addEventListener('change', () => { checkDuplicateIfFieldsFilled(); });
+        plotID.addEventListener('blur', () => { checkDuplicateIfFieldsFilled(); });
+    }
+    if (fruitsname) {
+        fruitsname.removeEventListener('change', checkDuplicateAndUpdate);
+        fruitsname.removeEventListener('blur', checkDuplicateAndUpdate);
+        fruitsname.addEventListener('change', () => { checkDuplicateIfFieldsFilled(); });
+        fruitsname.addEventListener('blur', () => { checkDuplicateIfFieldsFilled(); });
+    }
+    if (age) {
+        age.removeEventListener('input', checkDuplicateAndUpdate);
+        age.removeEventListener('blur', checkDuplicateAndUpdate);
+        age.addEventListener('input', () => { checkDuplicateIfFieldsFilled(); });
+        age.addEventListener('blur', () => { checkDuplicateIfFieldsFilled(); });
+    }
+}
+
+// Initialize event listeners
+function initializeEventListeners() {
+    // Fetch data by CID
+    document.getElementById("cidForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const cid = document.getElementById("cid").value.trim();
+        if (!cid) {
+            alert("Please enter a CID.");
+            return;
+        }
+        try {
+            const response = await fetch(`${CONFIG.API_URL}/fetch-data`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ cid }),
+            });
+            const data = await response.json();
+            if (data.status === "success") {
+                const tbody = document.getElementById('plotsTable').getElementsByTagName('tbody')[0];
+                tbody.innerHTML = "";
+                data.data.plots.forEach(plot => {
+                    const row = tbody.insertRow();
+                    row.insertCell(0).textContent = data.data.cid;
+                    row.insertCell(1).textContent = data.data.name;
+                    row.insertCell(2).textContent = plot.plotID;
+                    row.insertCell(3).textContent = plot.landType;
+                    row.setAttribute('data-plotid', plot.plotID);
+                    row.addEventListener('click', () => {
+                        document.getElementById('plotID').value = plot.plotID;
+                    });
+                });
+            } else {
+                alert('Error: ' + data.message);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Failed to fetch data.");
+        }
+    });
+    // Submit data
+    document.getElementById("submitBtn").addEventListener("click", async function (event) {
+        event.preventDefault();
+        const formData = {
+            plotID: getValue('plotID'),
+            fruitname: getValue('fruitsname'),
+            fruito: getValue('fruito'),
+            fcount: getValue('fcount'),
+            mf: getCheckedValue('mf'),
+            age: getValue('age'),
+            fbearing: getValue('fbearing'),
+            annualincome: getValue('annualincome'),
+            ot: getValue('ot'),
+            tcid: getValue('tcid'),
+            claimant: getValue('claimant'),
+            tcontact: getValue('tcontact'),
+            tdkacc: getValue('tdkacc'),
+            rate: getValue('rate'),
+            amt: getValue('amt'),
+            enumerator: getValue('enumerator'),
+            enumeratorC: getValue('enumeratorC'),
+            aoi: getValue('aoi'),
+            team: getValue('team')
+        };
+        if (!formData.plotID) {
+            alert("Plot ID is required. Please click one above.");
+            return;
+        }
+        // check duplicate
+        const duplicate = await checkForDuplicate();
+        if (duplicate) return;
+
+        try {
+            const response = await fetch(`${CONFIG.API_URL}/submit-pbfruits`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(formData),
+            });
+            const result = await response.json();
+            document.getElementById("response").innerHTML = `<p style="color: ${result.status === "success" ? "green" : "red"};">${result.message}</p>`;
+            if (result.status === "success") {
+                document.getElementById("plotDetailsForm").reset();
+                attachAgeInputListener();
+                await checkForDuplicate();
+            }
+        } catch (error) {
+            console.error("Error submitting data:", error);
+            alert("Failed to submit data. Please try again later.");
+        }
+    });
+    // Fruit selection
+    window.handleFruitSelection = function() {
+        const fruitName = document.getElementById("fruitsname").value;
+        const age = parseInt(document.getElementById("age").value);
+        const rateInput = document.getElementById("rate");
+        if (fruitName && fruitsRate[fruitName]) {
+            const rates = fruitsRate[fruitName];
+            if (age >= 0 && age < rates.length) {
+                rateInput.value = rates[age].toFixed(2);
+                calculateAmount();
+            } else {
+                rateInput.value = '';
+                document.getElementById('amt').value = '';
+            }
+        } else {
+            rateInput.value = '';
+            document.getElementById('amt').value = '';
+        }
+    };
+    window.calculateAmount = function() {
+        const fbearing = parseFloat(document.getElementById("fbearing").value);
+        const rate = parseFloat(document.getElementById("rate").value);
+        const amountField = document.getElementById("amt");
+        if (!isNaN(fbearing) && !isNaN(rate)) {
+            amountField.value = (fbearing * rate).toFixed(2);
+        } else {
+            amountField.value = '';
+        }
+    };
+    // Ownership selection change
+    document.getElementById('ot').addEventListener('change', handleOwnerTenantSelect);
+    // Home button
+    document.getElementById('submitBack').addEventListener('click', () => {
+        window.location.href = 'main.html';
+    });
+    // Attach age input listener
+    attachAgeInputListener();
+    // Attach duplicate check
+    attachRealTimeDuplicateChecks();
+
+    // Owner/tenant radio change handling
+    document.querySelectorAll('select#ot').forEach(select => {
+        select.addEventListener('change', handleOwnerTenantSelect);
+    });
+}
+
+// Handler for Owner/Tenant select
+function handleOwnerTenantSelect() {
+    const selected = document.getElementById('ot').value;
+    const plotID = document.getElementById('plotID').value.trim();
+
+    if (selected.toLowerCase() === 'yes') {
+        // Populate CID and Claimant
+        if (plotID) {
+            const tbody = document.getElementById('plotsTable').getElementsByTagName('tbody')[0];
+            let matchedRow = null;
+            for (let row of tbody.rows) {
+                if (row.cells[2].textContent.trim() === plotID) {
+                    matchedRow = row;
+                    break;
+                }
+            }
+            if (matchedRow) {
+                document.getElementById('tcid').value = matchedRow.cells[0].textContent.trim(); // CID
+                document.getElementById('claimant').value = matchedRow.cells[1].textContent.trim(); // Owner Name
+            } else {
+                document.getElementById('tcid').value = '';
+                document.getElementById('claimant').value = '';
+            }
+        } else {
+            document.getElementById('tcid').value = '';
+            document.getElementById('claimant').value = '';
+        }
+    } else {
+        // Clear fields for Tenant
+        document.getElementById('tcid').value = '';
+        document.getElementById('claimant').value = '';
+    }
+}
+
+function attachAgeInputListener() {
+    const ageInput = document.getElementById('age');
+    if (ageInput) {
+        ageInput.removeEventListener('input', ageInputHandler);
+        ageInput.addEventListener('input', ageInputHandler);
+    }
+}
+
+// Initialize on window load
+window.addEventListener('load', () => {
+    // Fetch config
+    fetch('/config')
+        .then(res => res.json())
+        .then(data => {
+            CONFIG.API_URL = data.BASE_URL;
+        })
+        .catch(err => console.error('Error fetching config:', err));
+    initializeEventListeners();
+    // Set default for owner/tenant select to trigger
+    handleOwnerTenantSelect();
+});
+</script>
+</body>
+</html>

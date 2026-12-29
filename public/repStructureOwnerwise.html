@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IAS GHH Information</title>
+<style>
+/* Basic reset */
+body, h1, h2, form, table {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+/* Body styling */
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f9;
+    color: #333;
+    padding: 20px;
+}
+h1 {
+    text-align: center;
+    font-size: 2.5em;
+    margin-bottom: 20px;
+    color: #2c3e50;
+}
+h2 {
+    text-align: center;
+    margin-top: 30px;
+    color: #34495e;
+}
+/* Form Styling */
+form {
+    background-color: #ffffff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    max-width: 700px;
+    margin: 0 auto;
+}
+label {
+    font-weight: bold;
+    display: block;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    color: #2c3e50;
+}
+input[type="text"] {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0 20px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+button {
+    background-color: #3498db;
+    color: white;
+    padding: 12px 20px;
+    font-size: 1em;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+button:hover {
+    background-color: #2980b9;
+}
+button:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+}
+/* Table styling */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+    /* Add print-specific styles */
+    @media print {
+        font-size: 8pt; /* Smaller font for print */
+    }
+}
+th, td {
+    padding: 12px;
+    text-align: center;
+    border: 1px solid #ddd;
+    /* Add print-specific styles */
+    @media print {
+        padding: 4px; /* Smaller padding for print */
+    }
+}
+th {
+    background-color: #2c3e50;
+    color: white;
+    /* Add print-specific styles */
+    @media print {
+        background-color: #ccc !important; /* Use a lighter background for print */
+        color: #000 !important; /* Use black text for print */
+        -webkit-print-color-adjust: exact; /* Ensure background color is printed */
+        print-color-adjust: exact;
+    }
+}
+td {
+    background-color: #ecf0f1;
+     /* Add print-specific styles */
+    @media print {
+        background-color: #fff !important; /* Use white background for print */
+         -webkit-print-color-adjust: exact; /* Ensure background color is printed */
+        print-color-adjust: exact;
+    }
+}
+/* Response message styling */
+#response {
+    margin-top: 20px;
+    padding: 10px;
+    font-weight: bold;
+}
+
+/* Print-specific styles */
+@media print {
+    body {
+        padding: 0; /* Remove padding in print */
+        background-color: #fff; /* White background for print */
+        color: #000; /* Black text for print */
+    }
+    h1, h2 {
+        color: #000; /* Black headings for print */
+    }
+    form {
+        display: none; /* Hide the form when printing */
+    }
+    button {
+        display: none; /* Hide buttons when printing */
+    }
+    #plotsTable, #reportTable {
+        display: table !important; /* Ensure tables are displayed when printing */
+    }
+    /* Ensure table headers repeat on each page */
+    thead {
+        display: table-header-group;
+    }
+    tr {
+        page-break-inside: avoid; /* Avoid breaking rows across pages */
+    }
+    td, th {
+        word-wrap: break-word; /* Allow long text to wrap */
+    }
+}
+</style>
+</head>
+<body>
+
+<h1>Enter CID to Fetch Thram Details and Report</h1>
+<form id="cidForm">
+    <label for="cid">CID:</label>
+    <input type="text" id="cid" name="cid" required>
+    <button type="submit">Fetch Data</button>
+</form>
+
+<h2>Thram Details:</h2>
+<table id="plotsTable">
+    <thead>
+        <tr>
+            <th>CID</th>
+            <th>Owner Name</th>
+            <th>Plot ID</th>
+            <th>Land Type</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+             <td colspan="4" style="text-align: center;">Enter a CID and click "Fetch Data"</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>Generated Report:</h2>
+<!-- Moved the Generate Report button outside the reportSection div -->
+<button id="generateReportBtn" style="display:block; margin: 20px auto;">Generate Report for this CID</button>
+<div id="reportSection" style="margin-top:20px;">
+  <table id="reportTable" style="width:100%; border-collapse: collapse; display:none;">
+    <thead>
+      <tr>
+        <th>Plot ID</th>
+        <th>CID</th>
+        <th>Owner Name</th>
+        <th>Structure Name</th>
+        <th>Structure ID</th>
+        <th>Structure Type</th>
+        <th>Description</th>
+        <th>Cost Estimate Amount/Value (Nu.) - QCG</th>
+        <th>Detailed Estimate (Nu.) - BoQ</th>
+        <th>Total Cost (Nu.)</th> <!-- Added new column for total -->
+        <th>Group</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Report rows will be added here -->
+    </tbody>
+  </table>
+  <button id="downloadExcelBtn" style="display:none; margin-top:10px;" disabled>Download Excel</button>
+  <!-- Renamed the PDF button to Print button -->
+  <button id="printReportBtn" style="display:none; margin-top:10px;" disabled>Print Report</button>
+  <button id="home">Home</button>
+</div>
+
+<!-- Include xlsx library for Excel download -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<!-- Removed jsPDF includes as PDF generation is no longer needed -->
+
+<script>
+let API_URL;
+
+// Function to disable download/print buttons
+function disableActionButtons() {
+    document.getElementById('downloadExcelBtn').disabled = true;
+    document.getElementById('printReportBtn').disabled = true; // Disable print button
+}
+
+// Function to enable download/print buttons
+function enableActionButtons() {
+    document.getElementById('downloadExcelBtn').disabled = false;
+    document.getElementById('printReportBtn').disabled = false; // Enable print button
+}
+
+async function fetchConfig() {
+    try {
+        // This call assumes your backend has a '/config' endpoint
+        const response = await fetch('/config');
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        if (data.BASE_URL) {
+            API_URL = data.BASE_URL;
+            console.log("API_URL initialized:", API_URL); // Added logging
+        } else {
+            throw new Error("BASE_URL not found in config response");
+        }
+    } catch (error) {
+        console.error("Failed to initialize API URL:", error); // Added logging
+        alert("Failed to initialize API URL. Please check server configuration and console for details.");
+        // Potentially disable form submission if API_URL is crucial
+        document.getElementById('cidForm').querySelector('button[type="submit"]').disabled = true;
+        document.getElementById('generateReportBtn').disabled = true;
+    }
+}
+
+// Wait for the DOM to be fully loaded before attaching event listeners
+document.addEventListener('DOMContentLoaded', () => {
+
+    // Fetch config first, then set up event listeners
+    fetchConfig().then(() => {
+        // Initially disable action buttons
+        disableActionButtons();
+
+        document.getElementById("cidForm").addEventListener("submit", async function(event) {
+            event.preventDefault();
+            // Ensure API_URL is set before making the fetch call
+            if (!API_URL) {
+                 alert("API URL not initialized. Cannot fetch data.");
+                 return;
+            }
+            const cid = document.getElementById("cid").value.trim();
+            if (!cid) { alert("Please enter a CID."); return; }
+
+            const tbody = document.querySelector('#plotsTable tbody');
+            tbody.innerHTML = ''; // Clear previous data
+
+            try {
+                const response = await fetch(`${API_URL}/fetch-data-owner`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ cid }),
+                });
+
+                // Handle non-2xx responses explicitly
+                if (!response.ok) {
+                    const errorText = await response.text(); // Get error response body
+                    console.error(`HTTP error fetching plot data! status: ${response.status}`, errorText);
+                    const errorRow = tbody.insertRow();
+                    const errorCell = errorRow.insertCell();
+                    errorCell.colSpan = 4;
+                    errorCell.style.color = 'red';
+                    errorCell.innerText = `Error fetching data: ${response.status} - ${errorText || 'Server Error'}`;
+                    return; // Stop execution
+                }
+
+                const data = await response.json();
+                console.log("Plot data response:", data); // Log the response
+
+                // Corrected logic to match backend's response structure (data contains the array directly)
+                // Check if status is success AND data exists AND data is an array AND it has elements
+                if (data.status === 'success' && data.data && Array.isArray(data.data) && data.data.length > 0) {
+                    data.data.forEach(row => {
+                        const tr = tbody.insertRow();
+                        // Use the column names returned by your SQL query
+                        tr.insertCell().innerText = row.cid || '';
+                        tr.insertCell().innerText = row.owner_name || '';
+                        tr.insertCell().innerText = row.plotid || ''; // This is from the joined 'structure' table
+                        // Assuming 'landType' is not in your current SQL result, display N/A
+                        // If you add landType to your SQL query's SELECT, change 'N/A' to row.landType
+                        tr.insertCell().innerText = row.landType || 'N/A';
+                    });
+                } else {
+                     // Display message from backend or default
+                     const message = data.message || 'No plot data found for this CID.';
+                     const noDataRow = tbody.insertRow();
+                     const noDataCell = noDataRow.insertCell();
+                     noDataCell.colSpan = 4; // Span across all columns
+                     noDataCell.innerText = message;
+                     console.log("No plot data found:", message);
+                }
+            } catch (err) {
+                console.error("Failed to fetch data:", err); // Log fetch error
+                const errorRow = tbody.insertRow();
+                const errorCell = errorRow.insertCell();
+                errorCell.colSpan = 4;
+                errorCell.style.color = 'red';
+                errorCell.innerText = `An error occurred while fetching data: ${err.message}`;
+            }
+        });
+
+        document.getElementById('generateReportBtn').addEventListener('click', async () => {
+            // Ensure API_URL is set before making the fetch call
+            if (!API_URL) {
+                 alert("API URL not initialized. Cannot generate report.");
+                 return;
+            }
+            const cid = document.getElementById('cid').value.trim();
+            if (!cid) { alert('Please enter a CID to generate report.'); return; }
+
+            // Disable action buttons while fetching/generating report
+            disableActionButtons();
+            const tbody = document.querySelector('#reportTable tbody');
+            tbody.innerHTML = ''; // Clear previous data
+            document.getElementById('reportTable').style.display = 'none'; // Hide table while loading
+
+            try {
+                const response = await fetch(`${API_URL}/fetch-report-owner`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cid }),
+                });
+
+                // Handle non-2xx responses explicitly
+                if (!response.ok) {
+                    const errorText = await response.text(); // Get error response body
+                    console.error(`HTTP error fetching report data! status: ${response.status}`, errorText);
+                    const errorRow = tbody.insertRow();
+                    const errorCell = errorRow.insertCell();
+                    errorCell.colSpan = 11; // Adjusted colspan for the new column
+                    errorCell.style.color = 'red';
+                    errorCell.innerText = `Error fetching report: ${response.status} - ${errorText || 'Server Error'}`;
+                    document.getElementById('reportTable').style.display = 'table'; // Show table with error message
+                    return; // Stop execution
+                }
+
+                const result = await response.json();
+                console.log("Report data response:", result); // Log the response
+
+                let totalCombinedCost = 0; // Initialize total for the combined cost
+                let hasReportDataRows = false; // Flag to check if we received actual report data rows
+
+                // Check if data is success, is an array, and has elements
+                if (result.status === 'success' && result.data && Array.isArray(result.data) && result.data.length > 0) {
+                    hasReportDataRows = true; // We have data rows!
+                    result.data.forEach(row => {
+                        const tr = tbody.insertRow();
+                        // Use the column names returned by your SQL query
+                        tr.insertCell().innerText = row.plotid || '';
+                        tr.insertCell().innerText = row.cid || '';
+                        tr.insertCell().innerText = row.owner_name || '';
+                        tr.insertCell().innerText = row.structure_name || '';
+                        tr.insertCell().innerText = row.structureId || '';
+                        tr.insertCell().innerText = row.StructureType || '';
+                        tr.insertCell().innerText = row.structureDescription || '';
+
+                        // Get values and format them
+                        const qcgCost = row.costadjusted !== null && row.costadjusted !== undefined && !isNaN(parseFloat(row.costadjusted)) ? parseFloat(row.costadjusted) : 0;
+                        const boqCost = row.finalvaluestructure !== null && row.finalvaluestructure !== undefined && !isNaN(parseFloat(row.finalvaluestructure)) ? parseFloat(row.finalvaluestructure) : 0;
+
+
+                         // Display QCG and BoQ costs. Display 'N/A' if the original value was null/undefined
+                        tr.insertCell().innerText = (row.costadjusted !== null && row.costadjusted !== undefined) ? qcgCost.toFixed(2) : 'N/A';
+                        tr.insertCell().innerText = (row.finalvaluestructure !== null && row.finalvaluestructure !== undefined) ? boqCost.toFixed(2) : 'N/A';
+
+                        // Calculate the combined total for this row
+                        // Only display a total if *either* QCG or BoQ had a valid number (greater than 0 after parsing)
+                        let combinedCostForRow = 0;
+                        if (qcgCost > 0 || boqCost > 0) {
+                            combinedCostForRow = qcgCost + boqCost;
+                            totalCombinedCost += combinedCostForRow; // Add to the grand total
+                        }
+
+                        // Display the combined cost for the row, or 'N/A' if neither had a valid number > 0
+                        tr.insertCell().innerText = (qcgCost > 0 || boqCost > 0) ? combinedCostForRow.toFixed(2) : 'N/A';
+
+                        tr.insertCell().innerText = row.groupNo || '';
+                    });
+
+                    // Add the total row only if there are actual data rows
+                    const totalRow = tbody.insertRow();
+                    const totalLabelCell = totalRow.insertCell();
+                    totalLabelCell.colSpan = 9; // Span across columns before the combined total
+                    totalLabelCell.style.textAlign = 'right';
+                    totalLabelCell.style.fontWeight = 'bold';
+                    totalLabelCell.innerText = 'Grand Total:';
+
+                    const totalValueCell = totalRow.insertCell();
+                    totalValueCell.style.fontWeight = 'bold';
+                    totalValueCell.innerText = totalCombinedCost.toFixed(2);
+
+                    totalRow.insertCell(); // Empty cell for the last column ('Group')
+
+
+                } else {
+                     // Display message from backend or default
+                     const message = result.message || 'No report data found for this CID.';
+                     const noDataRow = tbody.insertRow();
+                     const noDataCell = noDataRow.insertCell();
+                     noDataCell.colSpan = 11; // Adjusted colspan for the 11 columns including total
+                     noDataCell.innerText = message;
+                     console.log("No report data found:", message);
+                }
+
+                // Show the report table
+                document.getElementById('reportTable').style.display = 'table';
+                document.getElementById('downloadExcelBtn').style.display = 'inline-block';
+                document.getElementById('printReportBtn').style.display = 'inline-block'; // Show print button
+
+                // Enable action buttons only if we have report data rows (using hasReportDataRows)
+                if (hasReportDataRows) {
+                     enableActionButtons();
+                } else {
+                     disableActionButtons();
+                }
+
+
+            } catch (err) {
+                console.error('Failed to generate report:', err);
+                const tbody = document.querySelector('#reportTable tbody');
+                tbody.innerHTML = ''; // Clear any partial data
+                const errorRow = tbody.insertRow();
+                const errorCell = errorRow.insertCell();
+                errorCell.colSpan = 11; // Adjusted colspan
+                errorCell.style.color = 'red';
+                errorCell.innerText = `An error occurred while generating report: ${err.message}`;
+                document.getElementById('reportTable').style.display = 'table'; // Show table with error message
+                disableActionButtons(); // Disable buttons on error
+            }
+        });
+
+        // Helper to get table data for download (excluding the total row) - Still needed for Excel
+        function getTableDataForDownload() {
+            const table = document.getElementById('reportTable');
+            const rows = table.tBodies[0].rows;
+            const data = [];
+            const numRows = rows.length;
+
+            // Check if the tbody is empty or only contains the "No data" or error row
+            if (numRows === 0 || (numRows === 1 && (rows[0].cells[0].innerText.includes('No report data found') || rows[0].cells[0].innerText.includes('An error occurred')))) {
+                 console.log("getTableDataForDownload: No data rows found.");
+                 return []; // Return an empty array if no data or only error/no data message
+            }
+
+            // Determine the effective number of data rows (excluding the total row if present)
+            let dataRowsCount = numRows;
+            // Check if the last row exists and has fewer cells than the header (indicating a total row)
+            // A total row will have a colspan on its first cell, resulting in fewer actual cells.
+            // The header has 11 columns. A total row has 2 actual cells (colspan 9 + total value + empty cell).
+             if (numRows > 0 && rows[numRows - 1].cells.length < 11) { // Check if the last row has fewer than 11 cells
+                 dataRowsCount = numRows - 1;
+            }
+
+
+            for (let i = 0; i < dataRowsCount; i++) {
+                const cells = rows[i].cells;
+                const rowData = [];
+                // Iterate through the 11 expected data columns (including QCG, BoQ, Total, Group)
+                for (let j = 0; j < 11; j++) {
+                     if (cells[j]) {
+                        rowData.push(cells[j].innerText);
+                     } else {
+                        rowData.push(''); // Push empty string if cell doesn't exist
+                     }
+                }
+                data.push(rowData);
+            }
+            console.log("Data for download:", data); // Log the data being prepared for download
+            return data;
+        }
+
+
+        // Download as Excel
+        document.getElementById('downloadExcelBtn').addEventListener('click', () => {
+            console.log("Download Excel button clicked"); // Debugging log
+            const data = getTableDataForDownload();
+             console.log("Data retrieved for Excel:", data); // Debugging log
+
+            if (!data || data.length === 0) {
+                 alert("No data in the report table to download.");
+                 console.log("No data for Excel download."); // Debugging log
+                 return;
+            }
+
+            try {
+                const cid = document.getElementById('cid').value.trim();
+                const filename = cid ? `IAS_Report_${cid}.xlsx` : 'IAS_Report.xlsx';
+
+                const headers = [
+                    'Plot ID', 'CID', 'Owner Name', 'Structure Name', 'Structure ID', 'Structure Type', 'Description', 'Cost Estimate Amount/Value (Nu.) - QCG', 'Detailed Estimate (Nu.) - BoQ', 'Total Cost (Nu.)', 'Group'
+                ];
+                const wsData = [headers, ...data];
+                console.log("wsData prepared for Excel:", wsData); // Debugging log
+
+                // Check if XLSX object is available
+                if (typeof XLSX === 'undefined') {
+                    console.error("XLSX library is not loaded.");
+                    alert("Excel generation library not loaded. Please try again or check console for errors.");
+                    return;
+                }
+
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Report');
+                XLSX.writeFile(wb, filename);
+                console.log("Excel file successfully written."); // Debugging log
+
+            } catch (error) {
+                console.error("Error during Excel download:", error); // Log any errors during the process
+                alert("An error occurred during Excel download. Check console for details.");
+            }
+        });
+
+        // Print Report (This is the button that was previously for PDF)
+        document.getElementById('printReportBtn').addEventListener('click', () => {
+             console.log("Print Report button clicked");
+             // Trigger the browser's print dialog
+             window.print();
+        });
+
+        document.getElementById('home').addEventListener('click', function() {
+            window.location.href = 'main.html';
+        });
+
+    }); // End of fetchConfig().then()
+
+}); // End of DOMContentLoaded listener
+
+</script>
+</body>
+</html>

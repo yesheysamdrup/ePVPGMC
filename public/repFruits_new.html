@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Details Viewer</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+  }
+  h2 {
+    margin-bottom: 10px;
+  }
+  select {
+    margin-right: 10px;
+  }
+  button {
+    margin-left: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+  }
+  table, th, td {
+    border: 1px solid #cccccc;
+  }
+  th, td {
+    padding: 8px;
+    text-align: left;
+  }
+</style>
+<script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+<h2>View Details</h2>
+<label for="aoiFilter">AoI:</label>
+<select id="aoiFilter" onchange="filterData()">
+   <option value="0">Select a AoI</option>
+   <option value="1">Druk Jarung Chorten</option>
+   <option value="2">Kezang Doknga Shedrupling</option>
+   <option value="3">Gelephu Town Core</option>
+   <option value="4">Kangyur Labyrinth</option>
+</select>
+
+<!-- Data Table -->
+<table id="dataTable">
+  <thead>
+    <tr>
+      <th>PlotID</th>
+      <th>FruitType</th>
+      <th>Age 0</th>
+      <th>Age 1</th>
+      <th>Age 2</th>
+      <th>Age 3</th>
+      <th>Age 4</th>
+      <th>Age 5</th>
+      <th>Amount</th>
+      <th>CID</th>
+      <th>Claimant</th>
+      <th>Contact</th>
+      <th>DK</th>
+      <th>AoI</th>
+    </tr>
+  </thead>
+  <tbody>
+    <!-- Data rows will be inserted here -->
+  </tbody>
+</table>
+
+<!-- Buttons for download and back -->
+<button type="button" id="downloadBtn">Download Excel</button>
+<button type="button" id="submitBack">Back</button>
+
+<script>
+  let data = [];
+
+  // Fetch data from your backend API
+  fetch('/api/fruitsNewdata')
+     .then(response => response.json())
+     .then(fetchedData => {
+       console.log('Fetched data:', fetchedData);
+       data = fetchedData;
+       filterData();
+     })
+     .catch(error => {
+       console.error('Error fetching data:', error);
+       alert('Failed to load data');
+     });
+
+  function filterData() {
+    const aoiValue = document.getElementById('aoiFilter').value;
+    const tbody = document.getElementById('dataTable').getElementsByTagName('tbody')[0];
+    tbody.innerHTML = '';
+
+    const filteredData = data.filter(item => {
+      return ( !aoiValue || item.AoI.toString() === aoiValue );
+    });
+
+    filteredData.forEach(item => {
+      const row = tbody.insertRow();
+      row.insertCell().textContent = item.plotid;
+      row.insertCell().textContent = item.fname;
+      row.insertCell().textContent = item.yr0;
+      row.insertCell().textContent = item.yr1;
+      row.insertCell().textContent = item.yr2;
+      row.insertCell().textContent = item.yr3;
+      row.insertCell().textContent = item.yr4;
+      row.insertCell().textContent = item.yr5;
+      row.insertCell().textContent = parseFloat(item.Amount).toFixed(2);
+      row.insertCell().textContent = item.cid;
+      row.insertCell().textContent = item.claimant;
+      row.insertCell().textContent = item.contact;
+      row.insertCell().textContent = item.dk;
+      row.insertCell().textContent = item.AoI;
+    });
+  }
+
+  // Home button
+  document.getElementById('submitBack').addEventListener('click', () => {
+    window.location.href = 'main.html';
+  });
+
+  // Download button handler
+  // Download button handler
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  const aoiSelect = document.getElementById('aoiFilter');
+  const aoiText = aoiSelect.options[aoiSelect.selectedIndex].text;
+  const aoiValue = aoiSelect.value;
+  if (!aoiValue || aoiValue === '0') {
+    alert('Please select an AoI to download.');
+    return;
+  }
+  const filename = aoiText.replace(/\s+/g, '_') + '_compensation.xlsx';
+
+  // Get table data
+  const table = document.getElementById('dataTable');
+
+  // Convert HTML table to worksheet
+  const wb = XLSX.utils.table_to_book(table, {sheet:"Sheet1"});
+  
+  // Generate Excel file and trigger download
+  XLSX.writeFile(wb, filename);
+});
+</script>
+</body>
+</html>

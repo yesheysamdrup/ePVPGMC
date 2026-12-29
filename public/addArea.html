@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAS Add Area</title>
+    <style>
+        /* CSS styles unchanged from your original */
+        body, h1, h2, form, table {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 20px;
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        h2 {
+            margin-top: 30px;
+            color: #34495e;
+        }
+
+        form {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        input[type="text"], select, input[type="radio"] {
+            width: calc(100% - 22px); 
+            padding: 10px;
+            margin: 8px 0 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse; 
+            margin-top: 20px;
+        }
+
+        th, td {
+            border: 1px solid #ddd; 
+            padding: 10px;
+            text-align: left;
+            vertical-align: top; 
+        }
+
+        th {
+            background-color: #f2f2f2; 
+        }
+
+        #response {
+            margin-top: 20px;
+            padding: 10px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+    </style>
+</head>
+<body>
+    <form id="qcgForm">
+        <h2>Integrated Assessment Survey Method QCG Areas</h2>
+        <label for="structureId">Structure ID:</label>
+        <input type="text" id="structureId" name="structureId" readonly>
+        <label for="areano">Adding Next Area Number:</label>
+        <input type="text" id="areano" name="areano" readonly>
+        <table id="dataTable">
+            <thead>
+                <tr>
+                    <th>Structure ID</th>
+                    <th>Area Number</th>
+                    <th>Length</th>
+                    <th>Width</th>
+                    <th>No</th>
+                    <th>Calculated Area</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- No initial rows in the table -->
+            </tbody>
+        </table>
+        <button type="button" id="addRowBtn">Add Area</button>
+        <button type="button" id="submitBtn">Submit Data</button>
+        <button type="button" id="submitBack">HOME</button>
+        <div id="response"></div>
+    </form>
+
+    <script>
+        let API_URL = ''; // Declare API_URL in the outer scope
+        let nextAreaNo = 1; // Initialize for area number tracking
+
+        document.addEventListener("DOMContentLoaded", function () {
+            // Get structureId and areaNo from URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            const structureId = urlParams.get('structureId'); 
+            const areaNumber = urlParams.get('areano'); 
+
+            // Set the retrieved values in the form fields
+            document.getElementById('structureId').value = structureId || '';
+            document.getElementById('areano').value = areaNumber || '';
+
+            // Update nextAreaNo with the fetched area number from URL if available
+            if (areaNumber) {
+                nextAreaNo = parseInt(areaNumber, 10);
+            }
+            // Set up event listeners for buttons
+            document.getElementById("submitBtn").addEventListener("click", submitData);
+            document.getElementById('addRowBtn').addEventListener("click", addRowToTable);
+            document.getElementById('submitBack').addEventListener('click', function () {
+                window.location.href = `QCG-form.html?structureId=${structureId}&areano=${areaNumber}`; 
+            });
+
+            // Immediately fetch data for the current structure ID if exists
+            if (structureId) {
+                fetchStructureData(structureId);
+            }
+        });
+
+        function addRowToTable() {
+            const tableBody = document.getElementById('dataTable').querySelector('tbody');
+
+            // Create a new row with input fields
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td><input type="text" class="structureid" value="${document.getElementById('structureId').value}" readonly></td>
+                <td><input type="text" class="areano" value="${nextAreaNo}" readonly></td>
+                <td><input type="text" class="length"></td>
+                <td><input type="text" class="width"></td>
+                <td><input type="text" class="no" value="0"></td>
+                <td><input type="text" class="calarea" readonly></td>
+            `;
+
+            // Append the new row to the table
+            tableBody.appendChild(newRow);
+
+            // Attach event listeners to recalculate area on input change
+            attachInputListeners(newRow);
+
+            // Increment the area number for the next entry in the UI
+            nextAreaNo++;
+            document.getElementById('areano').value = nextAreaNo; // Update the area number display
+        }
+
+        function attachInputListeners(row) {
+            const lengthInput = row.querySelector('.length');
+            const widthInput = row.querySelector('.width');
+            const noInput = row.querySelector('.no');
+            const calAreaInput = row.querySelector('.calarea');
+
+            const calculateArea = () => {
+                const length = parseFloat(lengthInput.value) || 0;
+                const width = parseFloat(widthInput.value) || 0;
+                const no = parseFloat(noInput.value) || 1; // Default to 1 if no is not provided
+                const calculatedArea = length * width * no;
+                calAreaInput.value = calculatedArea.toFixed(2);
+            };
+
+            // Add event listeners for input fields to recalculate area on any change
+            lengthInput.addEventListener('input', calculateArea);
+            widthInput.addEventListener('input', calculateArea);
+            noInput.addEventListener('input', calculateArea);
+        }
+
+        async function fetchStructureData(structureId) {
+            try {
+                const response = await fetch(`${API_URL}/maxAreano-data?structureId=${structureId}`);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                const data = await response.json();
+                nextAreaNo = data.nextAreaNo || 1; // Update nextAreaNo variable based on fetched data
+
+                // Optionally, fetch areas and populate the table
+                const areasResponse = await fetch(`${API_URL}/areas/${structureId}`);
+                if (!areasResponse.ok) {
+                    throw new Error(`HTTP error! Status: ${areasResponse.status}`);
+                }
+                const areasData = await areasResponse.json();
+                // displayStructureData(areasData);
+            } catch (error) {
+                console.error("Error fetching structure data:", error);
+                document.getElementById("response").innerText = `Error fetching data: ${error.message}`;
+            }
+        }
+        //Form submit Action
+        document.getElementById("submitBtn").addEventListener("click", submitData);
+        async function submitData() 
+        {
+            const rows = document.querySelectorAll('#dataTable tbody tr');
+            const submittedData = [];
+            const structureId = document.getElementById('structureId').value;
+
+            rows.forEach(row => {
+                const areaNo = row.querySelector('.areano').value || '0';
+                const length = row.querySelector('.length').value || '0';
+                const width = row.querySelector('.width').value || '0';
+                const no = row.querySelector('.no').value || '0';
+                const calculatedArea = (parseFloat(length) * parseFloat(width) * parseFloat(no)).toFixed(2);
+
+                submittedData.push({
+                    structureId: structureId,
+                    areaNo: areaNo,
+                    length: length,
+                    width: width,
+                    no: no,
+                    calculatedArea: calculatedArea
+                });
+            });
+
+            if (submittedData.length === 0) {
+                alert("No valid data to submit.");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/submit-methodqcgarea`, {
+                    method: "POST",
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(submittedData)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                document.getElementById("response").innerText = result.message;
+
+                // Resetting the form fields and table after successful submission
+                resetForm();
+
+            } catch (error) {
+                console.error("Error submitting data:", error);
+                alert("Failed to submit data.");
+            }
+        }
+
+// Function to reset the form
+function resetForm() {
+    const tableBody = document.getElementById('dataTable').querySelector('tbody');
+    tableBody.innerHTML = ''; // Clear the table body
+
+    document.getElementById('structureId').value = ''; // Clear Structure ID
+    document.getElementById('areano').value = ''; // Clear Area Number
+    nextAreaNo = 1; // Reset nextAreaNo to initial value
+}
+    </script>
+</body>
+</html>

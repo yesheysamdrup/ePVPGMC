@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GMC Tree Plantation Photo Form</title>
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<style>
+  body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background-color: #f4f6f8;
+    margin: 0;
+    padding: 20px;
+    color: #333;
+  }
+
+  h2 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #2c3e50;
+    font-weight: 600;
+  }
+
+  /* Container for the form */
+  #issueTreeForm {
+    max-width: 700px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 30px 40px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  /* Form labels */
+  label {
+    display: block;
+    margin-top: 20px;
+    margin-bottom: 8px;
+    font-weight: 600;
+    font-size: 1em;
+  }
+
+  /* Form inputs */
+  input[type="text"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="date"] {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 1em;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  input[type="tel"]:focus,
+  input[type="url"]:focus,
+  input[type="date"]:focus {
+    border-color: #3498db;
+    outline: none;
+    box-shadow: 0 0 8px rgba(52, 152, 219, 0.2);
+  }
+
+  /* Buttons styling */
+button {
+  margin-top: 20px;
+  padding: 14px 25px;
+  font-size: 1em;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+button.primary {
+  background-color: #3498db;
+  color: #fff;
+}
+
+button.primary:hover {
+  background-color: #2980b9;
+  box-shadow: 0 4px 10px rgba(41, 128, 185, 0.2);
+}
+
+button.secondary {
+  background-color: #7f8c8d;
+  color: #fff;
+}
+
+button.secondary:hover {
+  background-color: #636e72;
+  box-shadow: 0 4px 10px rgba(99, 110, 114, 0.2);
+}
+
+button#updategeoloc {
+  width: 100%;
+  margin-top: 30px;
+  background-color: #e67e22;
+}
+
+button#updategeoloc:hover {
+  background-color: #d35400;
+  box-shadow: 0 4px 10px rgba(230, 126, 34, 0.2);
+}
+
+/* Map container styling */
+#mapContainer {
+  display: none;
+  position: fixed;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
+  height: 80%;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  z-index: 9999;
+  overflow: hidden;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+#map {
+  width: 100%;
+  height: calc(100% - 50px);
+  border-radius: 8px;
+}
+
+#mapContainer button {
+  float: right;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background-color: #c0392b;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+#mapContainer button:hover {
+  background-color: #e74c3c;
+  box-shadow: 0 2px 6px rgba(231, 76, 60, 0.3);
+}
+
+.big-select {
+  width: 400px;       /* Adjust width as needed */
+  font-size: 1.2em;   /* Make the text bigger */
+  padding: 10px;      /* Add padding for bigger appearance */
+}
+</style>
+</head>
+<body>
+<h2>Tree Plantation for Memories - GMC Tree Plantation</h2>
+<form id="issueTreeForm" method="POST" enctype="multipart/form-data">
+  <label for="idf">Tree ID</label>
+  <input type="text" id="idf" name="idf" required>
+  <button type="button" class="primary" onclick="fetchDataByID()">Fetch Data</button>
+
+  <label for="ID">Tree ID</label>
+  <input type="text" id="treeid" name="treeid" readonly style="color: #636e72;">
+  <!-- Photo Upload Section -->
+
+  <label for="species">Tree Species</label>
+  <input type="text" id="species" name="species" readonly>
+
+  <label for="common_name">Common Name</label>
+  <input type="text" id="common_name" name="common_name" readonly>
+
+  <label for="height">Tree Height (meters)</label>
+  <input type="number" step="0.01" id="height" name="height" readonly>
+
+  <label for="issued_to">Issued To (Name)</label>
+  <input type="text" id="issued_to" name="issued_to" readonly>
+
+  <label for="cid">CID</label>
+  <input type="text" id="cid" name="cid" readonly>
+
+  <label for="contact_phone">Phone Contact</label>
+  <input type="tel" id="contact_phone" name="contact_phone" readonly>
+
+  <!-- Geolocation link input -->
+  <label for="geolocation_link">Geolocation Link</label>
+  <input type="url" id="geolocation_link" name="geolocation_link" placeholder="https://maps.openstreetmap.org/..." required readonly>
+
+  <!-- Clickable link to open map -->
+  <div style="margin-top:10px;">
+    <a href="#" id="geoLink" style="display:none; color:blue; text-decoration:underline; cursor:pointer;">Click to view location</a>
+  </div>
+
+  <div id="photoThumbnailContainer" style="margin-top: 20px; text-align: center;">
+  <!-- Thumbnail will be inserted here -->
+  </div>
+
+  <label for="tree_photos">Upload Tree Photos (every 2-3 months):</label>
+  <input type="file" id="tree_photos" name="tree_photos" accept="image/*">
+  <div id="photoPreviewContainer" style="margin-top:10px; display:flex; flex-wrap:wrap; gap:10px;"></div>
+  <!-- Add a "Submit" button -->
+  <button type="submit" class="primary">Submit Photo Data</button>
+  <button type="button" class="secondary" id="back">Home</button>
+  </div>
+  <!-- Map container -->
+  <div id="mapContainer">
+    <button type="button" onclick="closeMap()">Close Map</button>
+    <div id="map"></div>
+  </div>
+</form>
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+  let API_URL = 'https://epropertyvaluation.gmc.bt';
+  let uploadedPhotoUrls = [];
+
+  // Fetch config
+  async function fetchConfig() {
+    try {
+      const response = await fetch('/config');
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      const data = await response.json();
+      if (data && data.BASE_URL) {
+        API_URL = data.BASE_URL;
+        console.log(`API URL set to: ${API_URL}`);
+      }
+    } catch (error) {
+      console.error("Failed to fetch config:", error);
+      alert("Failed to initialize API URL. Using default.");
+    }
+  }
+
+
+//   // Inside your script in the second form page
+//     function getTreeIdFromURL() {
+//     const params = new URLSearchParams(window.location.search);
+//     return params.get('treeid');
+//     }
+
+//     document.addEventListener('DOMContentLoaded', () => {
+//     const treeId = getTreeIdFromURL();
+//     if (treeId) {
+//         document.getElementById('treeid').value = treeId;
+//     } else {
+//         alert('Tree ID not found. Please go back and select a tree.');
+//         // Optionally, redirect back to first form
+//         // window.location.href = 'first_form.html';
+//     }
+//     });
+
+// Fetch config and setup form submit
+// Fetch config and setup form submit
+// Inside your script in the second form page
+fetchConfig().then(() => {
+  document.getElementById('issueTreeForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const tree_id = document.getElementById('idf').value.trim();
+
+    // Upload photos first
+    await uploadPhotos(tree_id);
+
+    // Use the uploaded photo URLs
+    const photoUrls = uploadedPhotoUrls;
+
+    // Prepare data object
+    const data = {
+      tree_id: tree_id,
+      photo_urls: photoUrls // send array of URLs
+    };
+  });
+});
+// Function to upload photos and store URLs
+async function uploadPhotos(tree_id) {
+  const input = document.getElementById('tree_photos');
+  const files = input.files;
+
+  if (!files || files.length === 0) {
+    alert('Please select photos to upload.');
+    return;
+  }
+
+  const formData = new FormData();
+  Array.from(files).forEach(file => {
+    formData.append('uploadphoto', file);
+  });
+  console.log('treeid:', tree_id);
+  formData.append('idf', tree_id);
+  formData.append('uploadedate', new Date().toISOString()); // optional
+
+  try {
+    const response = await fetch(`${API_URL}/submit-treephotos`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    // Check if response is OK before parsing JSON
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Server error response:', errorText);
+      alert(`Server error: ${response.status} - ${response.statusText}`);
+      return;
+    }
+
+    const data = await response.json();
+    console.log('Server response:', data);
+
+    if (data && data.uploadedUrls) {
+      uploadedPhotoUrls = data.uploadedUrls;
+      alert('Photos uploaded successfully!');
+    } else {
+      alert('No URLs returned from server.');
+    }
+  } catch (err) {
+    console.error('Error uploading photos:', err);
+    alert('Error uploading photos: ' + err.message);
+  }
+}
+
+    // Home button
+    document.getElementById('back').addEventListener('click', () => {
+    window.location.href = 'mainu4.html';
+   });
+
+// function fetchDataByID() {
+//   const id = document.getElementById('idf').value.trim();
+//   if (!id) {
+//     alert('Please enter Tree ID');
+//     return;
+//   }
+
+//   // Use GET request with query param 'idf'
+//   fetch(`${API_URL}/gmctrees-id?idf=${encodeURIComponent(id)}`)
+//     .then(res => {
+//       if (!res.ok) {
+//         const error = new Error(`HTTP error! status: ${res.status} ${res.statusText}`);
+//         error.response = res;
+//         throw error;
+//       }
+//       return res.json();
+//     })
+//     .then(data => {
+//       if (data) {
+//         document.getElementById('treeid').value = data.tree_id || '';
+//         document.getElementById('species').value = data.species || '';
+//         document.getElementById('common_name').value = data.common_name || '';
+//         document.getElementById('height').value = data.height || '';
+//         document.getElementById('issued_to').value = data.plantedby || '';
+//         document.getElementById('cid').value = data.cid || '';
+//         document.getElementById('contact_phone').value = data.contact_phone || '';
+//         document.getElementById('geolocation_link').value = data.geolocation_link || '';
+//       } else {
+//         alert('No data found for this ID.');
+//       }
+//     })
+//     .catch(err => {
+//       if (err.response) {
+//         err.response.text().then(body => {
+//           console.error('HTTP Error:', err.message);
+//           console.error('Response body:', body);
+//           alert(`Fetch error: ${err.message}\nResponse body: ${body}`);
+//         });
+//       } else {
+//         console.error('Error:', err);
+//         alert(`Error: ${err.message}`);
+//       }
+//     });
+// }
+//upload photo data
+function fetchDataByID() {
+  const id = document.getElementById('idf').value.trim();
+  if (!id) {
+    alert('Please enter Tree ID');
+    return;
+  }
+
+  fetch(`${API_URL}/gmctrees-id?id=${encodeURIComponent(id)}`)
+    .then(res => {
+      if (!res.ok) {
+        const error = new Error(`HTTP error! status: ${res.status} ${res.statusText}`);
+        error.response = res;
+        throw error;
+      }
+      return res.json();
+    })
+    .then(data => {
+      if (data) {
+        // Fill in form fields
+        document.getElementById('treeid').value = data.tree_id || '';
+        document.getElementById('species').value = data.species || '';
+        document.getElementById('common_name').value = data.common_name || '';
+        document.getElementById('height').value = data.height || '';
+        document.getElementById('issued_to').value = data.plantedby || '';
+        document.getElementById('cid').value = data.cid || '';
+        document.getElementById('contact_phone').value = data.contact_phone || '';
+        document.getElementById('geolocation_link').value = data.geolocation_link || '';
+
+        // Handle photo thumbnail
+        const photoUrl = data.photo_url; // from server response
+        const container = document.getElementById('photoThumbnailContainer');
+        container.innerHTML = ''; // clear previous
+
+        if (photoUrl) {
+          const thumb = document.createElement('img');
+          thumb.src = photoUrl;
+          thumb.style.width = '100px';
+          thumb.style.height = '100px';
+          thumb.style.objectFit = 'cover';
+          thumb.style.cursor = 'pointer';
+          thumb.title = 'Click to view full size';
+
+          thumb.onclick = () => {
+            window.open(photoUrl, '_blank');
+          };
+
+          container.appendChild(thumb);
+        }
+      } else {
+        alert('No data found for this ID.');
+        document.getElementById('photoThumbnailContainer').innerHTML = '';
+      }
+    })
+    .catch(err => {
+      if (err.response) {
+        err.response.text().then(body => {
+          console.error('HTTP Error:', err.message);
+          console.error('Response body:', body);
+          alert(`Fetch error: ${err.message}\nResponse body: ${body}`);
+        });
+      } else {
+        console.error('Error:', err);
+        alert(`Error: ${err.message}`);
+      }
+    });
+}
+
+// Show image previews
+document.getElementById('tree_photos').addEventListener('change', function() {
+  const container = document.getElementById('photoPreviewContainer');
+  container.innerHTML = '';
+  Array.from(this.files).forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.style.width = '100px';
+      img.style.height = '100px';
+      img.style.objectFit = 'cover';
+      img.style.border = '1px solid #ccc';
+      container.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  });
+});
+
+</script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tree Photos Viewer</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+    background-color: #f4f4f4;
+  }
+
+  /* Style the form container */
+  #searchForm {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fff;
+    padding: 15px 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+  }
+
+  #searchForm label {
+    font-weight: bold;
+    margin-right: 8px;
+  }
+
+  #searchForm input {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    flex: 1;
+  }
+
+  #searchForm button {
+    padding: 8px 16px;
+    background-color: #007bff;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+  }
+
+  #searchForm button:hover {
+    background-color: #0056b3;
+  }
+
+  /* Style the container for all content (photos + details) */
+#photosContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+
+  /* Info & Photos section inside container */
+  #treeInfo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  /* Photos grid */
+  #photos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    flex: 1;
+  }
+.photo-thumb {
+  width: 180px; /* increased from 120px */
+  height: 180px; /* increased from 120px */
+  object-fit: cover;
+  cursor: pointer;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  transition: box-shadow 0.2s;
+}
+
+  .photo-thumb:hover {
+    box-shadow: 0 0 10px rgba(0,0,0,0.2);
+  }
+
+  /* Tree details styling */
+  #treeDetails {
+    flex: 2;
+    min-width: 250px;
+    background: #f9f9f9;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+  }
+
+  #treeDetails p {
+    margin: 8px 0;
+  }
+
+  #treeDetails a {
+    color: #007bff;
+    text-decoration: none;
+  }
+
+  #treeDetails a:hover {
+    text-decoration: underline;
+  }
+</style>
+</head>
+<body>
+
+<h2>Tree Photos & Details Viewer</h2>
+
+<!-- Search form styled professionally -->
+<form id="searchForm" onsubmit="event.preventDefault(); searchPhotos();">
+  <label for="treeIdInput">Tree ID:</label>
+  <input type="text" id="treeIdInput" placeholder="Enter Tree ID" required />
+  <button type="submit">Search</button>
+   <button type="button" id="submitBack">HOME</button>
+</form>
+
+<!-- Main container for all info & photos -->
+<div id="photosContainer">
+  <!-- Tree info and photos will be dynamically inserted here -->
+</div>
+
+<script>
+  // Replace with your actual API URL
+  let API_URL = 'https://epropertyvaluation.gmc.bt';
+
+  // Fetch config if needed (uncomment if you have /config endpoint)
+  // async function fetchConfig() {
+  //   try {
+  //     const response = await fetch('/config');
+  //     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+  //     const data = await response.json();
+  //     if (data && data.BASE_URL) {
+  //       API_URL = data.BASE_URL;
+  //       console.log(`API URL set to: ${API_URL}`);
+  //     }
+  //   } catch (error) {
+  //     console.error("Failed to fetch config:", error);
+  //     alert("Failed to initialize API URL. Using default.");
+  //   }
+  // }
+  // fetchConfig();
+
+  function searchPhotos() {
+    const treeId = document.getElementById('treeIdInput').value.trim();
+    if (!treeId) {
+      alert('Please enter a Tree ID.');
+      return;
+    }
+
+    fetch(`${API_URL}/getTreePhotos?tree_id=${encodeURIComponent(treeId)}`)
+      .then(res => {
+        if (!res.ok) {
+          return res.json().then(errData => {
+            throw new Error(`Server responded with status ${res.status}: ${errData.error || ''}`);
+          });
+        }
+        return res.json();
+      })
+      .then(data => {
+        displayTreeData(data);
+      })
+      .catch(err => {
+        console.error('Error fetching photos:', err);
+        alert('Error fetching photos: ' + err.message);
+        document.getElementById('photosContainer').innerHTML = '';
+      });
+  }
+
+  function displayTreeData(photos) {
+    const container = document.getElementById('photosContainer');
+    container.innerHTML = ''; // Reset container
+
+    // Create main info section
+    const infoSection = document.createElement('div');
+    infoSection.id = 'treeInfo';
+
+    // Tree details div
+    const detailsDiv = document.createElement('div');
+    detailsDiv.id = 'treeDetails';
+
+    // Photos div
+    const photosDiv = document.createElement('div');
+    photosDiv.id = 'photos';
+
+    // Append details and photos to infoSection
+    infoSection.appendChild(detailsDiv);
+    infoSection.appendChild(photosDiv);
+    container.appendChild(infoSection);
+
+    if (!photos.length) {
+      detailsDiv.innerHTML = '<p>No tree details available.</p>';
+      return;
+    }
+        // Add instruction text
+    const instruction = document.createElement('p');
+    instruction.textContent = 'Click on a photo to view it in full size.';
+    instruction.style.fontWeight = 'bold';
+    instruction.style.marginBottom = '10px';
+    photosDiv.appendChild(instruction);
+    
+    // Display photos
+    photos.forEach(photo => {
+      const img = document.createElement('img');
+      img.src = photo.photo_url;
+      img.className = 'photo-thumb';
+      img.title = 'Click to view full size';
+      img.onclick = () => { window.open(photo.photo_url, '_blank'); };
+      photosDiv.appendChild(img);
+    });
+
+    // Display first photo's tree info
+    const tree = photos[0];
+    detailsDiv.innerHTML = `
+      <p><strong>Tree ID:</strong> ${tree.Tree_ID}</p>
+      <p><strong>Species:</strong> ${tree.species}</p>
+      <p><strong>Common Name:</strong> ${tree.common_name}</p>
+      <p><strong>Height:</strong> ${tree.height}</p>
+      <p><strong>Planted By:</strong> ${tree.plantedby}</p>
+      <p><strong>Plantation Datee</strong> <a href="${tree.plantationdate}" target="_blank">${formatDate(tree.plantationdate)}</a></p>
+      <p><strong>Location:</strong> ${tree.location}</p>
+      <p><strong>Geolocation Link:</strong> <a href="${tree.geolocation_link}" target="_blank">${tree.geolocation_link}</a></p>
+      <p><strong>Photo Uploaded Date</strong> <a href="${tree.uploaded_at}" target="_blank">${tree.uploaded_at}</a></p>
+    `;
+  }
+
+function formatDate(dateString) {
+  // Parse the date string
+  const date = new Date(dateString);
+  if (isNaN(date)) {
+    // If invalid date, return original string
+    return dateString;
+  }
+  // Format as YYYY-MM-DD
+  const year = date.getFullYear();
+  const month = ('0' + (date.getMonth() +1)).slice(-2);
+  const day = ('0' + date.getDate()).slice(-2);
+  return `${year}-${month}-${day}`;
+}
+
+// HOME button
+document.getElementById('submitBack').addEventListener('click', () => {
+  window.location.href = 'mainu4.html';
+});
+</script>
+
+</body>
+</html>

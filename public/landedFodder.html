@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fodder Data Report</title>
+  <style>
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+    #loading {
+      display: none;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<h1>Fodder Data Report (Phase I)</h1>
+<button id="loadDataBtn">Load Fodder Data</button>
+<button id="downloadBtn" style="margin-left:10px; display:none;">Download Excel</button>
+<div id="loading">Loading...</div>
+<div id="totalContainer" style="margin-top: 10px; font-weight: bold; font-size: 1.2em; color: red;"></div>
+<div id="tableContainer" style="margin-top: 10px;"></div>
+<button type="button" id="submitBack">HOME</button>
+
+<script>
+  let currentTableHTML = ''; // Will store generated table HTML for export
+  let grandTotalCost = 0; // Declare globally
+
+  function formatNumberWithCommas(number) {
+    return number.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  document.getElementById('loadDataBtn').addEventListener('click', () => {
+    // Reset grandTotalCost
+    grandTotalCost = 0;
+
+    const container = document.getElementById('tableContainer');
+    const loading = document.getElementById('loading');
+    const totalDiv = document.getElementById('totalContainer'); 
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    totalDiv.innerHTML = '';
+    downloadBtn.style.display = 'none'; // Hide download button initially
+    currentTableHTML = ''; // Reset stored table HTML
+
+    loading.style.display = 'block';
+    container.innerHTML = '';
+
+    fetch('/fetch-compensationlandedproperties')
+      .then(response => response.json())
+      .then(data => {
+        loading.style.display = 'none';
+
+        if (data.fodder && data.fodder.length > 0) {
+          // Group by owner_cid or ownerName
+          const groups = {};
+          data.fodder.forEach(fodder => {
+            const ownerKey = fodder.owner_cid || fodder.ownerName || 'Unknown Owner';
+            if (!groups[ownerKey]) {
+              groups[ownerKey] = [];
+            }
+            groups[ownerKey].push(fodder);
+          });
+
+          const table = document.createElement('table');
+          const thead = document.createElement('thead');
+          const tbody = document.createElement('tbody');
+
+          const headers = ['Owner CID', 'Owner Name', 'Plot ID', 'Fodder Type', 'Fodder Count','Fodder Area','Land Type', 'Tree Owner', 'Contact', 'DK Account', 'Tree Cost'];
+          const headerRow = document.createElement('tr');
+          headers.forEach(headerText => {
+            const th = document.createElement('th');
+            th.textContent = headerText;
+            headerRow.appendChild(th);
+          });
+          thead.appendChild(headerRow);
+          table.appendChild(thead);
+
+          grandTotalCost = 0; // Initialize here as well
+
+          for (const ownerKey in groups) {
+            const fodder = groups[ownerKey];
+
+            let totalfodderCost = 0;
+
+            fodder.forEach(fodder => {
+              const row = document.createElement('tr');
+
+              const ownerCid = fodder.owner_cid || '';
+              const ownerName = fodder.ownerName || '';
+              const plotId = fodder.fodder_plotid || '';
+              const fodderType = fodder.fodderType || '';
+              const fodderCount = fodder.fodderCount || '';
+              const fodderArea = fodder.fodderArea || '';
+              const landType = fodder.landType || '';
+              const treeowner = fodder.fodderTenantcid || '';
+              const contact = fodder.fodderTenantcontact || '';
+              const dkAccount = fodder.fodderTenantdkacc || '';
+              const cost = parseFloat(fodder.fodder_cost) || 0;
+              totalfodderCost += cost;
+              grandTotalCost += cost; // Update global total
+
+              const cellsData = [
+                ownerCid,
+                ownerName,
+                plotId,
+                fodderType,
+                fodderCount,
+                fodderArea,
+                landType,
+                treeowner,
+                contact,
+                dkAccount,
+                formatNumberWithCommas(cost)
+              ];
+
+              cellsData.forEach(data => {
+                const td = document.createElement('td');
+                td.textContent = data;
+                row.appendChild(td);
+              });
+              tbody.appendChild(row);
+            });
+
+            // Owner subtotal row
+            const subtotalRow = document.createElement('tr');
+            subtotalRow.innerHTML = `
+              <td colspan="2"><strong>Subtotal for ${ownerKey}</strong></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td><strong>${formatNumberWithCommas(totalfodderCost)}</strong></td>
+            `;
+            tbody.appendChild(subtotalRow);
+          }
+
+          table.appendChild(tbody);
+          container.innerHTML = '';
+          container.appendChild(table);
+
+          // Save table HTML for export
+          currentTableHTML = table.outerHTML;
+
+          // Show the download button
+          document.getElementById('downloadBtn').style.display = 'inline-block';
+
+          // Display grand total with commas
+          document.getElementById('totalContainer').innerHTML = `
+            <strong>Grand Total Trees Cost:</strong> ${formatNumberWithCommas(grandTotalCost)}
+          `;
+        } else {
+          container.innerHTML = 'No fruit data found.';
+        }
+      })
+      .catch(error => {
+        loading.style.display = 'none';
+        container.innerHTML = 'Error fetching data.';
+        console.error('Error:', error);
+      });
+  });
+
+  // Download Excel
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  if (!currentTableHTML) {
+    alert('No data to export.');
+    return;
+  }
+
+  const table = document.querySelector('#tableContainer table');
+
+  // *** ADDITION: Append Grand Total row in the table before exporting ***
+  // Create a footer row with Grand Total
+  const grandTotalRow = document.createElement('tr');
+  grandTotalRow.innerHTML = `
+    <td colspan="8"><strong>Grand Total Fruits Cost</strong></td>
+    <td><strong>${formatNumberWithCommas(grandTotalCost)}</strong></td>
+  `;
+  table.appendChild(grandTotalRow);
+
+  // Convert the final table to worksheet
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.table_to_sheet(table);
+
+  // Ensure specific columns are text (to prevent number formatting issues)
+     if (ws['!ref']) {
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let R = range.s.r; R <= range.e.r; ++R) {
+    for (let C = range.s.c; C <= range.e.c; ++C) {
+      const cellRef = XLSX.utils.encode_cell({ c: C, r: R });
+      const cell = ws[cellRef];
+      if (cell) {
+        // For Owner CID, Contact, DK Account columns (assumed columns 0, 6, 7)
+        if (C === 0 || C === 6 || C === 7) {
+          // Convert number to string with apostrophe to prevent scientific notation
+          if (cell.t === 'n') {
+            cell.t = 's';
+            cell.v = "'" + cell.v.toString();
+          } else if (cell.t === 'f') {
+            // If it's a formula, get the result and convert
+            const value = cell.v;
+            cell.t = 's';
+            cell.v = "'" + value.toString();
+          }
+        }
+      }
+    }
+  }
+}
+
+
+  XLSX.utils.book_append_sheet(wb, ws, 'Fruit Data');
+
+  const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([wbout], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'fodder_data_report.xlsx';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+});
+
+// Back button handler
+document.getElementById('submitBack').addEventListener('click', () => {
+  window.location.href = 'main.html'; // Change as needed
+});
+
+</script>
+</body>
+</html>

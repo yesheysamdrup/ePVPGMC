@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integrated Assessment Survey Cost Adjustment</title>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 20px;
+            overflow-x: auto;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+        h2 {
+            text-align: center;
+            margin: 30px 0;
+            color: #34495e;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px auto;
+            min-width: 800px;
+            overflow: hidden;
+            table-layout: fixed;
+        }
+        th, td {
+            padding: 12px;
+            border: 1px solid #ddd;
+            text-align: left;
+            vertical-align: middle;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        th:nth-child(1), td:nth-child(1) { width: 25%; }
+        th:nth-child(2), td:nth-child(2) { width: 12%; }
+        th:nth-child(3), td:nth-child(3) { width: 8%; }
+        th:nth-child(4), td:nth-child(4) { width: 12%; }
+        th:nth-child(5), td:nth-child(5) { width: 12%; }
+        th:nth-child(6), td:nth-child(6) { width: 12%; }
+        th:nth-child(7), td:nth-child(7) { width: 10%; }
+        th:nth-child(8), td:nth-child(8) { width: 12%; }
+        th:nth-child(9), td:nth-child(9) { width: 12%; }
+        th:nth-child(10), td:nth-child(10) { width: 10%; }
+        input[type="text"], select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        form {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        #response {
+            margin-top: 20px;
+            padding: 10px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+    </style>
+</head>
+<body>
+    <form id="qcgForm">
+        <h1>Integrated Assessment Survey Cost Adjustment</h1>
+        <h2 style="color: red;">(Before submitting all details are entered carefully)</h2>
+        <h2>Structure ID: <input type="text" id="structureId" name="structureId" readonly style="width: auto;"></h2>
+        <table id="dataTable">
+            <thead>
+                <tr>
+                    <th>Total Cost</th>
+                    <th>Electrical Works</th>
+                    <th>Costindex</th>
+                    <th>Deduction</th>
+                    <th>Reason for deduction</th>
+                    <th>Final value of the structure</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><input type="text" name="totalcost" id="totalcost" readonly></td>
+                    <td><input type="text" name="electricalw"></td>
+                    <td><input type="text" name="costindex"></td>
+                    <td><input type="text" name="deduction"></td>
+                    <td><input type="text" name="reasondeduction"></td>
+                    <td><input type="text" name="finalvalue" readonly></td>
+                    <td>
+                        <button type="button" class="addRowBtn">Add Row</button>
+                        <button type="button" class="deleteRowBtn">Delete</button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <button type="button" id="submitBtn">Submit Data</button>
+        <button type="button" id="submitBack">HOME</button>
+        <div id="response"></div>
+    </form>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        let API_URL = ''; 
+        let itemCodesData = []; 
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const urlParams = new URLSearchParams(window.location.search);
+            const structureId = urlParams.get('structureId');
+            
+            console.log("Retrieved Structure ID:", structureId);
+            document.getElementById('structureId').value = structureId || '';
+
+            if (structureId && structureId.trim() !== "") {
+                fetchTotalCost(structureId.trim());
+            } else {
+                console.warn("No valid structureId found in the URL.");
+            }
+
+            fetchConfig();
+        });
+
+        async function fetchConfig() {
+            try {
+                const response = await fetch('/config');
+                const data = await response.json();
+                API_URL = data.BASE_URL;
+            } catch (error) {
+                console.error("Failed to fetch config:", error);
+            }
+        }
+
+        async function fetchTotalCost(structureId) {
+            try {
+                if (!structureId || typeof structureId !== 'string' || structureId.trim() === '') {
+                    console.error("Error: Invalid structureId.");
+                    throw new Error("Structure ID is invalid or empty.");
+                }
+
+                const url = `/api/getTotalCost/${encodeURIComponent(structureId)}`;
+                const response = await fetch(url, { method: 'GET' });
+                if (!response.ok) {
+                    const errorDetails = await response.json();
+                    console.error("API Error:", errorDetails);
+                    throw new Error(`Invalid Structure ID. Server Response: ${JSON.stringify(errorDetails)}`);
+                }
+
+                const data = await response.json();
+                console.log("Total Cost received:", data.totalCost);
+                document.getElementById('totalcost').value = parseFloat(data.totalCost).toFixed(2);
+                
+                calculateFinalValue(); // Calculate initially after fetching the total cost
+
+            } catch (error) {
+                console.error("An error occurred:", error);
+                document.getElementById('totalcost').value = '0.00';
+            }
+        }
+
+        function calculateFinalValue() {
+            const totalCost = parseFloat(document.getElementById('totalcost').value) || 0;
+            const electricalWorks = parseFloat(document.querySelector('input[name="electricalw"]').value) || 0;
+            const costIndex = parseFloat(document.querySelector('input[name="costindex"]').value) || 0;
+            const deduction = parseFloat(document.querySelector('input[name="deduction"]').value) || 0;
+
+            const adjustment = (electricalWorks + costIndex - deduction) / 100;
+            const finalValue = totalCost + (totalCost * adjustment);
+
+            document.querySelector('input[name="finalvalue"]').value = finalValue.toFixed(2);
+        }
+
+        document.querySelector('input[name="electricalw"]').addEventListener('input', calculateFinalValue);
+        document.querySelector('input[name="costindex"]').addEventListener('input', calculateFinalValue);
+        document.querySelector('input[name="deduction"]').addEventListener('input', calculateFinalValue);
+
+        document.getElementById("dataTable").addEventListener("click", function (event) {
+            if (event.target.classList.contains('addRowBtn')) {
+                addRow();
+            } else if (event.target.classList.contains('deleteRowBtn')) {
+                deleteRow(event);
+            }
+        });
+
+        function addRow() {
+            const tableBody = document.getElementById('dataTable').querySelector('tbody');
+            const newRow = document.createElement('tr');
+            newRow.innerHTML = `
+                <td><input type="text" name="totalcost" class="totalcost" readonly></td>
+                <td><input type="text" name="electricalw"></td>
+                <td><input type="text" name="costindex"></td>
+                <td><input type="text" name="deduction"></td>
+                <td><input type="text" name="reasondeduction"></td>
+                <td><input type="text" name="finalvalue" readonly></td>
+                <td>
+                    <button type="button" class="addRowBtn">Add Row</button>
+                    <button type="button" class="deleteRowBtn">Delete</button>
+                </td>
+            `;
+            tableBody.appendChild(newRow);
+        }
+
+        function deleteRow(event) {
+            const row = event.target.closest('tr');
+            if (row) {
+                row.remove();
+            }
+        }
+
+        document.getElementById("submitBtn").addEventListener("click", submitData);
+        document.getElementById('submitBack').addEventListener('click', function () {
+            window.location.href = 'structuremanage.html'; 
+        });
+
+        async function submitData() {
+        const rows = document.querySelectorAll('#dataTable tbody tr');
+        const submittedData = [];
+        const structureId = document.getElementById('structureId').value.trim(); // Trim whitespace
+
+        // Check if structureId is available before processing rows
+        if (!structureId) {
+             alert("Structure ID is missing. Cannot submit data.");
+             console.error("Structure ID is missing from the form.");
+             return;
+        }
+
+        // Collect data for each row
+        for (const row of rows) {
+            // Use the structureId obtained once at the beginning
+            const totalcost = parseFloat(document.getElementById('totalcost').value) || 0;
+            const electricalw = row.querySelector('[name="electricalw"]').value || '';
+            const costindex = parseFloat(row.querySelector('[name="costindex"]').value) || 0;
+            const deduction = parseFloat(row.querySelector('[name="deduction"]').value) || 0;
+            const reasondeduction = row.querySelector('[name="reasondeduction"]').value || ''; // Use string for reason
+            const finalvalue = parseFloat(row.querySelector('[name="finalvalue"]').value) || 0;
+
+             // Refined validation: Check if at least one relevant field has data
+            if (electricalw !== '' || costindex > 0 || deduction > 0 || reasondeduction !== '' || finalvalue > 0) {
+                submittedData.push({
+                    structureId: structureId, // Include the valid Structure ID
+                    totalcost: totalcost.toFixed(2),
+                    electricalworks: electricalw, // Make sure backend expects 'electricalworks'
+                    costindex: costindex,
+                    deduction: deduction,
+                    reasondeduction: reasondeduction,
+                    finalvaluestructure: finalvalue.toFixed(2) // Make sure backend expects 'finalvaluestructure'
+                });
+            } else {
+                console.warn("Skipping empty or partial row for submission:", {
+                    electricalw,
+                    costindex,
+                    deduction,
+                    reasondeduction,
+                    finalvalue
+                });
+            }
+        }
+
+        // Check if any valid data was collected for submission
+        if (submittedData.length === 0) {
+            alert("No data entered to submit.");
+            return;
+        }
+
+        // Attempt to submit the data to the server
+        try {
+            const url = `${API_URL}/submit-methodboqadj`; // Ensure this is the correct endpoint
+            console.log("Submitting data to:", url, submittedData); // Log data being sent
+
+            const response = await fetch(url, {
+                method: "POST",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(submittedData)
+            });
+
+            if (!response.ok) {
+                const errorDetails = await response.json().catch(() => response.text()); // Try parsing JSON, fallback to text
+                console.error(`HTTP error submitting data! Status: ${response.status}`, errorDetails);
+                throw new Error(`Submission failed: ${response.status} - ${typeof errorDetails === 'string' ? errorDetails : JSON.stringify(errorDetails)}`);
+            }
+
+            const result = await response.json();
+            document.getElementById("response").innerText = result.message;
+            document.getElementById("response").style.color = '#27ae60'; // Green for success
+            console.log("Submission successful:", result);
+
+            // Optionally clear the form or indicate success visually
+            // For now, just update the response div
+
+        } catch (error) {
+            console.error("Error submitting data:", error);
+            document.getElementById("response").innerText = `Submission failed: ${error.message}`;
+            document.getElementById("response").style.color = 'red'; // Red for error
+            alert("Failed to submit data. Check console for details.");
+        }
+    }
+    </script>
+</body>
+</html>

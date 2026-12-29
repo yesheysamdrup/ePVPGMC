@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Fetch Data Trees to Update</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; }
+  input { margin: 5px; padding: 8px; width: 200px; }
+  button { padding: 8px 16px; margin-top: 10px; }
+  .result { margin-top: 20px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+  th { background-color: #f4f4f4; }
+  .error { color: red; }
+</style>
+</head>
+<body>
+
+<h2>Fetch Data by CID, Plot ID, or Thram</h2>
+
+<form id="fetchForm">
+  <label for="cid">CID:</label>
+  <input type="text" id="cid" name="cid" placeholder="Enter CID" />
+
+  <label for="plotid">Plot ID:</label>
+  <input type="text" id="plotid" name="plotid" placeholder="Enter Plot ID" />
+
+  <label for="thram">Thram:</label>
+  <input type="text" id="thram" name="thram" placeholder="Enter Thram" />
+
+  <br>
+  <button type="submit">Fetch Data</button>
+  <button type="button" id="submitBack">HOME</button>
+</form>
+
+<div class="result" id="resultContainer"></div>
+
+<!-- Message div for success/error messages -->
+<div id="message" style="margin-top:10px; font-weight:bold;"></div>
+
+<script>
+  // Fetch data on form submit
+  document.getElementById('fetchForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    // Clear previous message
+    document.getElementById('message').textContent = '';
+
+    // Get form values
+    const cid = document.getElementById('cid').value.trim();
+    const plotid = document.getElementById('plotid').value.trim();
+    const thram = document.getElementById('thram').value.trim();
+
+    // Prepare payload for fetch
+    const payload = { 
+      cid, 
+      tree_plotid: plotid, 
+      thram 
+    };
+
+    fetch('/fetch-datatree', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload)
+    })
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById('resultContainer');
+      container.innerHTML = '';
+
+      if (data.status === 'error') {
+        container.innerHTML = `<p class="error">${data.message}</p>`;
+        return;
+      }
+
+      // Owner details
+      const ownerInfo = document.createElement('div');
+      ownerInfo.innerHTML = `
+        <h3>Owner Details</h3>
+        <p><strong>CID:</strong> ${data.data.CID}</p>
+        <p><strong>Name:</strong> ${data.data.name}</p>
+      `;
+      container.appendChild(ownerInfo);
+
+      // Create table
+      const table = document.createElement('table');
+      table.innerHTML = `
+        <tr>
+          <th>Plot ID</th>
+          <th>Land Type</th>
+          <th>TOS Area</th>
+          <th>Tree Owner CID</th>
+          <th>Claimant</th>
+          <th>Contact</th>
+          <th>Dk Account</th>
+          <th>Tag</th>
+          <th>Action</th>
+        </tr>
+      `;
+
+      data.data.plots.forEach(plot => {
+        const treeOwnerCID = plot.treeTenantCID || 'NA';
+        const claimant = plot.claimant || 'NA';
+        const contact = plot.treeTenantContact || 'NA';
+        const dkAccount = plot.treeTenantDkacc || 'NA';
+        const tag = plot.scannedfileauthletter || 'NA';
+        const row = document.createElement('tr');
+        console.log('Plot scannedfileauthletter:', plot.scannedfileauthletter);
+        row.innerHTML = `
+          <td>${plot.tree_plotid}</td>
+          <td>${plot.landType}</td>
+          <td>${plot.tos_area}</td>
+          <td class="cidCell">${treeOwnerCID}</td>
+          <td class="claimantCell">${claimant}</td>
+          <td class="contactCell">${contact}</td>
+          <td class="dkCell">${dkAccount}</td>
+           <td class="tagCell">${tag}</td>
+          <td>
+            <button class="editBtn">Edit</button>
+          </td>
+        `;
+        table.appendChild(row);
+      });
+      container.appendChild(table);
+    })
+    .catch(error => {
+      document.getElementById('resultContainer').innerHTML = `<p class="error">Error fetching data: ${error.message}</p>`;
+    });
+  });
+
+  // Event delegation for Edit/Save buttons
+  document.getElementById('resultContainer').addEventListener('click', function(e) {
+    if (e.target && e.target.classList.contains('editBtn')) {
+      const btn = e.target;
+      const row = btn.closest('tr');
+
+      if (btn.textContent === 'Edit') {
+        // Switch to edit mode
+        ['cidCell', 'claimantCell','contactCell', 'dkCell','tagCell'].forEach(className => {
+          const cell = row.querySelector(`.${className}`);
+          const currentValue = cell.textContent;
+          cell.innerHTML = `<input type="text" value="${currentValue}">`;
+        });
+        btn.textContent = 'Save';
+
+      } else if (btn.textContent === 'Save') {
+        // Collect new values
+        const cidInput = row.querySelector('.cidCell input').value.trim();
+         const claimantInput = row.querySelector('.claimantCell input').value.trim();
+        const contactInput = row.querySelector('.contactCell input').value.trim();
+        const dkaccInput = row.querySelector('.dkCell input').value.trim();
+         const tagInput = row.querySelector('.tagCell input').value.trim();
+        // Get fodder_plotid from first cell
+        const treePlotID = row.children[0].textContent.trim();
+
+        // Send update request
+        fetch('/update-tree-info', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            plotID: treePlotID, // Make sure this key matches what server expects
+            treeTenantCID: cidInput,
+            claimant: claimantInput,
+            treeTenantContact: contactInput,
+            treeTenantDkacc: dkaccInput,
+            tag: tagInput,
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          const messageDiv = document.getElementById('message');
+          if (data.status === 'success') {
+            // Update display cells
+            row.querySelector('.cidCell').textContent = cidInput || 'NA';
+            row.querySelector('.claimantCell').textContent=claimantInput||'NA';
+            row.querySelector('.contactCell').textContent = contactInput || 'NA';
+            row.querySelector('.dkCell').textContent = dkaccInput || 'NA';
+             row.querySelector('.tagCell').textContent = tagInput || 'NA';
+
+            messageDiv.textContent = 'Update successful!';
+            messageDiv.style.color = 'green';
+
+            // Reset button
+            btn.textContent = 'Edit';
+          } else {
+            messageDiv.textContent = 'Update failed: ' + data.message;
+            messageDiv.style.color = 'red';
+          }
+          setTimeout(() => { messageDiv.textContent = ''; }, 3000);
+        })
+        .catch(error => {
+          const messageDiv = document.getElementById('message');
+          messageDiv.textContent = 'Error updating data: ' + error.message;
+          messageDiv.style.color = 'red';
+          setTimeout(() => { messageDiv.textContent = ''; }, 3000);
+        });
+      }
+    }
+  });
+
+  // Back button handler
+document.getElementById('submitBack').addEventListener('click', () => {
+  window.location.href = 'main.html'; // Change as needed
+});
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IAS QCG</title>
+<style>
+    /* Your existing styles */
+    body, h1, h2, form, table {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f4f9;
+        color: #333;
+        padding: 20px;
+    }
+
+    h1 {
+        text-align: center;
+        font-size: 2.5em;
+        margin-bottom: 20px;
+        color: #2c3e50;
+    }
+
+    h2 {
+        text-align: center;
+        margin-top: 30px;
+        color: #34495e;
+    }
+
+    form {
+        background-color: #ffffff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    label {
+        font-weight: bold;
+        display: block;
+        margin-top: 10px;
+        margin-bottom: 5px;
+        color: #2c3e50;
+    }
+
+    input[type="text"], select {
+        width: calc(100% - 22px);
+        padding: 10px;
+        margin: 8px 0 20px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+
+    button {
+        background-color: #3498db;
+        color: white;
+        padding: 12px 20px;
+        font-size: 1em;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background-color 0.3s;
+        margin-right: 10px;
+    }
+
+    button:hover {
+        background-color: #2980b9;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+    th, td {
+        border: 1px solid #ddd;
+        padding: 10px;
+        text-align: left;
+        vertical-align: top;
+    }
+
+    th {
+        background-color: #f2f2f2;
+    }
+
+    #response {
+        margin-top: 20px;
+        padding: 10px;
+        font-weight: bold;
+        color: #27ae60;
+    }
+</style>
+</head>
+<body>
+<form id="qcgForm">
+<h2>Property e-Valuation Portal Method QCG Manage</h2>
+<label for="structureId">Structure ID:</label>
+<input type="text" id="structureId" name="structureId" readonly />
+
+<table id="dataTable">
+<thead>
+<tr>
+<th>Area Number</th>
+<th>Length</th>
+<th>Width</th>
+<th>No</th>
+<th>Calculated Area</th>
+<th>Actions</th>
+</tr>
+</thead>
+<tbody>
+<!-- Data rows inserted here dynamically -->
+</tbody>
+</table>
+
+<button type="button" id="addRowBtn">Add Area</button>
+<button type="button" id="submitBtn" hidden="true">Submit Data</button>
+<button type="button" id="submitBack">HOME</button>
+<div id="response"></div>
+</form>
+
+<script>
+let API_URL = '';
+let currentAreaNo = 1;
+
+document.addEventListener("DOMContentLoaded", function () {
+    const urlParams = new URLSearchParams(window.location.search);
+    const structureId = urlParams.get('structureId');
+    document.getElementById('structureId').value = structureId || '';
+    fetchConfig();
+
+    document.getElementById("addRowBtn").addEventListener("click", function() {
+        window.location.href = `addArea.html?structureId=${structureId}&areaNo=${currentAreaNo}`;
+    });
+
+    document.getElementById("submitBtn").addEventListener("click", submitData);
+    document.getElementById('submitBack').addEventListener('click', function () {
+        window.location.href = 'structuremanage.html';
+    });
+
+    if (structureId) {
+        fetchStructureData(structureId);
+    }
+});
+
+async function fetchConfig() {
+    try {
+        const response = await fetch('/config');
+        const data = await response.json();
+        API_URL = data.BASE_URL;
+    } catch (error) {
+        console.error("Failed to fetch config:", error);
+    }
+}
+
+async function fetchStructureData(structureId) {
+    try {
+        const response = await fetch(`${API_URL}/maxAreano-data?structureId=${structureId}`);
+        const data = await response.json();
+        currentAreaNo = data.nextAreaNo || 1;
+
+        const areasResponse = await fetch(`${API_URL}/areas/${structureId}`);
+        const areasData = await areasResponse.json();
+        displayStructureData(areasData);
+    } catch (error) {
+        console.error("Error fetching structure data:", error);
+        document.getElementById("response").innerText = `Error fetching data: ${error.message}`;
+    }
+}
+
+function displayStructureData(data) {
+    const tableBody = document.getElementById('dataTable').querySelector('tbody');
+    tableBody.innerHTML = '';
+    data.forEach(area => {
+        const row = addRowToTable(area);
+        calculateArea(row); // Calculate and display for each loaded row
+    });
+}
+
+function addRowToTable(area = {}) {
+    const tableBody = document.getElementById('dataTable').querySelector('tbody');
+    const newRow = document.createElement('tr');
+    newRow.innerHTML = `
+        <td><input type="text" class="areaNo" value="${area.areaNo || currentAreaNo}" readonly></td>
+        <td><input type="text" class="length" value="${area.length || ''}"></td>
+        <td><input type="text" class="width" value="${area.width || ''}"></td>
+        <td><input type="text" class="no" value="${area.no || '1'}"></td>
+        <td><input type="text" class="calarea" value="${area.calculatedArea || '0.00'}" readonly></td>
+        <td>
+            <button type="button" class="editRowBtn">Edit</button>
+            <button type="button" class="deleteRowBtn">Delete</button>
+        </td>
+    `;
+    tableBody.appendChild(newRow);
+    initializeRowEvents(newRow);
+    currentAreaNo++;
+    return newRow; // Return the row element for calculation
+}
+
+function initializeRowEvents(row) {
+    const editButton = row.querySelector('.editRowBtn');
+    const deleteButton = row.querySelector('.deleteRowBtn');
+
+    editButton.addEventListener('click', function() {
+        const isEditing = editButton.textContent === "Update";
+        if (isEditing) {
+            const areaNo = row.querySelector('.areaNo').value;
+            const structureId = document.getElementById('structureId').value;
+            const length = row.querySelector('.length').value;
+            const width = row.querySelector('.width').value;
+            const quantityStr = row.querySelector('.no').value;
+            const quantity = parseFloat(quantityStr);
+
+            if (length && width && !isNaN(quantity)) {
+                updateArea(structureId, areaNo, { length, width, no: quantity, calculatedArea: row.querySelector('.calarea').value });
+            } else {
+                alert("Length, Width, and Quantity must be valid numbers and not empty.");
+                return;
+            }
+        }
+        toggleEdit(row);
+    });
+
+    deleteButton.addEventListener('click', async function() {
+        const areaNo = row.querySelector('.areaNo').value;
+        const structureId = document.getElementById('structureId').value;
+        if (confirm("Are you sure you want to delete this area?")) {
+            await deleteArea(structureId, areaNo);
+            row.remove();
+            updateAreaNumbers();
+        }
+    });
+
+    // Recalculate on input change
+    row.querySelectorAll('.length, .width, .no').forEach(input => {
+        input.addEventListener('input', function() {
+            calculateArea(row);
+        });
+    });
+}
+
+async function deleteArea(structureId, areaNo) {
+    try {
+        const response = await fetch(`${API_URL}/areas/${structureId}/${areaNo}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+        const result = await response.json();
+        document.getElementById("response").innerText = result.message;
+    } catch (error) {
+        console.error("Error deleting area:", error);
+        alert("Failed to delete area.");
+    }
+}
+
+function toggleEdit(row) {
+    const inputs = row.querySelectorAll('input[type="text"]:not(.calarea)');
+    const editButton = row.querySelector('.editRowBtn');
+    const isReadOnly = inputs[0].readOnly;
+    inputs.forEach(input => {
+        input.readOnly = !isReadOnly;
+    });
+    editButton.textContent = isReadOnly ? "Update" : "Edit";
+}
+
+function calculateArea(row) {
+    const length = parseFloat(row.querySelector('.length').value) || 0;
+    const width = parseFloat(row.querySelector('.width').value) || 0;
+    const quantity = parseFloat(row.querySelector('.no').value) || 1;
+
+    const area = length * width * quantity;
+    row.querySelector('.calarea').value = area.toFixed(2);
+}
+
+function updateAreaNumbers() {
+    const rows = document.querySelectorAll('#dataTable tbody tr');
+    let areaNumber = 1;
+    rows.forEach(row => {
+        row.querySelector('.areaNo').value = areaNumber++;
+    });
+}
+
+async function submitData() {
+    const rows = document.querySelectorAll('#dataTable tbody tr');
+    const submittedData = [];
+    const structureId = document.getElementById('structureId').value;
+
+    rows.forEach(row => {
+        const areano = row.querySelector('.areaNo').value;
+        const length = row.querySelector('.length').value;
+        const quantityStr = row.querySelector('.no').value;
+        const area = row.querySelector('.calarea').value;
+
+        const quantity = parseFloat(quantityStr);
+        if (length && !isNaN(quantity)) {
+            submittedData.push({
+                structureId: structureId,
+                areaNo: areano,
+                length: length,
+                no: quantity,
+                calculatedArea: area
+            });
+        }
+    });
+
+    if (submittedData.length === 0) {
+        alert("No valid data to submit.");
+        return;
+    }
+
+    try {
+        const url = `${API_URL}/submit-methodqcgarea`;
+        const response = await fetch(url, {
+            method: "POST",
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(submittedData)
+        });
+        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+
+        const result = await response.json();
+        document.getElementById("response").innerText = result.message;
+        await fetchStructureData(structureId);
+    } catch (error) {
+        console.error("Error submitting data:", error);
+        alert("Failed to submit data.");
+    }
+}
+
+//Update function
+async function updateArea(structureId, areaNo, updatedData) {
+    try {
+        if (!updatedData || !structureId || !areaNo) {
+            alert("Invalid data. Please make sure all fields are filled correctly.");
+            return;
+        }
+
+        const { length, width, no, calculatedArea } = updatedData;
+
+        // Validate fields
+        if (typeof length !== 'string' || length.trim() === '') {
+            alert("Length is required.");
+            return;
+        }
+        if (typeof width !== 'string' || width.trim() === '') {
+            alert("Width is required.");
+            return;
+        }
+        if (typeof no !== 'number' || isNaN(no)) {
+            alert("Number must be a valid number.");
+            return;
+        }
+        if (typeof calculatedArea !== 'string' || calculatedArea.trim() === '') {
+            alert("Calculated area is required.");
+            return;
+        }
+
+        const response = await fetch(`${API_URL}/areas/${structureId}/${areaNo}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(updatedData)
+        });
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`HTTP error! Status: ${response.status}, Response: ${errorText}`);
+        }
+        const result = await response.json();
+        document.getElementById("response").innerText = result.message;
+        await fetchStructureData(structureId);
+    } catch (error) {
+        console.error("Error updating area:", error);
+        alert("Failed to update area: " + error.message);
+    }
+}
+
+document.getElementById('submitBack').addEventListener('click', function() {
+    window.location.href = 'main.html'; // Your target page
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tree Age Estimator</title>
+<!-- Google Fonts for a clean, modern font -->
+<link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Roboto', sans-serif;
+    background-color: #f4f6f8;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+  }
+  .container {
+    background-color: #fff;
+    padding: 30px 40px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    max-width: 400px;
+    width: 100%;
+  }
+  h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #2c3e50;
+  }
+  form {
+    display: flex;
+    flex-direction: column;
+  }
+  label {
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #34495e;
+  }
+  input[type="number"] {
+    padding: 10px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    transition: border-color 0.3s;
+  }
+  input[type="number"]:focus {
+    border-color: #2980b9;
+    outline: none;
+  }
+  button {
+    padding: 12px;
+    font-size: 16px;
+    background-color: #2980b9;
+    color: #fff;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+  }
+  button:hover {
+    background-color: #3498db;
+  }
+  #result {
+    margin-top: 25px;
+    padding: 15px;
+    background-color: #ecf0f1;
+    border-radius: 8px;
+    min-height: 50px;
+    font-size: 16px;
+  }
+  #result p {
+    margin: 8px 0;
+  }
+</style>
+</head>
+<body>
+  <!-- <div class="container">
+<h1>Tree Age Estimator</h1>
+  <form id="heightForm">
+    <label for="height">Enter Tree Height (meters):</label>
+    <input type="number" id="height" name="height" step="0.01" placeholder="e.g., 3.2" required>
+    <button type="submit">Estimate Age</button>
+    <button type="button" id="submitBack">Back</button>
+  </form>
+  <div id="result"></div>
+</div>
+  
+<script>
+  document.getElementById('heightForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const height = document.getElementById('height').value.trim();
+
+    // Validate height input
+    if (height === '' || isNaN(height)) {
+      document.getElementById('result').innerHTML = '<p style="color:red;">Please enter a valid height.</p>';
+      return;
+    }
+
+    fetch('/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ height: height })
+    })
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById('result').innerHTML = `
+        <p><strong>Estimated Age:</strong> ${data.age}</p>
+        <p><strong>Description:</strong> ${data.description}</p>
+      `;
+    })
+    .catch(err => {
+      document.getElementById('result').innerHTML = '<p style="color:red;">Error fetching data. Please try again.</p>';
+    });
+  });
+
+
+// Back button
+document.getElementById('submitBack').addEventListener('click', () => {
+  window.location.href = 'main.html';
+}); 
+</script>-->
+<div class="container">
+  <h1>Areca Nut Age Estimator</h1>
+  <form id="arecaForm">
+    <label for="rings">Enter Total Number of Rings on Trunk:</label>
+    <input type="number" id="rings" name="rings" step="1" placeholder="e.g., 20" required>
+    <button type="submit">Calculate Age</button>
+    <button type="button" id="submitBack">HOME</button>
+  </form>
+  <div id="arecaResult"></div>
+</div>
+
+<script>
+//   document.getElementById('arecaForm').addEventListener('submit', function(e) {
+//     e.preventDefault();
+//     const rings = document.getElementById('rings').value.trim();
+
+//     // Validate input
+//     if (rings === '' || isNaN(rings) || parseInt(rings) < 0) {
+//       document.getElementById('arecaResult').innerHTML = '<p style="color:red;">Please enter a valid number of rings.</p>';
+//       return;
+//     }
+
+//     const totalRings = parseInt(rings);
+//     const annualfallrate = 4;
+//     //const juvenileYears = 5;
+
+//     // Calculate age range
+//     // const ageMin = (totalRings / 4) + juvenileYearsMin;
+//     // const ageMax = (totalRings / 4) + juvenileYearsMax;
+    
+//     const age = (totalRings / 4);
+
+
+//     // Display result
+//     document.getElementById('arecaResult').innerHTML = `
+//       <p><strong>Estimated Age of Areca Nut:</strong> ${age.toFixed(1)} years</p>
+//     `;
+//   });
+
+document.getElementById('arecaForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const rings = document.getElementById('rings').value.trim();
+
+    // Validate input
+    if (rings === '' || isNaN(rings) || parseInt(rings) < 0) {
+      document.getElementById('arecaResult').innerHTML = '<p style="color:red;">Please enter a valid number of rings.</p>';
+      return;
+    }
+
+    const totalRings = parseInt(rings);
+
+    // Calculate age
+    const age = Math.round(totalRings / 4);
+
+    // Display result
+    document.getElementById('arecaResult').innerHTML = `
+      <p><strong>Estimated Age of Areca Nut:</strong> ${age} years</p>
+    `;
+});
+
+// Home button
+    document.getElementById('submitBack').addEventListener('click', () => {
+        window.location.href = 'main.html';
+    });
+</script>
+</body>
+</html>

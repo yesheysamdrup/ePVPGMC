@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+
+    <!-- CSS files -->
+    <link rel="stylesheet" href="css/leaflet.css">
+    <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+    <!-- <link rel="stylesheet" href="css/L.Control.Locate.min.css"> -->
+    <link rel="stylesheet" href="css/qgis2web.css">
+    <link rel="stylesheet" href="css/fontawesome-all.min.css">
+    <link rel="stylesheet" href="css/leaflet-control-geocoder.Geocoder.css">
+    <link rel="stylesheet" href="css/leaflet-measure.css">
+
+    <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+    </style>
+
+    <title>Map View</title>
+</head>
+<body>
+    <div id="map"></div>
+
+    <!-- JavaScript files -->
+    <script src="js/qgis2web_expressions.js"></script>
+    <script src="js/leaflet.js"></script>
+    <script src="js/L.Control.Layers.Tree.min.js"></script>
+    <!-- <script src="js/L.Control.Locate.min.js"></script> -->
+    <script src="js/leaflet.rotatedMarker.js"></script>
+    <script src="js/leaflet.pattern.js"></script>
+    <script src="js/leaflet-hash.js"></script>
+    <!-- <script src="js/Autolinker.min.js"></script> -->
+    <script src="js/rbush.min.js"></script>
+    <script src="js/labelgun.min.js"></script>
+    <script src="js/labels.js"></script>
+    <script src="js/leaflet-control-geocoder.Geocoder.js"></script>
+    <script src="js/leaflet-measure.js"></script>
+
+    <!-- Data files -->
+    <script src="data/GewogBoundary_1.js"></script>
+    <script src="data/SubmergenceRegulatingDAM_2.js"></script>
+    <script src="data/PrivateLand_3.js"></script>
+    <script src="data/LeaseLand_4.js"></script>
+    <script src="data/StateLand_5.js"></script>
+    <script src="data/KarmalingAlinableLand_6.js"></script>
+    <script src="data/LhamoizhinkhaAlinableLand_7.js"></script>
+    <script src="data/NichulaAlinableLand_8.js"></script>
+
+    <script>
+        var highlightLayer;
+
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+            highlightLayer.setStyle({
+                color: (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') ? '#ffff00' : '#ffff00',
+                fillColor: (e.target.feature.geometry.type !== 'LineString' && e.target.feature.geometry.type !== 'MultiLineString') ? '#ffff00' : undefined,
+                fillOpacity: (e.target.feature.geometry.type !== 'LineString' && e.target.feature.geometry.type !== 'MultiLineString') ? 1 : undefined
+            });
+        }
+
+        var map = L.map('map', {
+            zoomControl: false,
+            maxZoom: 28,
+            minZoom: 1
+        }).fitBounds([[26.619097392431037, 89.7267717393217], [26.887702111605496, 90.0837633540432]]);
+
+        // Ensure ready state before adding layers
+        map.whenReady(function () {
+            // Create Google Satellite layer 
+            var layer_GoogleSatellite_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                minZoom: 1,
+                maxZoom: 28,
+                attribution: '<a href="https://www.google.at/permissions/geoguidelines/attr-guide.html">Map data ©2015 Google</a>'
+            });
+
+            // Add the layer to the map only if pane is correctly initialized
+            try {
+                layer_GoogleSatellite_0.addTo(map);
+            } catch (error) {
+                console.error("Layer could not be added: ", error);
+            }
+        });
+
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> · <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> · <a href="https://qgis.org">QGIS</a>');
+    </script>
+</body>
+</html>

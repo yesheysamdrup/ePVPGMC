@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IAS Trees</title>
+<style>
+/* Your existing styles */
+body, h1, h2, form, table {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f9;
+    color: #333;
+    padding: 20px;
+}
+h1 {
+    text-align: center;
+    font-size: 2.5em;
+    margin-bottom: 20px;
+    color: #2c3e50;
+}
+h2 {
+    text-align: center;
+    margin-top: 30px;
+    color: #34495e;
+}
+form {
+    background-color: #ffffff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    max-width: 800px;
+    margin: 0 auto;
+}
+label {
+    font-weight: bold;
+    display: block;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    color: #2c3e50;
+}
+input[type="text"],
+select,
+input[type="radio"] {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0 20px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+input[type="radio"] {
+    width: auto;
+    display: inline-block;
+}
+.radio-label {
+    margin-right: 15px;
+}
+.radio-group {
+    display: flex;
+    align-items: center;
+    margin-bottom: 20px;
+}
+.radio-group input[type="radio"] {
+    margin-right: 10px;
+}
+button {
+    background-color: #3498db;
+    color: white;
+    padding: 12px 20px;
+    font-size: 1em;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+    margin-right: 10px;
+}
+button:hover {
+    background-color: #2980b9;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+th, td {
+    padding: 12px;
+    text-align: center;
+    border: 1px solid #ddd;
+}
+th {
+    background-color: #2c3e50;
+    color: white;
+}
+td {
+    background-color: #ecf0f1;
+}
+#response {
+    margin-top: 20px;
+    padding: 10px;
+    font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<h1>Enter CID of Plot owner to Fetch Thram Details</h1>
+<form id="cidForm">
+    <label for="cid">CID:</label>
+    <input type="text" id="cid" name="cid" required>
+    <button type="submit">Fetch Data</button>
+</form>
+
+<h2>Thram Details (Click on Plot you want to capture the survey for TREES):</h2>
+<table id="plotsTable">
+    <thead>
+        <tr>
+            <th>CID</th>
+            <th>Owner Name</th>
+            <th>Plot ID</th>
+            <th>Land Type</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<h2>Property e-Valuation Portal - TREES:</h2>
+<form id="plotDetailsForm">
+
+    <label for="plotID">1. Plot ID:</label>
+    <input type="text" id="plotID" name="plotID" readonly>
+
+    <div>
+        <label>2. Type of Trees (Local/ Common name):</label>
+        <select id="treet">
+            <option value="0">Select</option>
+            <option value="1">Gulmohar</option>
+            <option value="2">Eucalyptus</option>
+            <option value="3">Agarwood</option>
+            <option value="4">Amaroo</option>
+            <option value="5">Red Sander</option>
+            <option value="6">Mulberry</option>
+            <option value="7">Khamari</option>
+            <option value="8">Dhupi</option>
+            <option value="9">Harra</option>
+            <option value="10">Dabdabey</option>
+            <option value="11">Champ</option>
+            <option value="12">Kutmero</option>
+            <option value="13">Neem</option>
+            <option value="14">Japan pine</option>
+            <option value="15">Jamuna</option>
+            <option value="16">Teak</option>
+            <option value="17">Bakaina</option>
+            <option value="18">Badahar</option>
+            <option value="19">Gayo</option>
+            <option value="20">Padari</option>
+            <option value="21">Chilaune</option>
+            <option value="22">Tshatiwan</option>
+            <option value="23">Simal</option>
+            <option value="24">Myna</option>
+            <option value="25">Guyalo</option>
+            <option value="26">Elephant Apple</option>
+            <option value="27">Tanchala</option>
+            <option value="28">Sacha Peanut</option>
+            <option value="29">Jarul</option>
+            <option value="30">Kusum</option>
+            <option value="31">Champaka/ Totola</option>
+            <option value="32">Red bead</option>
+            <option value="33">Odal</option>
+            <option value="34">Siris</option>
+            <option value="35">Dumri</option>
+            <option value="36">Khira</option>
+            <option value="37">Suwami</option>
+            <option value="38">Ram ritha</option>
+            <option value="39">Rubber plant</option>
+            <option value="40">Chiuree</option>
+            <option value="41">Kaula</option>
+            <option value="42">Sisoo</option>
+            <option value="43">Chekrasi</option>
+            <option value="44">Tejpta(Cinnamom)</option>
+            <option value="45">cupressus</option>
+            <option value="46">Tooni</option>
+            <option value="47">Ashoka</option>
+            <option value="48">Kimbu</option>
+            <option value="49">Generi</option>
+            <option value="51">Amaroo</option>
+            <option value="52">Kumbi</option>
+            <option value="53">Sajana/ Moringa</option>
+            <option value="54">Sinduray</option>
+            <option value="55">Phaledo</option>
+            <option value="56">Tshenden sing</option>
+            <option value="57">Arjuna</option>
+            <option value="58">red beads</option>
+            <option value="59">Khair</option>
+            <option value="60">Kalo siris</option>
+            <option value="61">Drumstick</option>
+            <option value="62">Quick Stick</option>
+            <option value="63">Malata</option>
+            <option value="64">Timbur</option>
+            <option value="65">Kubinday</option>
+            <option value="66">Pachpatey</option>
+            <option value="67">Maidali</option>
+            <option value="68">Amala wild</option>
+            <option value="69">Rangbang</option>
+            <option value="70">Blue Pine</option>
+            <option value="71">Sida</option>
+            <option value="72">Lampatey</option>
+            <option value="73">Timbur Wild</option>
+            <option value="74">Baer(Indian Plum)</option>
+            <option value="75">Sal</option>
+            <option value="76">Mandaney</option>
+
+        </select>
+    </div>
+    <!-- <div>
+        <label>3. Type of Trees (Scientific):</label>
+        <input type="text" id="treet1" name="treet1" readonly>
+    </div> -->
+
+    <!-- 4. Timber Category as checkboxes -->
+    <label>4. Timber Category:</label>
+    <div id="timberCategories">
+      <label><input type="checkbox" class="timber-cat" value="1">Logs</label>
+      <label><input type="checkbox" class="timber-cat" value="2">Poles</label>
+      <label><input type="checkbox" class="timber-cat" value="3">Sawn</label>
+      <!-- <label><input type="checkbox" class="timber-cat" value="4">Sapling</label> -->
+    </div>
+    <!-- 5. Timber Class -->
+    <label>5. Timber Class:</label>
+    <select id="timber">
+      <option value="0">Select Timber Class</option>
+      <option value="Class A">Class A</option>
+      <option value="Class B">Class B</option>
+      <option value="Special">Special</option>
+    </select>
+
+    <!-- 6. Dbh -->
+    <div>
+        <label for="dbh">6. DBH (cm):</label>
+        <input type="text" id="dbh" name="dbh">
+    </div>
+    <!-- 7. Volume -->
+    <div>
+        <label for="vol">7. Volumn (m3):</label>
+        <input type="text" id="vol" name="vol" readonly>
+    </div>
+    <!-- 8. Number of Trees -->
+    <div>
+        <label for="notrees">8. Number of Trees:</label>
+        <input type="text" id="notrees" name="notrees">
+    </div>
+    <!-- 9. Total Volume -->
+    <div>
+        <label for="tottreev">9. Trees Total Volumn (m3):</label>
+        <input type="text" id="tottreev" name="tottreev" readonly>
+    </div>
+    <!-- 10. Trees Volume (CFT) -->
+    <div>
+        <label for="tottreect">10. Trees Volumn (CFT):</label>
+        <input type="text" id="tottreect" name="tottreect" readonly>
+    </div>
+    <!-- 11. Tree 40% recovery -->
+    <div>
+        <label for="tottree40">11. Tree- 40% recovery (cft):</label>
+        <input type="text" id="tottree40" name="tottree40" readonly>
+    </div>
+    <!-- 12. Tree Rate -->
+    <div>
+        <label for="trate">12. Tree Rate:</label>
+        <input type="text" id="trate" name="trate" value="0" readonly>
+    </div>
+    <!-- 13. Tree Amount -->
+    <div>
+        <label for="tamt">13. Tree Amount:</label>
+        <input type="text" id="tamt" name="tamt" readonly>
+    </div>
+
+    <!-- 19. Pole Count -->
+    <div>
+        <label for="polcount">14. Pole Count:</label>
+        <input type="text" id="polcount" name="polcount">
+    </div>
+    <!-- 20. Pole Vol (m3) - Removed, replaced by Poles DBH -->
+    <!-- 21. Poles Vol (cft) - Removed -->
+    <!-- 22. Poles Rate -->
+     <div>
+        <label for="dbh">15. Poles DBH (cm):</label>
+        <input type="text" id="poldbh" name="poldbh">
+    </div>
+    <div>
+      <div>
+        <label for="pvol">16. Poles Vol(m3):</label>
+        <input type="text" id="pvol" name="pvol" readonly>
+    </div>
+    <!-- 18. Pole Vol (m3) -->
+    <div>
+        <label for="polv1">17. Pole Total Vol.(m3):</label>
+        <input type="text" id="polv1" name="polv1" value="0" readonly>
+    </div>
+    <!-- 19. Poles Vol (cft) -->
+    <div>
+        <label for="polv2">18. Poles Total Vol.(cft):</label>
+        <input type="text" id="polv2" name="polv2" value="0" readonly>
+    </div>
+    <div>
+        <label for="polrate">19. Poles Rate:</label>
+        <input type="text" id="polrate" name="polrate" value="0" readonly>
+    </div>
+    <!-- 23. Poles Amount -->
+    <div>
+        <label for="polamt">20. Poles Amount:</label>
+        <input type="text" id="polamt" name="polamt" readonly>
+    </div>
+     <!-- 14. Sapling Count -->
+     <div>
+      <label for="sapcat">21. Sapling Category:</label>
+      <select id="sapcat">
+        <option value="0">Select Sapling Category</option>
+        <option value="1">Ornamental</option>
+        <option value="2">Horticulture</option>
+        <option value="3">Floriculture</option>
+        <option value="4">Timber</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="sap">22. Sapling Speices:</label>
+      <select id="sap">
+        <option value="0">Select Sapling</option>
+      </select>
+    </div>
+
+    <!-- 16. Sapling Count -->
+    <div>
+        <label for="sapcount">23. Sapling Count:</label>
+        <input type="text" id="sapcount" name="sapcount">
+    </div>
+    <!-- 17. Sapling Rate -->
+    <div>
+        <label for="saprate">24. Sapling Rate:</label>
+        <input type="text" id="saprate" name="saprate">
+    </div>
+    <!-- 18. Sapling Amount -->
+    <div>
+        <label for="sapamt">25. Sapling Amount:</label>
+        <input type="text" id="sapamt" name="sapamt" readonly>
+    </div>
+
+    <!-- 24. Grand Total -->
+    <div>
+        <label for="gtotal">26. Grand Total Amount:</label>
+        <input type="text" id="gtotal" name="gtotal" readonly>
+    </div>
+
+    <!-- 25. Are you?: -->
+    <label>27. Are you?</label>
+    <select id="ot">
+        <option value=" ">Select</option>
+        <option value="yes">Owner</option>
+        <option value="No">Tenant</option>
+    </select>
+    <div id="cidcon1">
+        <label for="cid">28. Owner/ Tenant CID:</label>
+        <input type="text" id="tcid" name="tcid">
+        <label for="cid">29. Claimant:</label>
+        <input type="text" id="claimant" name="claimant">
+        <label for="cid">30. Owner/ Tenant Contact:</label>
+        <input type="text" id="tcontact" name="tcontact">
+        <label for="cid">31. Owner/ Tenant DK Account No.:</label>
+        <input type="text" id="tdkacc" name="tdkacc">
+    </div>
+
+    <label>32. Enumerator</label>
+    <input type="text" id="enumerator" name="enumerator" ><br>
+    <label>33. Enumerator Contact</label>
+    <input type="text" id="enumeratorC" name="enumeratorC" ><br>
+    
+
+    <label for="aoi">34. AoI:</label>
+         <select id="aoi" name="aoi">
+            <option value="0">Select a AoI</option>
+            <option value="1">Druk Jarung Chorten</option>
+            <option value="2">Kezang Doknga Shedrupling</option>
+            <option value="3">Gelephu Town Core</option>
+            <option value="4">Kangyur Labyrinth</option>
+            <option value="5">Airport Buffer</option>
+            <option value="6">Kurkulee</option>
+            <option value="7">Barshong GC</option>
+            <option value="8">108 Jangchub Chorten</option>
+            <option value="9">Dheyma</option>
+            <option value="10">Dewachen Gi Zhinkoe</option>
+            <option value="11">Druk Yoga Mindfulness Centre</option>
+            <option value="12">Kathok Zhithro Kilkhor</option>
+            <option value="13">Jampel Gyalpai Dangden</option>  
+            <option value="14">EastWest Highway</option>    
+             <option value="15">Jigmeling GolfCourse</option>  
+             <option value="16">Public Housing</option>  
+              <option value="17">Intrim Housing</option>   
+              <option value="18">Worker Domitory</option>  
+              <option value="19">Pema Ko</option> 
+              <option value="20">Ugyen Norlha</option> 
+
+    </select>
+
+    <div>
+        <label>35. Survey Team:</label>
+        <select id="team">
+            <option value="1">Team 1</option>
+            <option value="2">Team 2</option>
+            <option value="3">Team 3</option>
+            <option value="4">Team 4</option>
+        </select>
+    </div>
+
+    <br>
+    <button type="button" id="submitBtn">Submit Data</button>
+    <button type="button" id="submitBack">HOME</button>
+    <div id="response"></div>
+</form>
+
+<script>
+// CONFIG object
+const CONFIG = {
+  API_URL: "https://epropertyvaluation.gmc.bt"
+};
+
+// Fetch API URL configuration (simulate fetch from /config if needed)
+async function fetchConfig() {
+  // For this example, assume static config
+  initializeEventListeners();
+}
+
+// Helper function to get input values
+function getValue(id) {
+  return document.getElementById(id)?.value || '';
+}
+// Helper function for radio button checked value
+const getCheckedValue = (name) => {
+  const el = document.querySelector(`input[name="${name}"]:checked`);
+  return el ? el.value.trim() : '';
+}
+
+// Initialize all event listeners
+function initializeEventListeners() 
+{
+  // Fetch plot data
+  document.getElementById("cidForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const cid = document.getElementById("cid").value.trim();
+    if (!cid) { alert("Please enter a CID."); return; }
+    try {
+      const response = await fetch(`${CONFIG.API_URL}/fetch-data`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cid }),
+      });
+      const data = await response.json();
+      if (data.status === "success") {
+        const tbody = document.getElementById('plotsTable').getElementsByTagName('tbody')[0];
+        tbody.innerHTML = "";
+        data.data.plots.forEach(plot => {
+          const row = tbody.insertRow();
+          row.insertCell(0).textContent = data.data.cid;
+          row.insertCell(1).textContent = data.data.name;
+          row.insertCell(2).textContent = plot.plotID;
+          row.insertCell(3).textContent = plot.landType;
+          row.addEventListener('click', () => {
+            document.getElementById('plotID').value = plot.plotID;
+          });
+        });
+      } else { alert('Error: ' + data.message); }
+    } catch (err) { console.error(err); alert("Failed to fetch data."); }
+  });
+
+  // Fetch scientific name based on common name
+  document.getElementById("treet").addEventListener("change", async function () {
+    const commonNameId = this.value;
+    const scientificInput = document.getElementById('treet1');
+    scientificInput.value = '';
+    if (commonNameId === "0") return;
+    try {
+      const response = await fetch(`${CONFIG.API_URL}/get-scientific-name`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commonNameId }),
+      });
+      const data = await response.json();
+      if (data.status === 'success') {
+        scientificInput.value = data.scientific_name;
+      } else {
+        alert(data.message);
+      }
+    } catch (err) { console.error(err); alert("Failed to fetch scientific name."); }
+  });
+
+  // Attach change event for Timber Category checkboxes
+  document.querySelectorAll('.timber-cat').forEach(cb => {
+    cb.addEventListener('change', fetchTreeRate);
+  });
+  // Attach change event for Timber select
+  const timberSelect = document.getElementById('timber');
+  if (timberSelect) {
+    timberSelect.addEventListener('change', fetchTreeRate);
+  }
+
+  // Submit Data button handler
+  document.getElementById("submitBtn").addEventListener("click", async function (event) {
+    event.preventDefault();
+    // Gather form data
+    const formData = {
+      plotID: getValue('plotID'),
+      treet: getValue('treet'),
+      treet1: document.getElementById('treet1') ? document.getElementById('treet1').value : '',
+      // Collect all checked timber categories
+      timbercat: Array.from(document.querySelectorAll('.timber-cat:checked')).map(cb => cb.value).join(','),
+      timber: getValue('timber'),
+      dbh: getValue('dbh'),
+      vol: getValue('vol'),
+      notrees: getValue('notrees'),
+      tottreev: getValue('tottreev'),
+      tottreect: getValue('tottreect'),
+      tottree40: getValue('tottree40'),
+      trate: getValue('trate'),
+      tamt: getValue('tamt'),
+      sap: getValue('sap'),
+      sapcount: getValue('sapcount'),
+      saprate: getValue('saprate'),
+      sapamt: getValue('sapamt'),
+      polcount: getValue('polcount'),
+      pdbh: getValue('poldbh'),
+      pvol: getValue('pvol'),
+      polv1: getValue('polv1'),
+      polv2: getValue('polv2'),
+      polrate: getValue('polrate'),
+      polamt: getValue('polamt'),
+      gtotal: getValue('gtotal'),
+      ot: getCheckedValue('ot'),
+      tcid: getValue('tcid'),
+      claimant: getValue('claimant'),
+      tcontact: getValue('tcontact'),
+      tdkacc: getValue('tdkacc'),
+      enumerator: getValue('enumerator'),
+      enumeratorC: getValue('enumeratorC'),
+      aoi: getValue('aoi'),
+      team: getValue('team')
+    };
+    if (!formData.plotID) {
+      alert("Plot ID is required. Please click on a plot above.");
+      return;
+    }
+    try {
+      const response = await fetch(`${CONFIG.API_URL}/submit-pbtrees`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      const result = await response.json();
+      document.getElementById("response").innerHTML = `
+        <p style="color: ${result.status === "success" ? "green" : "red"};">${result.message}</p>`;
+      if (result.status === "success") {
+        document.getElementById("plotDetailsForm").reset();
+      }
+    } catch (err) {
+      console.error("Error during fetch:", err);
+      alert("Failed to submit data.");
+    }
+  });
+
+  // HOME button
+  document.getElementById('submitBack').addEventListener('click', () => {
+    window.location.href = 'main.html';
+  });
+
+  // Volume and grand total calculations
+  document.getElementById('vol').addEventListener('input', calculateVolumes);
+  document.getElementById('notrees').addEventListener('input', calculateVolumes);
+  document.getElementById('tamt').addEventListener('input', updateGrandTotal);
+  document.getElementById('sapamt').addEventListener('input', updateGrandTotal);
+  document.getElementById('polamt').addEventListener('input', updateGrandTotal);
+  document.getElementById('saprate').addEventListener('input', calculateSaplingAmount);
+  document.getElementById('sapcount').addEventListener('input', calculateSaplingAmount);
+  document.getElementById('poldbh').addEventListener('input', calculatePolesAmount);
+  document.getElementById('polrate').addEventListener('input', calculatePolesAmount);
+
+  // Initialize total
+  updateGrandTotal();
+
+  // Fetch the Tree Rate based on Timber Category and Class
+  // Already attached above
+document.querySelectorAll('input[name="ot"]').forEach(r => {
+    if (r.checked) r.dispatchEvent(new Event('change'));
+});
+
+// Owner/tenant radio change handling
+document.querySelectorAll('select#ot').forEach(select => {
+    select.addEventListener('change', handleOwnerTenantSelect);
+});
+
+}
+// Handler for Owner/Tenant select
+function handleOwnerTenantSelect() {
+    const selected = document.getElementById('ot').value;
+    const plotID = document.getElementById('plotID').value.trim();
+
+    if (selected.toLowerCase() === 'yes') {
+        // Populate CID and Claimant
+        if (plotID) {
+            const tbody = document.getElementById('plotsTable').getElementsByTagName('tbody')[0];
+            let matchedRow = null;
+            for (let row of tbody.rows) {
+                if (row.cells[2].textContent.trim() === plotID) {
+                    matchedRow = row;
+                    break;
+                }
+            }
+            if (matchedRow) {
+                document.getElementById('tcid').value = matchedRow.cells[0].textContent.trim(); // CID
+                document.getElementById('claimant').value = matchedRow.cells[1].textContent.trim(); // Owner Name
+            } else {
+                document.getElementById('tcid').value = '';
+                document.getElementById('claimant').value = '';
+            }
+        } else {
+            document.getElementById('tcid').value = '';
+            document.getElementById('claimant').value = '';
+        }
+    } else {
+        // Clear fields for Tenant
+        document.getElementById('tcid').value = '';
+        document.getElementById('claimant').value = '';
+    }
+}
+
+// Fetch the Tree Rate based on Timber Category and Class
+async function fetchTreeRate() {
+  const selectedCheckboxes = document.querySelectorAll('.timber-cat:checked');
+  const categories = Array.from(selectedCheckboxes).map(cb => cb.value);
+  const timberClass = document.getElementById('timber')?.value;
+  const trateInput = document.getElementById('trate');
+  const polrateInput = document.getElementById('polrate');
+
+  if (categories.length === 0 || !timberClass || timberClass === '0') {
+    if (trateInput) trateInput.value = '';
+    if (polrateInput) polrateInput.value = '';
+    return;
+  }
+
+  try {
+    const response = await fetch(`${CONFIG.API_URL}/api/get-timber-rate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ timberCats: categories, timberClass }),
+    });
+    const data = await response.json();
+
+    if (data.status !== 'success' || !Array.isArray(data.rates)) {
+      if (trateInput) trateInput.value = '';
+      if (polrateInput) polrateInput.value = '';
+      return;
+    }
+
+    const rates = data.rates; // array of { timbercat, rate }
+
+    let maxRate = 0;
+    let poleRate = '';
+
+    rates.forEach(r => {
+      const rateNum = parseFloat(r.rate);
+      if (!isNaN(rateNum) && rateNum > maxRate) {
+        maxRate = rateNum;
+      }
+      if (r.timbercat.toString() === '2') {
+        poleRate = r.rate;
+      }
+    });
+
+    if (trateInput) {
+      trateInput.value = maxRate.toFixed(2);
+    }
+    if (polrateInput) {
+      polrateInput.value = poleRate || '';
+    }
+
+  } catch (err) {
+    console.error('Error fetching rates:', err);
+    if (trateInput) trateInput.value = '';
+    if (polrateInput) polrateInput.value = '';
+  }
+}
+
+// Fetch Sapling Rate
+document.getElementById('sap').addEventListener('change', fetchSaplingRate);
+document.getElementById('sapcat').addEventListener('change', fetchSaplingRate);
+
+async function fetchSaplingRate() {
+  const categoryId = document.getElementById('sapcat').value;
+  const sapling = document.getElementById('sap').value;
+
+  if (categoryId !== '0' && sapling !== '0') {
+    try {
+      const response = await fetch(`/api/sapling-rate?categoryId=${categoryId}&sapling=${encodeURIComponent(sapling)}`);
+      const data = await response.json();
+      if (data.success) {
+        document.getElementById('saprate').value = data.rate;
+      } else {
+        document.getElementById('saprate').value = '';
+        alert(data.message || 'Rate not found');
+      }
+    } catch (err) {
+      console.error('Error fetching sapling rate:', err);
+      document.getElementById('saprate').value = '';
+    }
+  } else {
+    document.getElementById('saprate').value = '';
+  }
+}
+
+// Calculate Sapling Amount
+function calculateSaplingAmount() {
+  const rate = parseFloat(document.getElementById('saprate').value);
+  const count = parseFloat(document.getElementById('sapcount').value);
+  if (!isNaN(rate) && !isNaN(count)) {
+    const amount = rate * count;
+    document.getElementById('sapamt').value = amount.toFixed(2);
+  } else {
+    document.getElementById('sapamt').value = '';
+  }
+  updateGrandTotal();
+}
+
+// Calculate Poles Amount based on Poles DBH and Rate
+// function calculatePolesAmount() {
+//   const poldbh = parseFloat(document.getElementById('poldbh').value);
+//   const pvol = parseFloat(document.getElementById('pvol').value);
+//   const polv1 = parseFloat(document.getElementById('polv1').value);
+//   const polv2 = parseFloat(document.getElementById('polv2').value);
+//   const polrate = parseFloat(document.getElementById('polrate').value);
+//   if (!isNaN(poldbh) && !isNaN(polrate)) {
+//     const amount = poldbh * polrate; // or any other formula
+//     document.getElementById('polamt').value = amount.toFixed(2);
+//   } else {
+//     document.getElementById('polamt').value = '';
+//   }
+//   updateGrandTotal();
+// }
+
+// Calculate Poles volumes
+function calculatePVolumes() {
+  const pvol = parseFloat(document.getElementById('pvol').value);
+  const polcount = parseFloat(document.getElementById('polcount').value);
+  const polrate = parseFloat(document.getElementById('polrate').value);
+  const poldbh = parseFloat(document.getElementById('poldbh').value);
+
+  if (!isNaN(pvol) && !isNaN(polcount)) {
+    const totalpVolume = pvol * polcount; // m3
+    const pcft = totalpVolume * 35.3147; //doubt to tp
+    //const per40 = cft * 0.4;
+    const pamount = !isNaN(polrate) ? polrate * pcft : 0;
+
+    document.getElementById('polv1').value = totalpVolume.toFixed(3);
+    document.getElementById('polv2').value = pcft.toFixed(3);
+    //document.getElementById('tottree40').value = per40.toFixed(3);
+    document.getElementById('polamt').value = pamount.toFixed(3);
+  } else {
+    document.getElementById('polv1').value = '';
+    document.getElementById('polv2').value = '';
+   // document.getElementById('tottree40').value = '';
+    document.getElementById('polamt').value = '';
+  }
+  updateGrandTotal();
+}
+
+// Calculate Grand Total
+function updateGrandTotal() {
+  const treeAmt = parseFloat(document.getElementById('tamt').value) || 0;
+  const sapAmt = parseFloat(document.getElementById('sapamt').value) || 0;
+  const polAmt = parseFloat(document.getElementById('polamt').value) || 0;
+  const total = treeAmt + sapAmt + polAmt;
+  document.getElementById('gtotal').value = total.toFixed(2);
+}
+
+// Calculate Trees volumes
+function calculateVolumes() {
+  const vol = parseFloat(document.getElementById('vol').value);
+  const notrees = parseFloat(document.getElementById('notrees').value);
+  const trate = parseFloat(document.getElementById('trate').value);
+  const poldbh = parseFloat(document.getElementById('poldbh').value);
+
+  if (!isNaN(vol) && !isNaN(notrees)) {
+    const totalVolume = vol * notrees; // m3
+    const cft = totalVolume * 35.3147;
+    const per40 = cft * 0.4;
+    const tamount = !isNaN(trate) ? trate * per40 : 0;
+
+    document.getElementById('tottreev').value = totalVolume.toFixed(3);
+    document.getElementById('tottreect').value = cft.toFixed(3);
+    document.getElementById('tottree40').value = per40.toFixed(3);
+    document.getElementById('tamt').value = tamount.toFixed(3);
+  } else {
+    document.getElementById('tottreev').value = '';
+    document.getElementById('tottreect').value = '';
+    document.getElementById('tottree40').value = '';
+    document.getElementById('tamt').value = '';
+  }
+  updateGrandTotal();
+}
+
+
+// Attach input events for volume calculations
+['vol', 'notrees', 'trate', 'poldbh'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) {
+    el.addEventListener('input', calculateVolumes);
+  }
+});
+
+// // Show/hide CID input based on owner or tenant
+// document.querySelectorAll('input[name="ot"]').forEach(r => {
+//     r.addEventListener('change', () => {
+//         document.getElementById('cidcon1').style.display = (r.value === 'No') ? 'block' : 'none';
+//     });
+// });
+// // Initialize owner/tenant display
+// document.querySelectorAll('input[name="ot"]').forEach(r => {
+//     if (r.checked) {
+//         r.dispatchEvent(new Event('change'));
+//     }
+// });
+
+
+//sapling dropdown option
+const sapcatSelect = document.getElementById('sapcat');
+const sapSelect = document.getElementById('sap');
+
+sapcatSelect.addEventListener('change', () => {
+  const categoryId = sapcatSelect.value;
+
+  // Clear previous options
+  sapSelect.innerHTML = '';
+
+  // Default option
+  const defaultOpt = document.createElement('option');
+  defaultOpt.value = '0';
+  defaultOpt.text = 'Select Sapling';
+  sapSelect.appendChild(defaultOpt);
+
+  if (categoryId !== '0') {
+    // Fetch saplings from server
+    fetch(`/api/saplings?categoryId=${categoryId}`)
+  .then(res => res.json())
+  .then(data => {
+    if (data.length > 0) {
+      data.forEach(sapling => {
+        const opt = document.createElement('option');
+        opt.value = sapling.sapling; // use sapling.sapling because that's the property name
+        opt.text = sapling.sapling;
+        sapSelect.appendChild(opt);
+      });
+    }
+  })
+  .catch(err => {
+    console.error('Error fetching saplings:', err);
+  });
+  }
+});
+//volumn pull for Trees
+const data = [
+    // { interval: [10, 14], vol: 0.053 },
+    // { interval: [15, 19], vol: 0.124 },
+    // { interval: [20, 24], vol: 0.234 },
+    // { interval: [25, 29], vol: 0.388 },
+    { interval: [30, 34], vol: 0.531 },
+    { interval: [35, 39], vol: 0.848 },
+    { interval: [40, 44], vol: 1.163 },
+    { interval: [45, 49], vol: 1.541 },
+    { interval: [50, 54], vol: 1.984 },
+    { interval: [55, 59], vol: 2.496 },
+    { interval: [60, 64], vol: 3.081 },
+    { interval: [65, 69], vol: 3.742 },
+    { interval: [70, 74], vol: 4.481 },
+    { interval: [75, 79], vol: 5.303 },
+    { interval: [80, 84], vol: 6.21 },
+    { interval: [85, 89], vol: 7.205 },
+    { interval: [90, 94], vol: 8.29 },
+    { interval: [95, 99], vol: 9.468 },
+    { interval: [100, 104], vol: 10.743 },
+    { interval: [105, 109], vol: 12.116 },
+    { interval: [110, 114], vol: 13.589 },
+    { interval: [115, 119], vol: 15.166 },
+    { interval: [120, 124], vol: 16.848 },
+    { interval: [125, 129], vol: 18.64 },
+    { interval: [130, 134], vol: 20.541 },
+    { interval: [135, 139], vol: 22.555 },
+    { interval: [140, 144], vol: 24.684 },
+    { interval: [145, 149], vol: 26.929 },
+    { interval: [150, 154], vol: 29.294 },
+    { interval: [155, 159], vol: 31.78 },
+    { interval: [160, 164], vol: 134.394 },
+    { interval: [165, 169], vol: 37.124 },
+    { interval: [170, 174], vol: 39.986 },
+    { interval: [175, 179], vol: 42.978 },
+    { interval: [180, 184], vol: 46.1 }
+  ];
+
+  document.getElementById('dbh').addEventListener('input', function() {
+    const dbh = parseFloat(this.value);
+    const volumeInput = document.getElementById('vol');
+    if (isNaN(dbh)) {
+      volumeInput.value = '';
+      return;
+    }
+
+    // Find the interval matching the DBH
+    const match = data.find(item => dbh >= item.interval[0] && dbh <= item.interval[1]);
+
+    if (match) {
+      volumeInput.value = match.vol;
+    } else {
+      volumeInput.value = '';
+    }
+    
+  });
+
+  //volunms for poles
+  const poleData = [
+    { interval: [10, 14], vol: 0.053 },
+    { interval: [15, 19], vol: 0.124 },
+    { interval: [20, 24], vol: 0.234 },
+    { interval: [25, 29], vol: 0.388 }
+    // Add more intervals as needed
+];
+
+document.getElementById('poldbh').addEventListener('input', function() {
+    const dbh = parseFloat(this.value);
+    const volumeInput = document.getElementById('pvol');
+    if (isNaN(dbh)) {
+        volumeInput.value = '';
+        return;
+    }
+
+    // Find the matching interval for pole DBH
+    const match = poleData.find(item => dbh >= item.interval[0] && dbh <= item.interval[1]);
+
+    if (match) {
+        volumeInput.value = match.vol;
+    } else {
+        volumeInput.value = '';
+    }
+    calculatePVolumes();
+});
+//tcid 11 digit 
+// Validate CID length on input
+document.getElementById('tcid').addEventListener('input', function() {
+  const cidInput = this.value.trim();
+  if (cidInput.length > 11) {
+    alert('CID cannot be more than 11 digits.');
+    this.value = cidInput.substring(0, 11);
+  }
+});
+
+// Enforce exactly 11 digits on change
+document.getElementById('tcid').addEventListener('change', function() {
+  const cidInput = this.value.trim();
+  if (cidInput.length !== 11) {
+    alert('CID must be exactly 11 digits.');
+    this.focus();
+  }
+});
+
+// HOME button
+document.getElementById('submitBack').addEventListener('click', () => {
+  window.location.href = 'main.html';
+});
+
+// Initialize config and event listeners
+fetchConfig();
+</script>
+</body>
+</html>

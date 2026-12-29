@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Fodder Record Fetch & Update</title>
+</head>
+<body>
+  <h1>Fetch and Update Fodder Record</h1>
+
+  <!-- Step 1: Enter CID to fetch -->
+  <div>
+    <input type="text" id="cid" placeholder="Enter CID" />
+    <button onclick="fetchRecord()">Fetch Record</button>
+  </div>
+
+  <!-- Step 2: Edit form (hidden initially) -->
+  <div id="editSection" style="display:none; margin-top:20px;">
+    <h2>Edit Record</h2>
+    <form id="editForm" onsubmit="submitUpdate(event)">
+      <!-- Hidden input for record's primary key ID -->
+      <input type="hidden" id="recordId" />
+
+      <!-- Visible field for tcid -->
+      <label>CID (tcid):</label>
+      <input type="text" id="tcid" readonly /><br/>
+
+      <label>Claimant:</label>
+      <input type="text" id="claimant" /><br/>
+
+      <label>Fodder Type:</label>
+      <input type="text" id="fodderType" /><br/>
+
+      <label>Fodder Area:</label>
+      <input type="text" id="fodderArea" /><br/>
+
+      <label>Fodder Count:</label>
+      <input type="number" id="fodderCount" /><br/>
+
+      <label>Owner/Tenant:</label>
+      <input type="text" id="ownerortenant" /><br/>
+
+      <label>Fodder T Contact:</label>
+      <input type="text" id="fodderTcontact" /><br/>
+
+      <label>Fodder Owner DK Acc:</label>
+      <input type="text" id="fodderOwnerdkacc" /><br/>
+
+      <label>Fodder T DK Acc:</label>
+      <input type="text" id="fodderTdkacc" /><br/><br/>
+
+      <button type="submit">Update Record</button>
+    </form>
+  </div>
+
+  <script>
+    async function fetchRecord() {
+      try {
+        const cid = document.getElementById('cid').value.trim();
+        if (!cid) {
+          alert('Please enter CID');
+          return;
+        }
+        const response = await fetch('/get-fodder-by-cid?cid=' + encodeURIComponent(cid));
+        const contentType = response.headers.get('content-type');
+
+        if (contentType && contentType.includes('application/json')) {
+          const data = await response.json();
+
+          if (data.status === 'success') {
+            const rec = data.record;
+            //document.getElementById('recordId').value = rec.id; // If you have an ID field
+            document.getElementById('tcid').value = rec.tcid || '';
+
+            document.getElementById('claimant').value = rec.claimant || '';
+            document.getElementById('fodderType').value = rec.fodderType || '';
+            document.getElementById('fodderArea').value = rec.fodderArea || '';
+            document.getElementById('fodderCount').value = rec.fodderCount || '';
+            document.getElementById('ownerortenant').value = rec.ownerortenant || '';
+            document.getElementById('fodderTcontact').value = rec.fodderTcontact || '';
+            document.getElementById('fodderOwnerdkacc').value = rec.fodderOwnerdkacc || '';
+            document.getElementById('fodderTdkacc').value = rec.fodderTdkacc || '';
+
+            document.getElementById('editSection').style.display = 'block';
+          } else {
+            alert(data.message);
+            document.getElementById('editSection').style.display = 'none';
+          }
+        } else {
+          // Response is not JSON, possibly an error page or redirect
+          const text = await response.text();
+          console.error('Unexpected response:', text);
+          alert('Server returned a non-JSON response. Please check server output.');
+        }
+      } catch (error) {
+        console.error('Error fetching record:', error);
+        alert('Failed to fetch record. Please check server response.');
+      }
+    }
+
+    async function submitUpdate(e) {
+      e.preventDefault();
+      try {
+        const payload = {
+          tcid: document.getElementById('tcid').value,
+          claimant: document.getElementById('claimant').value,
+          fodderType: document.getElementById('fodderType').value,
+          fodderArea: document.getElementById('fodderArea').value,
+          fodderCount: document.getElementById('fodderCount').value,
+          ownerortenant: document.getElementById('ownerortenant').value,
+          fodderTcontact: document.getElementById('fodderTcontact').value,
+          fodderOwnerdkacc: document.getElementById('fodderOwnerdkacc').value,
+          fodderTdkacc: document.getElementById('fodderTdkacc').value,
+        };
+
+        const response = await fetch('/update-fodder', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const contentType = response.headers.get('content-type');
+
+        if (contentType && contentType.includes('application/json')) {
+          const result = await response.json();
+          alert(result.message);
+        } else {
+          // Non-JSON response
+          const text = await response.text();
+          console.error('Unexpected response:', text);
+          alert('Server returned a non-JSON response. Please check server output.');
+        }
+      } catch (error) {
+        console.error('Error updating record:', error);
+        alert('Failed to update record.');
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAS Building Owner</title>
+    <style>
+        /* Basic reset */
+        body, h1, h2, form, table {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        /* Body styling */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+        h2 {
+            text-align: center;
+            margin-top: 30px;
+            color: #34495e;
+        }
+        /* Form Styling */
+        form {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+        input[type="text"], select, input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        /* Response message styling */
+        #response {
+            margin-top: 20px;
+            padding: 10px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+    </style>
+</head>
+<body>
+    <form id="structureDetailsForm">
+        <h2>Property e-Valuation Portal - Structure Details:</h2>
+        <label for="plotID">1. Plot ID:</label>
+        <input type="text" id="plotID" name="plotID"> <!-- Allowed input -->
+        
+        <label for="sID">2. Structure ID:</label>
+        <input type="text" id="sID" name="sID" readonly> <!-- Structure ID -->
+        <label for="sID">3. Owner of the Structure:</label>
+        <input type="text" id="so" name="so"> <!-- Structure owner -->
+        <label for="sID">4. CID:</label>
+        <input type="text" id="cid" name="cid"> <!-- Structure cid -->
+         <label for="dk">5. DK Account:</label>
+        <input type="text" id="dkaccount" name="dkaccount"> <!-- DK account -->
+        <label for="sID">6. Contact:</label>
+        <input type="text" id="contact" name="contact"> <!-- Structure contact -->
+        <label for="structurename">7. Structure Name:</label>
+        <select id="structurename" name="structurename">
+            <option value="0">Select a Structure Name</option>
+            <option value="1">Residential</option>
+            <option value="2">Commercial</option>
+            <option value="3">Hotel & Resort</option>
+            <option value="4">Kitchen</option>
+            <option value="5">Washroom</option>
+            <option value="6">Office & Institutional</option>
+            <option value="7">Industrial</option>
+            <option value="8">Religious</option>
+            <option value="11">Farm Structures</option>
+            <option value="10">Others</option>
+            <option value="9">Agriculture</option>
+        </select>
+
+        <label for="structuretype">8. Structure Type:</label>
+        <select id="structuretype" name="structuretype">
+            <option value="0">Select a Structure Type</option>
+            <option value="1">Permanent Structure-1</option>
+            <option value="3">Semi-permanent structure</option>
+            <option value="4">Temporary</option>
+        </select>
+
+        <label for="structuredes">9. Structure Description:</label>
+        <input type="text" id="structuredes" name="structuredes">
+        
+        <label for="uploadphoto">10. Upload Photo:</label>
+        <input type="file" id="uploadphoto" name="uploadphoto" accept="image/*" required>
+        
+        <label for="enumerator">11. Enumerator:</label>
+        <input type="text" id="enumerator" name="enumerator">
+
+        <label for="aoi">12. AoI:</label>
+         <select id="aoi" name="aoi">
+            <option value="0">Select a AoI</option>
+            <option value="1">Druk Jarung Chorten</option>
+            <option value="2">Kezang Doknga Shedrupling</option>
+            <option value="3">Gelephu Town Core</option>
+            <option value="4">Kangyur Labyrinth</option>
+            <option value="5">Airport</option>
+            <option value="6">Kurkulee</option>
+            <option value="8">Ugyen Norlha Chorten</option>
+            <option value="7">Barshong GC</option>
+            <option value="8">108 Jangchub Chorten</option>
+            <option value="9">Dheyma</option>
+            <option value="10">Dewachen Gi Zhinkoe</option>
+            <option value="11">Druk Yoga Mindfulness Centre</option>
+            <option value="12">Kathok Zhithro Kilkhor</option>
+            <option value="13">Jampel Gyalpai Dangden</option>      
+            <option value="14">EastWest Highway</option>  
+             <option value="15">Jigmeling GolfCourse</option>     
+             <option value="16">Public Housing</option>   
+              <option value="17">Intrim Housing</option>  
+            <option value="18">Worker Domitory</option>  
+            <option value="19">Pema Ko</option>  
+        </select>
+        
+        <button type="button" id="submitBtn">Submit Data</button>
+        <button type="button" id="submitBack">HOME</button>
+        <div id="response"></div>
+    </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Get the Plot ID from local storage on page load
+            const plotID = localStorage.getItem('plotID');
+            if (plotID) {
+                document.getElementById('plotID').value = plotID;
+            }
+            // Fetch the latest Structure ID if a Plot ID is already set
+            fetchConfig().then(fetchLatestStructureID);
+        });
+
+        let API_URL;
+
+        async function fetchConfig() {
+            try {
+                const response = await fetch('/config'); // Adjust this URL to your actual config endpoint
+                if (!response.ok) {
+                    throw new Error(`Failed to load config: ${response.status}`);
+                }
+                const data = await response.json();
+                API_URL = data.BASE_URL; // Ensure this URL is correct
+                console.log(`API URL set to: ${API_URL}`);
+            } catch (error) {
+                console.error("Failed to fetch API config:", error);
+                alert("Failed to initialize API URL.");
+            }
+        }
+
+        async function fetchLatestStructureID() {
+            const plotID = getValue('plotID');
+            if (!plotID) {
+                console.error("Plot ID is required to fetch the latest Structure ID.");
+                return; 
+            }
+
+            const latestStructureIDURL = `${API_URL}/latest-structure-id/${plotID}`;
+            console.log(`Fetching Structure ID from: ${latestStructureIDURL}`);
+
+            try {
+                const response = await fetch(latestStructureIDURL);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                document.getElementById('sID').value = data.latestStructureID;
+            } catch (error) {
+                console.error("Failed to fetch the latest Structure ID:", error);
+                alert("Could not retrieve the latest Structure ID. Please check the server.");
+            }
+        }
+
+        // Submit Data from Structure Owner Details Form
+        document.getElementById("submitBtn").addEventListener("click", async function (event) {
+            event.preventDefault();
+
+            // Ensure API_URL is set before proceeding
+            if (!API_URL) {
+                alert("API URL is not initialized. Please try again later.");
+                return;
+            }
+
+            const formData = new FormData();
+
+            // Append fields to FormData
+            formData.append('sid', getValue('sID'));
+            formData.append('structurename', getValue('structurename'));
+            formData.append('plotID', getValue('plotID'));
+            formData.append('so', getValue('so'));
+            formData.append('cid', getValue('cid'));
+            formData.append('dkaccount', getValue('dkaccount'));
+            formData.append('contact', getValue('contact'));
+            formData.append('structuretype', getValue('structuretype'));
+            formData.append('structuredes', getValue('structuredes'));
+            formData.append('uploadphoto', document.getElementById('uploadphoto').files[0]);
+            formData.append('enumerator', getValue('enumerator'));
+            formData.append('aoi', getValue('aoi'));
+            
+
+            // Validate Plot ID input before submission
+            if (!formData.get('plotID')) {
+                alert("Plot ID is required. Please enter it before submitting.");
+                return;
+            }
+
+            try {
+                const url = `${API_URL}/submit-structureDetails`;
+                const response = await fetch(url, { method: "POST", body: formData });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                document.getElementById("response").innerHTML = `
+                    <p style="color: ${result.status === "success" ? "green" : "red"};">
+                        ${result.message}
+                    </p>
+                `;
+
+                if (result.status === "success") {
+                    document.getElementById("structureDetailsForm").reset();
+                    fetchLatestStructureID();
+                }
+            } catch (error) {
+                console.error("Error submitting data:", error);
+                alert("Failed to submit data. Please try again later.");
+            }
+        });
+
+        const getValue = (id) => {
+            const element = document.getElementById(id);
+            return element ? element.value.trim() : '';
+        };
+
+        document.getElementById('submitBack').addEventListener('click', function () {
+            window.location.href = 'main.html';
+        });
+    </script>
+</body>
+</html>

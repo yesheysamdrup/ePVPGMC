@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Structure Details</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+    background: #f4f4f9;
+  }
+  h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #2c3e50;
+  }
+  #searchSection {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  #structureIdInput {
+    padding: 8px;
+    font-size: 1em;
+    width: 200px;
+    margin-right: 10px;
+  }
+  #fetchBtn {
+    padding: 8px 16px;
+    font-size: 1em;
+    cursor: pointer;
+    background-color: #3498db;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+  }
+  #fetchBtn:hover {
+    background-color: #2980b9;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  th, td {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    font-size: 0.95em;
+    text-align: left;
+  }
+  th {
+    background: #e8ecf1;
+  }
+  /* Responsive */
+  @media(max-width: 768px) {
+    #structureIdInput {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+    #searchSection {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+  #noDataMsg {
+    margin-top: 20px;
+    font-weight: bold;
+    color: red;
+  }
+</style>
+</head>
+<body>
+
+<h1>Edit Structure Details</h1>
+
+<div id="searchSection">
+  <input type="text" id="structureIdInput" placeholder="Enter Structure ID" />
+  <button id="fetchBtn">Fetch Data</button>
+  <!-- Optional: Add a global Save button if needed -->
+  <!-- <button id="saveAllBtn">Save All Changes</button> -->
+</div>
+
+<div style="overflow-x:auto;">
+  <table id="dataTable">
+    <thead>
+      <tr>
+        <th>Structure ID</th>
+        <th>Structure Name ID</th>
+        <th>Plot ID</th>
+        <th>Owner</th>
+        <th>CID</th>
+        <th>DK Account</th>
+        <th>Contact</th>
+        <th>Structure Type ID</th>
+        <th>Structure Description</th>
+        <th>Photo</th>
+        <th>Enumerator</th>
+        <th>AoI</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Data rows will be injected here -->
+    </tbody>
+  </table>
+</div>
+
+<button type="button" id="submitBack">HOME</button>
+<div id="noDataMsg" style="display:none;">No data found for this Structure ID.</div>
+
+<script>
+const tbody = document.querySelector('#dataTable tbody');
+
+document.getElementById('fetchBtn').addEventListener('click', fetchData);
+
+async function fetchData() {
+  const structureId = document.getElementById('structureIdInput').value.trim();
+  tbody.innerHTML = '';
+  document.getElementById('noDataMsg').style.display = 'none';
+
+  if (!structureId) {
+    alert('Please enter a Structure ID.');
+    return;
+  }
+
+  try {
+    const response = await fetch(`/api/editstructureOwner?structureId=${encodeURIComponent(structureId)}`);
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Network response was not ok: ${response.status} - ${errorText}`);
+    }
+    const data = await response.json();
+    if (data.length === 0) {
+      document.getElementById('noDataMsg').style.display = 'block';
+      return;
+    }
+    data.forEach(item => {
+      const row = document.createElement('tr');
+      // Store original data in data attributes for reference
+      row.dataset.structureId = item.structureId || '';
+      row.dataset.structureNameId = item.structureNameId || '';
+      row.dataset.plotid = item.plotid || '';
+      row.dataset.owner = item.owner || '';
+      row.dataset.cid = item.cid || '';
+      row.dataset.dkaccount = item.dkaccount || '';
+      row.dataset.contact = item.contact || '';
+      row.dataset.structureTypeId = item.structureTypeId || '';
+      row.dataset.structureDescription = item.structureDescription || '';
+      row.dataset.enumerator = item.enumerator || '';
+      row.dataset.photopath = item.photopath || '';
+      row.dataset.AoI = item.AoI || '';
+
+      row.innerHTML = `
+        <td>${item.structureId || ''}</td>
+        <td>${item.structureNameId || ''}</td>
+        <td>${item.plotid || ''}</td>
+        <td>${item.owner || ''}</td>
+        <td>${item.cid || ''}</td>
+        <td>${item.dkaccount || ''}</td>
+        <td>${item.contact || ''}</td>
+        <td>${item.structureTypeId || ''}</td>
+        <td>${item.structureDescription || ''}</td>
+        <td>
+          <div class="photoContainer">
+            <img src="${item.photopath || ''}" style="max-width:100px; display:block; margin-bottom:5px;" />
+            <button class="changePhotoBtn">Change Photo</button>
+            <div class="photoUploadDiv" style="display:none;">
+              <input type="file" accept="image/*" class="photoInput" />
+            </div>
+          </div>
+        </td>
+        <td>${item.enumerator || ''}</td>
+        <td>${item.AoI || ''}</td>
+        <td>
+          <button class="editBtn">Edit</button>
+        </td>
+      `;
+      tbody.appendChild(row);
+    });
+  } catch (error) {
+    console.error('Fetch error:', error);
+    alert('Error fetching data. Please check the server and network.');
+  }
+}
+
+// Event delegation for buttons
+tbody.addEventListener('click', function(e) {
+  if (e.target.classList.contains('editBtn')) {
+    const row = e.target.closest('tr');
+    makeRowEditable(row);
+  } else if (e.target.classList.contains('saveBtn')) {
+    const row = e.target.closest('tr');
+    saveRowEdits(row);
+  } else if (e.target.classList.contains('cancelBtn')) {
+    const row = e.target.closest('tr');
+    revertRow(row);
+  } else if (e.target.classList.contains('changePhotoBtn')) {
+    const row = e.target.closest('tr');
+    togglePhotoUpload(row);
+  }
+});
+
+// Toggle photo upload input visibility
+function togglePhotoUpload(row) {
+  const photoDiv = row.querySelector('.photoUploadDiv');
+  if (photoDiv.style.display === 'none') {
+    photoDiv.style.display = 'block';
+  } else {
+    photoDiv.style.display = 'none';
+  }
+}
+
+// Make row editable
+function makeRowEditable(row) {
+  const cells = row.children;
+  const editableIndices = [3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+  // Save original data for cancel
+  editableIndices.forEach(i => {
+    if (i === 9) {
+      // Save photo path
+      row.dataset.origPhotopath = row.dataset.photopath;
+    } else {
+      const originalText = cells[i].innerText;
+      row.dataset['orig' + i] = originalText;
+    }
+  });
+
+  // Make inputs
+  for (let i of editableIndices) {
+    if (i === 9) {
+      // Photo cell
+      const imgDiv = cells[i].querySelector('.photoContainer');
+      // Keep current photo and change button
+      const currentPhoto = row.dataset.photopath || '';
+      imgDiv.innerHTML = `<img src="${currentPhoto}" style="max-width:100px; display:block; margin-bottom:5px;" />
+      <button class="changePhotoBtn">Change Photo</button>
+      <div class="photoUploadDiv" style="display:none;">
+        <input type="file" accept="image/*" class="photoInput" />
+      </div>`;
+    } else {
+      const originalText = cells[i].innerText;
+      cells[i].innerHTML = `<input type="text" value="${originalText}"/>`;
+    }
+  }
+
+  // Change action buttons to Save/Cancel
+  const actionCell = cells[cells.length - 1];
+  actionCell.innerHTML = `
+    <button class="saveBtn">Save</button>
+    <button class="cancelBtn">Cancel</button>
+  `;
+}
+
+// Revert row changes
+function revertRow(row) {
+  const cells = row.children;
+  const editableIndices = [3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+  editableIndices.forEach(i => {
+    if (i === 9) {
+      // Photo cell
+      const imgDiv = cells[i].querySelector('.photoContainer');
+      const originalPhoto = row.dataset.origPhotopath || '';
+      imgDiv.innerHTML = `<img src="${originalPhoto}" style="max-width:100px; display:block; margin-bottom:5px;" />
+        <button class="changePhotoBtn">Change Photo</button>
+        <div class="photoUploadDiv" style="display:none;">
+          <input type="file" accept="image/*" class="photoInput" />
+        </div>`;
+    } else {
+      const origText = row.dataset['orig' + i] || '';
+      cells[i].innerHTML = `<input type="text" value="${origText}"/>`;
+    }
+  });
+  // Reset action button to Edit
+  const actionCell = cells[cells.length - 1];
+  actionCell.innerHTML = `<button class="editBtn">Edit</button>`;
+}
+
+// Save row edits
+function saveRowEdits(row) {
+  const cells = row.children;
+  const inputs = row.querySelectorAll('input');
+
+  // Collect updated data
+  const updatedData = {
+    structureId: row.dataset.structureId,
+    structureNameId: row.dataset.structureNameId,
+    plotid: row.dataset.plotid,
+    owner: inputs[0].value.trim(),
+    cid: inputs[1].value.trim(),
+    dkaccount: inputs[2].value.trim(),
+    contact: inputs[3].value.trim(),
+    structureTypeId: inputs[4].value.trim(),
+    structureDescription: inputs[5].value.trim(),
+    // do not send photo path string here, only for display
+    photopath: row.dataset.photopath,
+    enumerator: inputs[7].value.trim(),
+    AoI: inputs[8].value.trim(),
+  };
+
+  // Handle photo upload
+  const photoDiv = cells[9].querySelector('.photoContainer');
+  const fileInput = photoDiv.querySelector('.photoInput');
+
+  const formData = new FormData();
+  formData.append('structureId', updatedData.structureId);
+  formData.append('structureNameId', updatedData.structureNameId);
+  formData.append('plotid', updatedData.plotid);
+  formData.append('owner', updatedData.owner);
+  formData.append('cid', updatedData.cid);
+  formData.append('dkaccount', updatedData.dkaccount);
+  formData.append('contact', updatedData.contact);
+  formData.append('structureTypeId', updatedData.structureTypeId);
+  formData.append('structureDescription', updatedData.structureDescription);
+  // Not sending photoPath string here, only for display
+  formData.append('enumerator', updatedData.enumerator);
+  formData.append('AoI', updatedData.AoI);
+
+  if (fileInput && fileInput.files && fileInput.files.length > 0) {
+    const file = fileInput.files[0];
+    formData.append('photo', file);
+  }
+
+  fetch('/api/uploadAndUpdate', {
+    method: 'POST',
+    body: formData,
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.error) {
+      throw new Error(data.error);
+    }
+    // Update table with new data
+    cells[3].innerText = updatedData.owner;
+    cells[4].innerText = updatedData.cid;
+    cells[5].innerText = updatedData.dkaccount;
+    cells[6].innerText = updatedData.contact;
+    cells[7].innerText = updatedData.structureTypeId;
+    cells[8].innerText = updatedData.structureDescription;
+    // Update photo display
+    const imgDiv = cells[9].querySelector('.photoContainer');
+    const newPhotoPath = data.photopath || row.dataset.photopath;
+
+    imgDiv.innerHTML = `<img src="${newPhotoPath}" style="max-width:100px; display:block; margin-bottom:5px;" />
+        <button class="changePhotoBtn">Change Photo</button>
+        <div class="photoUploadDiv" style="display:none;">
+          <input type="file" accept="image/*" class="photoInput" />
+        </div>`;
+    // Update dataset photoPath
+    row.dataset.photopath = newPhotoPath;
+
+    // Reset action buttons to Edit
+    const actionCell = cells[cells.length - 1];
+    actionCell.innerHTML = `<button class="editBtn">Edit</button>`;
+    alert('Update successful');
+  })
+  .catch(err => {
+    alert('Error: ' + err.message);
+  });
+}
+
+// "HOME" button handler
+document.getElementById('submitBack').addEventListener('click', () => {
+  window.location.href = 'main.html';
+});
+</script>
+
+<!-- Backend API code remains unchanged, just ensure static serving of /uploads -->
+</body>
+</html>

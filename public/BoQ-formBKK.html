@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Integrated Assessment Survey Detail Estimates</title>
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+  <style>
+    /* Your existing styles here ... (unchanged) */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f9;
+      color: #333;
+      padding: 20px;
+      overflow-x: auto;
+    }
+    h1 {
+      text-align: center;
+      font-size: 2.5em;
+      margin-bottom: 20px;
+      color: #2c3e50;
+    }
+    h2 {
+      text-align: center;
+      margin: 30px 0;
+      color: #34495e;
+    }
+    form {
+      background-color: #ffffff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.1);
+      max-width: 95%;
+      margin: 0 auto;
+    }
+    table {
+      width: 100%;
+      max-width: 1400px;
+      border-collapse: collapse;
+      margin: 20px auto;
+      table-layout: auto;
+    }
+    th, td {
+      padding: 14px 10px;
+      border: 1px solid #ccc;
+      text-align: left;
+      vertical-align: middle;
+      font-size: 0.95em;
+      white-space: nowrap;
+    }
+    th {
+      background-color: #e8ecf1;
+      font-weight: bold;
+    }
+    /* Optional: Set minimum widths for better visibility */
+    th:nth-child(1), td:nth-child(1) { min-width: 150px; }
+    th:nth-child(2), td:nth-child(2) { min-width: 80px; }
+    th:nth-child(3), td:nth-child(3) { min-width: 60px; }
+    th:nth-child(7), td:nth-child(7) { min-width: 220px; }
+    th:nth-child(10), td:nth-child(10) { min-width: 120px; }
+    
+    input[type="text"], select {
+      width: 100%;
+      padding: 8px 6px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 0.95em;
+      white-space: nowrap;
+    }
+
+    button {
+      background-color: #3498db;
+      color: white;
+      padding: 12px 20px;
+      font-size: 1em;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+      margin: 5px;
+    }
+
+    button:hover {
+      background-color: #2980b9;
+    }
+
+    #response {
+      margin-top: 20px;
+      padding: 10px;
+      font-weight: bold;
+      color: #27ae60;
+    }
+    /* Live display style */
+    .live-display {
+        font-size: 0.75em;
+        color: #888;
+        margin-bottom: 2px;
+        height: 1em;
+        text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <form id="qcgForm">
+    <h1>Property e-Valuation Portal Detail Estimates</h1>
+    <h2 style="color: red;">(submit once all details are entered)</h2>
+    <!-- Structure ID -->
+    <h2>Structure ID: <input type="text" id="structureId" name="structureId" readonly style="width: auto;"></h2>
+    
+    <!-- Buttons for Save & Load Draft -->
+    <div style="margin-bottom: 10px; text-align: center;">
+      <button type="button" id="saveDraftBtn">Save Draft</button>
+      <button type="button" id="loadDraftBtn">Load Draft</button>
+    </div>
+
+    <!-- Data Table -->
+    <table id="dataTable">
+      <thead>
+        <tr>
+          <th>Item Code</th>
+          <th>Unit</th>
+          <th>No</th>
+          <th>Length</th>
+          <th>Width</th>
+          <th>Height</th>
+          <th>Qty</th>
+          <th>Rate</th>
+          <th>Amount</th>
+          <th>Remarks</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+            <td>
+                <select name="itemcode" class="itemcode">
+                    <option value="">Select an Item Code</option>
+                </select>
+            </td>
+            <td><input type="text" name="unit" readonly></td>
+            <td>
+                <div class="live-display" data-field="no">0</div>
+                <input type="text" name="no" value="0">
+            </td>
+            <td>
+                <div class="live-display" data-field="length">1</div>
+                <input type="text" name="length" value="1">
+            </td>
+            <td>
+                <div class="live-display" data-field="width">1</div>
+                <input type="text" name="width" value="1">
+            </td>
+            <td>
+                <div class="live-display" data-field="height">1</div>
+                <input type="text" name="height" value="1">
+            </td>
+            <td><input type="number" name="qty" readonly></td>
+            <td><input type="text" name="rate"></td>
+            <td><input type="text" name="amount" readonly></td>
+            <td><input type="text" name="remarks"></td>
+            <td>
+                <button type="button" class="addRowBtn">Add Row</button>
+                <button type="button" class="deleteRowBtn">Delete</button>
+            </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Item Description -->
+    <div style="margin-top: 15px;">
+      <label for="itemDescription">Item Description:</label><br>
+      <textarea id="itemDescription" name="itemDescription" rows="4" style="width: 100%; resize: vertical;" readonly></textarea>
+    </div>
+
+    <!-- Action Buttons -->
+    <div style="margin-top: 20px; text-align: center;">
+      <button type="button" id="submitBtn">Submit Data</button>
+      <button type="button" id="adjustmentBtn">Proceed for Adjustment</button>
+      <button type="button" id="submitBack">HOME</button>
+    </div>
+    <div id="response"></div>
+  </form>
+
+  <!-- Scripts -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+  <script>
+    let API_URL = '';
+    let itemCodesData = [];
+
+    document.addEventListener("DOMContentLoaded", function () {
+      const urlParams = new URLSearchParams(window.location.search);
+      const structureId = urlParams.get('structureId');
+      document.getElementById('structureId').value = structureId || '';
+
+      fetchConfig();
+
+      // Fetch Item Codes
+      fetch('/api/itemcodes')
+        .then(response => response.json())
+        .then(data => {
+          itemCodesData = data;
+          // Populate initial row's item code dropdown
+          populateItemCodes(document.querySelector('.itemcode'));
+        })
+        .catch(error => console.error('Error fetching item codes:', error));
+
+      // Initialize Select2
+      $('.itemcode').select2({ placeholder: "Select an Item Code", allowClear: true });
+
+      // Item code change event
+      $(document).on('change', '.itemcode', function () {
+        const selectedCode = $(this).val();
+        const row = $(this).closest('tr');
+        const selectedItem = itemCodesData.find(item => item.itemcode === selectedCode);
+
+        if (selectedItem) {
+          row.find('[name="unit"]').val(selectedItem.unit || '');
+          row.find('[name="rate"]').val(selectedItem.rate || '');
+          row.find('[name="qty"]').val(selectedItem.qty || '');
+          $('#itemDescription').val(selectedItem.description || '');
+        } else {
+          row.find('[name="unit"]').val('');
+          row.find('[name="rate"]').val('');
+          row.find('[name="qty"]').val('');
+          $('#itemDescription').val('');
+        }
+        calculateAmount(row);
+      });
+
+      // Input events for qty, length, width, height, rate
+      document.getElementById('dataTable').addEventListener('input', function (event) {
+        const row = $(event.target).closest('tr');
+        if (['no', 'length', 'width', 'height'].includes(event.target.name)) {
+          const displayDiv = $(event.target).prev('.live-display');
+          const result = evaluateExpression($(event.target).val());
+          if (displayDiv.length) {
+            displayDiv.text(`${$(event.target).val()} = ${result}`);
+          }
+          calculateQty(row);
+        }
+        if (event.target.name === 'rate') {
+          calculateAmount(row);
+        }
+      });
+
+      // Button actions
+      $('#dataTable').on('click', '.addRowBtn', function() { addRow(); });
+      $('#dataTable').on('click', '.deleteRowBtn', function(e) { deleteRow(e); });
+      $('#submitBtn').on('click', submitData);
+      $('#submitBack').on('click', () => window.location.href='structuremanage.html');
+      $('#adjustmentBtn').on('click', () => {
+        const structureId = $('#structureId').val();
+        window.location.href=`BoQ-adjustment.html?structureId=${structureId}`;
+      });
+
+      // Save & Load draft
+      $('#saveDraftBtn').on('click', saveDraft);
+      $('#loadDraftBtn').on('click', loadDraft);
+
+      // Load draft automatically if exists
+      loadDraft();
+    });
+
+    async function fetchConfig() {
+      try {
+        const response = await fetch('/config');
+        const data = await response.json();
+        API_URL = data.BASE_URL;
+      } catch (error) {
+        console.error("Failed to fetch config:", error);
+      }
+    }
+
+    function evaluateExpression(expr) {
+      if (typeof expr !== 'string') return 0;
+      const cleanedExpr = expr.replace(/\s+/g, '');
+      if (!/^[0-9+\-*/().]+$/.test(cleanedExpr)) return 0;
+      try {
+        const result = Function(`"use strict"; return (${cleanedExpr})`)();
+        return isNaN(result) ? 0 : result;
+      } catch {
+        return 0;
+      }
+    }
+
+    function calculateQty(row) {
+      const noRaw = evaluateExpression(row.find('[name="no"]').val());
+      const length = evaluateExpression(row.find('[name="length"]').val());
+      const width = evaluateExpression(row.find('[name="width"]').val());
+      const height = evaluateExpression(row.find('[name="height"]').val());
+      const qty = noRaw * length * width * height;
+      row.find('[name="qty"]').val(qty.toFixed(2));
+      calculateAmount(row);
+    }
+
+    function calculateAmount(row) {
+      const qty = parseFloat(row.find('[name="qty"]').val()) || 1;
+      const rate = parseFloat(row.find('[name="rate"]').val()) || 1;
+      const amount = qty * rate;
+      row.find('[name="amount"]').val(amount.toFixed(2));
+    }
+
+    function populateItemCodes(selectEl, callback) {
+      selectEl.innerHTML = '<option value="">Select an Item Code</option>';
+      itemCodesData.forEach(item => {
+        const option = document.createElement('option');
+        option.value = item.itemcode;
+        option.textContent = item.itemcode;
+        selectEl.appendChild(option);
+      });
+      // Initialize or refresh Select2
+      $(selectEl).select2({ placeholder: "Select an Item Code", allowClear: true });
+      if (callback) callback();
+    }
+
+    function addRow() {
+      const tbody = document.querySelector('#dataTable tbody');
+      const newRow = document.createElement('tr');
+      newRow.innerHTML = `
+        <td><select name="itemcode" class="itemcode"><option value="">Select an Item Code</option></select></td>
+        <td><input type="text" name="unit" readonly></td>
+        <td>
+            <div class="live-display" data-field="no">0</div>
+            <input type="text" name="no">
+        </td>
+        <td>
+            <div class="live-display" data-field="length">1</div>
+            <input type="text" name="length">
+        </td>
+        <td>
+            <div class="live-display" data-field="width">1</div>
+            <input type="text" name="width">
+        </td>
+        <td>
+            <div class="live-display" data-field="height">1</div>
+            <input type="text" name="height">
+        </td>
+        <td><input type="text" name="qty" readonly></td>
+        <td><input type="text" name="rate"></td>
+        <td><input type="text" name="amount" readonly></td>
+        <td><input type="text" name="remarks"></td>
+        <td>
+          <button type="button" class="addRowBtn">Add Row</button>
+          <button type="button" class="deleteRowBtn">Delete</button>
+        </td>`;
+      tbody.appendChild(newRow);
+      const selectEl = newRow.querySelector('.itemcode');
+      populateItemCodes(selectEl);
+    }
+
+    function deleteRow(e) {
+      const row = $(e.target).closest('tr');
+      if (row.length) row.remove();
+    }
+
+    async function submitData() {
+      const rows = document.querySelectorAll('#dataTable tbody tr');
+      const submittedData = [];
+      const structureId = $('#structureId').val();
+
+      for (const row of rows) {
+        const itemCode = $(row).find('[name="itemcode"]').val();
+        const unit = $(row).find('[name="unit"]').val();
+        const no = evaluateExpression($(row).find('[name="no"]').val());
+        const length = evaluateExpression($(row).find('[name="length"]').val());
+        const width = evaluateExpression($(row).find('[name="width"]').val());
+        const height = evaluateExpression($(row).find('[name="height"]').val());
+        const qty = evaluateExpression($(row).find('[name="qty"]').val()) || 0;
+        const rate = parseFloat($(row).find('[name="rate"]').val()) || 0;
+        const amount = parseFloat($(row).find('[name="amount"]').val()) || 0;
+        const remarks = $(row).find('[name="remarks"]').val() || '';
+
+        if (itemCode && qty >= 0 && rate > 0) {
+          submittedData.push({
+            structureId,
+            itemcode: itemCode,
+            unit,
+            no,
+            length,
+            width,
+            height,
+            qty,
+            rate,
+            amount: amount.toFixed(2),
+            remarks
+          });
+        }
+      }
+
+      if (submittedData.length === 0) {
+        alert("No valid data to submit.");
+        return;
+      }
+
+      try {
+        const url = `${API_URL}/submit-methodboq`;
+        const response = await fetch(url, {
+          method: "POST",
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(submittedData)
+        });
+        if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+        await response.json();
+        $('#response').text("Data submitted successfully!");
+        localStorage.removeItem('draftData');
+      } catch (err) {
+        console.error("Error:", err);
+        alert("Failed to submit data.");
+      }
+    }
+
+    function saveDraft() {
+      const data = [];
+      $('#dataTable tbody tr').each(function() {
+        const row = $(this);
+        const rowData = {};
+        row.find('input, select').each(function() {
+          rowData[this.name] = this.value;
+        });
+        rowData['itemcode'] = row.find('[name="itemcode"]').val() || '';
+        // In saveDraft()
+        rowData['no'] = row.find('[name="no"]').val();
+        rowData['length'] = row.find('[name="length"]').val();
+        rowData['width'] = row.find('[name="width"]').val();
+        rowData['height'] = row.find('[name="height"]').val();
+        rowData['qty'] = row.find('[name="qty"]').val() || '';
+        data.push(rowData);
+      });
+      localStorage.setItem('draftData', JSON.stringify({
+        structureId: $('#structureId').val(),
+        data: data
+      }));
+      alert('Draft saved successfully!');
+    }
+
+    function loadDraft() {
+  const draftStr = localStorage.getItem('draftData');
+  if (!draftStr) {
+    alert('No draft found.');
+    return;
+  }
+  const {structureId, data} = JSON.parse(draftStr);
+  if (structureId !== $('#structureId').val()) {
+    alert('Draft does not match current Structure ID.');
+    return;
+  }
+
+  $('#dataTable tbody').empty();
+
+  data.forEach(rowData => {
+    addRow();
+    const newRow = $('#dataTable tbody tr').last();
+
+    const selectEl = newRow.find('.itemcode')[0];
+
+    // Populate options and set value after options are loaded
+    populateItemCodes(selectEl, () => {
+      if (rowData['itemcode']) {
+        setTimeout(() => {
+          $(selectEl).val(rowData['itemcode']).trigger('change');
+
+          // Populate other fields
+          for (const key in rowData) {
+            if (key !== 'itemcode') {
+              newRow.find(`[name="${key}"]`).val(rowData[key]);
+            }
+          }
+
+          // Now, call calculateQty() to update qty based on expression inputs
+          calculateQty(newRow);
+        }, 0);
+      } else {
+        // No item code
+        for (const key in rowData) {
+          if (key !== 'itemcode') {
+            newRow.find(`[name="${key}"]`).val(rowData[key]);
+          }
+        }
+        // Still, recalculate qty based on expression inputs
+        calculateQty(newRow);
+      }
+    });
+  });
+  alert('Draft loaded!');
+}
+  </script>
+</body>
+</html>

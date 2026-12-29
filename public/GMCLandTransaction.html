@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Land Transfer Data Entry</title>
+<style>
+  select option {
+  display: block;
+  visibility: visible;
+  color: #000;
+}
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f4f6f8;
+    margin: 0;
+    padding: 20px;
+  }
+  h2 {
+    text-align: center;
+    color: #333;
+  }
+  form {
+    max-width: 900px;
+    margin: 20px auto;
+    background: #fff;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .section {
+    margin-bottom: 30px;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background-color: #fafafa;
+  }
+  .section h3 {
+    margin-top: 0;
+    color: #555;
+    margin-bottom: 15px;
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+    margin-top: 12px;
+  }
+  input[type="text"],
+  input[type="date"],
+  select,
+  textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    box-sizing: border-box;
+    transition: border-color 0.2s;
+  }
+  input[type="text"]:focus,
+  input[type="date"]:focus,
+  select:focus,
+  textarea:focus {
+    border-color: #007bff;
+    outline: none;
+  }
+  textarea {
+    resize: vertical;
+  }
+  button {
+    background-color: #007bff;
+    color: #fff;
+    padding: 12px 25px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: background-color 0.3s;
+  }
+  button:hover {
+    background-color: #0056b3;
+  }
+  @media(max-width: 600px) {
+    form {
+      padding: 20px;
+    }
+    button {
+      width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<h2>Land Transfer Data Entry</h2>
+<form id="landTransferForm">
+
+  <!-- Basic Information -->
+  <div class="section">
+    <h3>Basic Information</h3>
+    <label>Date:</label>
+    <input type="date" name="Date" required />
+
+    <label>Transaction Type:</label>
+    <select name="TransType" required>
+      <option value="">Select Transaction Type</option>
+      <option value="Sale Purchase">Sale Purchase</option>
+      <option value="Inheritance">Inheritance</option>
+      <option value="Gift">Gift</option>
+    </select>
+  </div>
+
+  <!-- Transferor and Transferee Sections -->
+  <div class="section">
+    <h3>Transferor Details</h3>
+    <label>Transferor Name:</label>
+    <input type="text" name="Transferor" required />
+
+    <label>CID:</label>
+    <input type="text" name="TrorCid" required />
+
+    <div>
+      <label class="required" for="TrorDz">Dzongkhag:</label>
+      <select id="TrorDz" name="TrorDz" required>
+        <option value="">Loading...</option>
+      </select>
+    </div>
+    <div>
+      <label class="required" for="TrorGewog">Gewog:</label>
+      <select id="TrorGewog" name="TrorGewog" required>
+        <option value="">Loading gewogs...</option>
+      </select>
+    </div>
+
+    <label>Village:</label>
+    <input type="text" name="TrorVil" required />
+
+    <label>Contact:</label>
+    <input type="text" name="TrorContact" required />
+  </div>
+
+  <div class="section">
+    <h3>Transferee Details</h3>
+    <label>Transferee:</label>
+    <input type="text" name="Transferee" required />
+
+    <label>CID:</label>
+    <input type="text" name="TreeCid" required />
+
+    <div>
+      <label class="required" for="TreeDz">Dzongkhag:</label>
+      <select id="TreeDz" name="TreeDz" required>
+        <option value="">Loading...</option>
+      </select>
+    </div>
+    <div>
+      <label class="required" for="TreeGewog">Gewog:</label>
+      <select id="TreeGewog" name="TreeGewog" required>
+        <option value="">Loading gewogs...</option>
+      </select>
+    </div>
+
+    <label>Village:</label>
+    <input type="text" name="TreeVil" required />
+
+    <label>Contact:</label>
+    <input type="text" name="TreeContact" required />
+  </div>
+
+  <!-- Land Details -->
+  <div class="section">
+    <h3>Land Details</h3>
+      <label class="required" for="TDz">Dzongkhag:</label>
+      <select id="TDz" name="TDz" required>
+        <option value="">Loading...</option>
+      </select>
+      <label class="required" for="TGewog">Gewog:</label>
+      <select id="TGewog" name="TGewog" required>
+        <option value="">Loading gewogs...</option>
+      </select>
+    <label>Thram:</label>
+    <input type="text" name="Thram" required />
+    <label>PlotId:</label>
+    <input type="text" name="PlotId" required />
+    <label>Land Type:</label>
+    <select name="LandType" required>
+      <option value="">Select Land Type</option>
+      <option value="Kamzhing">Kamzhing</option>
+      <option value="Chhuzhing">Chhuzhing</option>
+    </select>
+
+    <label>NetArea:</label>
+    <input type="text" name="NetArea" required />
+
+    <label>Area to be transacted:</label>
+    <input type="text" name="TransArea" required />
+
+    <label>Cost:</label>
+    <input type="text" name="Cost" required />
+
+    <label>Reasons:</label>
+    <textarea name="Reasons" required></textarea>
+  </div>
+
+  <button type="submit">Submit</button>
+  <button type="button" id="submitBack">HOME</button>
+</form>
+
+<script>
+  // Example dzongkhags data for initial population
+  const dzongkhags = [
+    { id: 1, name: "Haa" },
+    { id: 2, name: "Paro" },
+    { id: 3, name: "Chhukha" },
+    { id: 4, name: "Thimphu" },
+    { id: 5, name: "Punakha" },
+    { id: 6, name: "Gasa" },
+    { id: 7, name: "Wangdue Phodrang" },
+    { id: 8, name: "Dagana" },
+    { id: 9, name: "Trongsa" },
+    { id: 10, name: "Bumthang" },
+    { id: 11, name: "Zhemgang" },
+    { id: 12, name: "Lhuentse" },
+    { id: 13, name: "Monggar" },
+    { id: 14, name: "Trashigang" },
+    { id: 15, name: "Pemagatshel" },
+    { id: 16, name: "Samdrup Jongkhar" },
+    { id: 17, name: "Sarpang" },
+    { id: 18, name: "Tsirang" },
+    { id: 19, name: "Samtse" },
+    { id: 20, name: "Trashi Yangtse" },
+    { id: 21, name: "None" }
+  ];
+
+  // Function to populate dropdowns
+  function populateDropdown(selectId, data, isGewog = false) {
+    const dropdown = document.getElementById(selectId);
+    if (!dropdown) {
+      console.error('Dropdown element not found:', selectId);
+      return;
+    }
+    dropdown.innerHTML = '';
+
+    const defaultOpt = document.createElement('option');
+    defaultOpt.value = '';
+    defaultOpt.textContent = 'Select...';
+    dropdown.appendChild(defaultOpt);
+
+    data.forEach(item => {
+      const option = document.createElement('option');
+      if (isGewog) {
+        option.value = item.gewogid;
+        option.textContent = item.gewog;
+      } else {
+        option.value = item.id;
+        option.textContent = item.name;
+      }
+      dropdown.appendChild(option);
+    });
+  }
+
+  window.onload = () => {
+    // Populate Dzongkhags dropdowns
+    populateDropdown('TrorDz', dzongkhags);
+    populateDropdown('TreeDz', dzongkhags);
+    populateDropdown('TDz', dzongkhags);
+
+    // Add event listeners for dzongkhag change to load gewogs
+    document.getElementById('TrorDz').addEventListener('change', () => {
+      const dzid = document.getElementById('TrorDz').value;
+      fetchGewogs(dzid, 'TrorGewog');
+    });
+    document.getElementById('TreeDz').addEventListener('change', () => {
+      const dzid = document.getElementById('TreeDz').value;
+      fetchGewogs(dzid, 'TreeGewog');
+    });
+     document.getElementById('TDz').addEventListener('change', () => {
+      const dzid = document.getElementById('TDz').value;
+      fetchGewogs(dzid, 'TGewog');
+    });
+  };
+
+  function fetchGewogs(dzid, selectId) {
+    if (!dzid) {
+      document.getElementById(selectId).innerHTML = '<option value="">Select gewog</option>';
+      return;
+    }
+    fetch(`/get-gewogs?dzid=${dzid}`)
+      .then(res => res.json())
+      .then(data => {
+        console.log('Received gewogs:', data);
+        populateDropdown(selectId, data, true);
+      })
+      .catch(() => {
+        alert('Failed to load gewogs.');
+        document.getElementById(selectId).innerHTML = '<option value="">Error loading gewogs</option>';
+      });
+  }
+
+  // Handle form submission
+  document.getElementById('landTransferForm').addEventListener('submit', function(e) {
+    e.preventDefault();  // prevent default form submission
+
+    const formData = new FormData(this);
+    const data = {};
+
+    // Convert FormData to JSON object
+    formData.forEach((value, key) => {
+      data[key] = value;
+    });
+
+    fetch('/submit-gmclandtrans', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(data)
+    })
+    .then(res => res.json())
+    .then(resData => {
+      alert(resData.message || 'Data saved successfully!');
+    })
+    .catch(err => {
+      console.error('Error:', err);
+      alert('Failed to save data.');
+    });
+  });
+
+    // Handle HOME button (navigate back)
+    submitBack.addEventListener('click', () => {
+      window.location.href = 'main.html'; // Change to your actual home page URL
+    });
+</script>
+
+</body>
+</html>

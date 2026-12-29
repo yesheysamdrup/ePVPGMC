@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>IAS Compensation</title>
+        <style>
+            /* Basic reset */
+            body, h1, h2, form, table {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            /* Body styling */
+            body {
+                font-family: Arial, sans-serif;
+                background-color: #f4f4f9;
+                color: #333;
+                padding: 20px;
+            }
+
+            h1 {
+                text-align: center;
+                font-size: 2.5em;
+                margin-bottom: 20px;
+                color: #2c3e50;
+            }
+
+            h2 {
+                text-align: center;
+                margin-top: 30px;
+                color: #34495e;
+            }
+
+            /* Form Styling */
+            form {
+                background-color: #ffffff;
+                padding: 20px;
+                border-radius: 8px;
+                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                max-width: 700px;
+                margin: 0 auto;
+            }
+
+            label {
+                font-weight: bold;
+                display: block;
+                margin-top: 10px;
+                margin-bottom: 5px;
+                color: #2c3e50;
+            }
+
+            input[type="text"], select, input[type="radio"] {
+                width: 100%;
+                padding: 10px;
+                margin: 8px 0 20px;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+            }
+
+            input[type="radio"] {
+                width: auto;
+                display: inline-block;
+            }
+
+            .radio-label {
+                margin-right: 15px;
+            }
+            .radio-group {
+            display: flex; /* Use flexbox for horizontal alignment */
+            align-items: center; /* Center items vertically */
+            margin: 10px 0; /* Space out the groups vertically */
+            margin-bottom: 20px; /* Add space between radio groups and buttons */
+            }
+
+            .radio-group input[type="radio"] {
+                margin-right: 10px; /* Space between the radio button and label */
+            }
+
+            button {
+                background-color: #3498db;
+                color: white;
+                padding: 12px 20px;
+                font-size: 1em;
+                border: none;
+                border-radius: 4px;
+                cursor: pointer;
+                transition: background-color 0.3s;
+            }
+
+            button:hover {
+                background-color: #2980b9;
+            }
+
+            /* Table styling */
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 20px;
+            }
+
+            th, td {
+                padding: 12px;
+                text-align: center;
+                border: 1px solid #ddd;
+            }
+
+            th {
+                background-color: #2c3e50;
+                color: white;
+            }
+
+            td {
+                background-color: #ecf0f1;
+            }
+
+            /* Response message styling */
+            #response {
+                margin-top: 20px;
+                padding: 10px;
+                font-weight: bold;
+                color: #27ae60;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Enter CID to Fetch Thram Details</h1>
+        <form id="cidForm">
+            <label for="cid">CID:</label>
+            <input type="text" id="cid" name="cid" required>
+            <button type="submit">Fetch Data</button>
+        </form>
+        <h2>Thram Details:</h2>
+        <table id="plotsTable">
+            <thead>
+                <tr>
+                    <th>CID</th>
+                    <th>Owner Name</th>
+                    <th>Plot ID</th>
+                    <th>Land Type</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <h2>Integrated Assessment Survey for Compensation:</h2>
+        <form id="plotDetailsForm">
+            <label for="plotID">Plot ID:</label>
+            <input type="text" id="plotID" name="plotID" readonly>
+            <div id="compensationContainer">
+                <label>1. Compensation Type:</label>
+                <div class="radio-group">
+                    <input type="radio" id="landtoland" name="ct" value="1">
+                    <label for="landtoland">Land to Land</label>
+                    <input type="radio" id="cash" name="ct" value="2">
+                    <label for="cash">Cash</label>
+                    <input type="radio" id="hybrid" name="ct" value="3">
+                    <label for="hybrid">Hybrid</label>
+                    <input type="radio" id="lease" name="ct" value="4">
+                    <label for="lease">Lease</label>
+                    <input type="radio" id="nad" name="ct" value="5">
+                    <label for="nad">Not able to decide</label>
+                </div>
+            
+                <!-- <div id="hybridOptions" style="display: none;">
+                    <label>Select options for Hybrid:</label>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="cashCheckbox" name="hybridOptions" value="Cash">
+                        <label for="cashCheckbox">Cash</label>
+                        <input type="checkbox" id="leaseCheckbox" name="hybridOptions" value="Lease">
+                        <label for="leaseCheckbox">Lease</label>
+                        <input type="checkbox" id="landCheckbox" name="hybridOptions" value="Land">
+                        <label for="landCheckbox">Land</label>
+                    </div>
+                </div> -->
+                <div id="hybridOptions" style="display: none;">
+                    <label>Select options for Hybrid:</label>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="cashCheckbox" name="hybridOptions" value="Cash">
+                        <label for="cashCheckbox">Cash</label>
+                        
+                        <input type="checkbox" id="leaseCheckbox" name="hybridOptions" value="Lease">
+                        <label for="leaseCheckbox">Lease</label>
+                        
+                        <input type="checkbox" id="landCheckbox" name="hybridOptions" value="Land">
+                        <label for="landCheckbox">Land</label>
+                    </div>
+                    <!-- <button onclick="getHybridOptions()">Get Checked Values</button> -->
+                </div>
+            </div>
+            
+            <div id="doulContainer" style="display: none;">
+                <label>2. Do you have Land in another Dzongkhag?</label>
+                <div class="radio-group">
+                    <input type="radio" id="doulYes" name="doul" value="Yes">
+                    <label for="doulYes">Yes</label>
+                    <input type="radio" id="doulNo" name="doul" value="No">
+                    <label for="doulNo">No</label>
+                </div>
+            </div>
+
+            <div id="dzongkhagContainer" style="display: none;">
+                <label>4. If Yes, specify Dzongkhag:</label>
+                <select id="dzongkhagPreference">
+                    <option value="21">None</option>
+                    <option value="3">Chhukha</option>
+                    <option value="8">Dagana</option>
+                    <option value="6">Gasa</option>
+                    <option value="1">Haa</option>
+                    <option value="10">Bumthang</option>
+                    <option value="12">Lhuentse</option>
+                    <option value="13">Mongar</option>
+                    <option value="2">Paro</option>
+                    <option value="15">Pemagatshel</option>
+                    <option value="5">Punakha</option>
+                    <option value="16">Samdrup Jongkhar</option>
+                    <option value="19">Samtse</option>
+                    <option value="17">Sarpang</option>
+                    <option value="4">Thimphu</option>
+                    <option value="14">Trashigang</option>
+                    <option value="20">Trashiyangtse</option>
+                    <option value="9">Trongsa</option>
+                    <option value="18">Tsirang</option>
+                    <option value="7">Wangdue Phodrang</option>
+                    <option value="11">Zhemgang</option>
+                </select>
+            </div>
+            <div id="subadContainer" style="display: none;">
+                <label>3. Is it ok for Land substitution adjacent to your land in Other Dzongkhag?</label>
+                <div class="radio-group">
+                    <input type="radio" id="subAdYes" name="subAd" value="Yes">
+                    <label class="radio-label" for="subAdYes">Yes</label>
+                    <input type="radio" id="subAdNo" name="subAd" value="No">
+                    <label class="radio-label" for="subAdNo">No</label>
+                </div>
+            </div>
+            <label>5. Survey Team:</label>
+            <select id="team">
+                <option value="1">Team 1</option>
+                <option value="2">Team 2</option>
+                <option value="3">Team 3</option>
+                <option value="4">Team 4</option>
+            </select>
+            <button type="button" id="submitBtn">Submit Data</button>
+            <button type="button" id="submitBack">HOME</button>
+            <div id="response"></div>
+        </form>
+<script>
+  // Add event listeners to radio buttons inside "compensationContainer"
+       // Add event listeners to radio buttons inside "compensationContainer"
+        document.querySelectorAll('input[name="ct"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const doulContainer = document.getElementById('doulContainer');
+                const hybridOptions = document.getElementById('hybridOptions');
+
+                // Show/hide hybrid options and doulContainer based on the selection
+                if (this.value === '1') { // Land to Land selected
+                    hybridOptions.style.display = 'none'; // Hide hybrid options
+                    doulContainer.style.display = 'block';  // Show doulContainer
+                    subadContainer.style.display='block';
+                } else if (this.value === '3') { // Hybrid selected
+                    hybridOptions.style.display = 'block';  // Show hybrid options
+                    doulContainer.style.display = 'block';   // Show doulContainer
+                    subadContainer.style.display='block';
+                } else { // Cash, Lease, Not able to decide
+                    hybridOptions.style.display = 'none'; // Hide hybrid options
+                    doulContainer.style.display = 'none';  // Hide doulContainer
+                    subadContainer.style.display='none';
+                    dzongkhagContainer.style.display='none';// hide dz
+                }
+            });
+        });
+
+        // Show/hide Dzongkhag based on the "Do you have Land in another Dzongkhag?" radio selection
+        document.querySelectorAll('input[name="doul"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const dzongkhagContainer = document.getElementById('dzongkhagContainer');
+                dzongkhagContainer.style.display = this.value === 'Yes' ? 'block' : 'none';
+            });
+        });
+
+        // Show/hide dzongkhag based on the "Is it ok for Land substitution adjacent to your land in Other Dzongkhag?" radio selection
+        document.querySelectorAll('input[name="subAd"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                const dzongkhagContainer = document.getElementById('dzongkhagContainer');
+                dzongkhagContainer.style.display = this.value === 'Yes' ? 'block' : 'none';
+            });
+        });
+
+        let API_URL;
+        async function fetchConfig() {
+            try {
+                const response = await fetch('/config');
+                const data = await response.json();
+                API_URL = data.BASE_URL; // Set the global API_URL variable
+                console.log(`API URL set to: ${API_URL}`); // Log for debugging
+            } catch (error) {
+                console.error("Failed to fetch API config:", error);
+                alert("Failed to initialize API URL.");
+            }
+        }
+        // Fetch Data
+        fetchConfig().then(() => {
+            document.getElementById("cidForm").addEventListener("submit", async function(event) {
+                event.preventDefault();
+                const cid = document.getElementById("cid").value.trim();
+                if (!cid) {
+                    alert("Please enter a CID.");
+                    return;
+                }
+                try {
+                    const response = await fetch(`${API_URL}/fetch-data`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ cid }),
+                    });
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        const tableBody = document.getElementById('plotsTable').getElementsByTagName('tbody')[0];
+                        tableBody.innerHTML = '';
+                        data.data.plots.forEach(plot => {
+                            const row = tableBody.insertRow();
+                            row.insertCell(0).textContent = data.data.cid;
+                            row.insertCell(1).textContent = data.data.name;
+                            row.insertCell(2).textContent = plot.plotID;
+                            row.insertCell(3).textContent = plot.landType;
+
+                            row.addEventListener('click', function() {
+                                document.getElementById('plotID').value = plot.plotID;
+                            });
+                        });
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                } catch (error) {
+                    console.error("Error fetching data:", error);
+                    alert("Failed to fetch data.");
+                }
+            });
+        });
+       
+           // Submit Data
+            document.getElementById("submitBtn").addEventListener("click", async function(event) {
+                event.preventDefault();
+
+                // Ensure the hybridSelected variable is defined within the event handler
+                const hybridSelected = document.querySelector('input[name="ct"]:checked');
+                
+                // Get selected hybrid options only if the selected type is 'Hybrid'
+                const hybridValues = hybridSelected && hybridSelected.value === '3'
+                    ? Array.from(document.querySelectorAll('input[name="hybridOptions"]:checked')).map(cb => cb.value)
+                    : [];
+
+                // Validate Hybrid option selections
+                if (hybridSelected && hybridSelected.value === '3' && hybridValues.length < 2) {
+                    alert("Please select at least two options for the Hybrid category.");
+                    return;
+                }
+
+                const formData = {
+                    plotID: getValue('plotID'),
+                    ct: hybridSelected ? hybridSelected.value : '',
+                    hybridoption: hybridSelected && hybridSelected.value === '3' ? hybridValues.join(', ') : '',
+                    doul: getCheckedValue('doul'),
+                    dzongkhagPreference: getValue('dzongkhagPreference'),
+                    subAd: getCheckedValue('subAd'),
+                    team: getValue('team'),
+                };
+
+                // Validate required fields
+                if (!formData.plotID) {
+                    alert("Plot ID is required.");
+                    return;
+                }
+
+                // If alternative place is 'Yes', ensure dzongkhagPreference is selected
+                if (formData.doul === 'Yes' && !formData.dzongkhagPreference) {
+                    alert("Please select a Dzongkhag if you have an alternative place.");
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_URL}/submit-compensation`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(formData),
+                    });
+
+                    const result = await response.json();
+                    document.getElementById("response").innerHTML = `<p style="color: ${result.status === "success" ? "green" : "red"};">${result.message}</p>`;
+
+                    if (result.status === "success") {
+                        document.getElementById("plotDetailsForm").reset();
+                    }
+                } catch (error) {
+                    console.error("Error submitting data:", error);
+                    alert("Failed to submit data. Please try again later.");
+                }
+            });
+
+            // Helper functions
+            const getValue = (id) => {
+                const element = document.getElementById(id);
+                return element ? element.value.trim() : '';
+            };
+
+            const getCheckedValue = (name) => {
+                const element = document.querySelector(`input[name="${name}"]:checked`);
+                return element ? element.value.trim() : '';
+            };
+
+            // Handle main button click
+            document.getElementById('submitBack').addEventListener('click', function() {
+                window.location.href ='main.html'; // Redirect to compensation page
+            });
+
+        </script>
+    </body>
+</html>

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAS Calculate Spec</title>
+    <style>
+        /* Basic reset */
+        body, h1, h2, form, table {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 30px;
+            color: #34495e;
+        }
+
+        /* Form Styling */
+        form {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        input[type="text"],
+        select,
+        input[type="radio"] {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Table styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #2c3e50;
+            color: white;
+        }
+
+        td {
+            background-color: #ecf0f1;
+        }
+
+        /* Response message styling */
+        #response {
+            margin-top: 20px;
+            padding: 10px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+        
+        /* Style for edit and delete buttons */
+        .edit-btn {
+            background-color: #e67e22;
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        .delete-btn {
+            background-color: #c0392b;
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+
+        /* Modal styling */
+        #methodModal {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: white;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+
+        /* Overlay for Modal */
+        #modalOverlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Enter PlotID of Plot owner to Fetch Structure Details</h1>
+    <form id="plotidForm">
+        <label for="plotid">Plot ID:</label>
+        <input type="text" id="plotid" name="plotid" required>
+        <button type="submit">Fetch Data</button>
+    </form>
+
+    <h2>Structure Details (Click on Plot you want to calculate/ Edit/ Delete):</h2>
+    <table id="plotsTable">
+        <thead>
+            <tr>
+                <th>Plot ID</th>
+                <th>Structure ID</th>
+                <th>Structure Owner</th>
+                <th>Dk Account</th>
+                <th>Structure Name</th>
+                <th>Description</th>
+                <th>Type</th>
+                <th>Photo</th>
+                <th>Enumerator</th>
+                <th>Actions</th> <!-- New Column for Actions -->
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Rows will be dynamically inserted here -->
+        </tbody>
+    </table>
+
+    <h2>Property e-Valuation Portal- Structure Details:</h2>
+    <form id="plotDetailsForm">
+        <label for="plotID">1. Plot ID:</label>
+        <input type="text" id="plotID" name="plotID" readonly>
+        <label>2. Structure ID:</label>
+        <input type="text" id="sid" name="sid" readonly>
+         <label>3. Structure Owner:</label>
+        <input type="text" id="so" name="so" readonly>
+         <label>4. Dk Account:</label>
+        <input type="text" id="dk" name="dk" readonly>
+        <label>5. Location:</label>
+        <input type="text" id="loc" name="loc" readonly>
+        <label>6. Structure Name:</label>
+        <select id="structurename">
+            <option value="0">Select a Structure Name</option>
+            <option value="1">Residential</option>
+            <option value="2">Commercial</option>
+            <option value="3">Hotel & Resort</option>
+            <option value="4">Kitchen</option>
+            <option value="5">Washroom</option>
+            <option value="6">Office & Institutional</option>
+            <option value="7">Industrial</option>
+            <option value="8">Religious</option>
+            <option value="9">Agricultural</option>
+            <option value="10">Others</option>
+        </select>
+        <label>7. Structure Description:</label>
+        <input type="text" id="sdes" name="sdes">
+        <label>8. Structure Type:</label>
+        <select id="structuretype">
+            <option value="0">Select a Structure Type</option>
+            <option value="1">Permanent Structure-1</option>
+            <option value="2">Permanent Structure-2</option>
+            <option value="3">Semi-permanent structure</option>
+            <option value="4">Temporary</option>
+        </select>
+        <label for="photo">9. Photo:</label>
+        <input type="text" id="photo" name="photo">
+        <label>8. Enumerator:</label>
+        <input type="text" id="enu" name="enu">
+
+        <button type="button" id="updateBtn">Update Data</button>
+        <button type="button" id="submitBack">HOME</button>
+
+        <div id="response"></div>
+    </form>
+
+    <!-- Modal for Method Selection -->
+    <div id="methodModal">
+        <h2>Select Method</h2>
+        <form id="methodForm">
+            <label>
+                <input type="radio" name="method" value="QCG"> QCG
+            </label>
+            <label>
+                <input type="radio" name="method" value="BoQ"> BoQ
+            </label>
+            <br><br>
+            <button type="submit">Submit</button>
+            <button type="button" id="closeModal">Close</button>
+        </form>
+    </div>
+
+    <!-- Overlay for Modal -->
+    <div id="modalOverlay" style="display:none;"></div>
+
+    <script>
+        let API_URL;
+        let currentStructureId; // Variable to keep track of the currently edited structure ID
+        let currentStructureIdForCalculation; // Variable to store the structure ID when calculating
+
+        async function fetchConfig() {
+            try {
+                const response = await fetch('/config');
+                const data = await response.json();
+                API_URL = data.BASE_URL; // Set the global API_URL variable
+                console.log(`API URL set to: ${API_URL}`); // Log for debugging
+            } catch (error) {
+                console.error("Failed to fetch API config:", error);
+                alert("Failed to initialize API URL.");
+            }
+        }
+
+        // Fetch Data
+        fetchConfig().then(() => {
+            // Structure name and type mapping
+            const structureNameMapping = {
+                1: "Residential", 10: "Others", 2: "Commercial", 3: "Hotel & Resort",
+                4: "Kitchen", 5: "Washroom", 6: "Office & Institutional", 7: "Industrial",
+                8: "Religious", 9: "Health",
+            };
+
+            const structureTypeMapping = {
+                1: "Permanent Structure-1", 2: "Permanent Structure-2", 
+                3: "Semi-permanent structure", 4: "Temporary",
+            };
+
+            // In the event listener for submitting Plot ID
+            document.getElementById("plotidForm").addEventListener("submit", async function (event) {
+                event.preventDefault();
+                const plotid = document.getElementById("plotid").value.trim();
+
+                if (!plotid) {
+                    alert("Please enter a PlotID.");
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_URL}/fetch-data1`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ plotid }),
+                    });
+
+                    if (!response.ok) {
+                        throw new Error("Network response was not ok: " + response.statusText);
+                    }
+
+                    const rawData = await response.json();
+                    console.log("Response received from API:", rawData);
+
+                    if (rawData && rawData.status === 'success') {
+                        const structureData = rawData.data;
+
+                        const plotsTableBody = document.querySelector('#plotsTable tbody');
+                        plotsTableBody.innerHTML = ''; // Clear any existing rows
+
+                        if (Array.isArray(structureData) && structureData.length > 0) {
+                            // Create an array of promises to check existence
+                            const existencePromises = structureData.map(structure => 
+                                checkStructureIdExists(structure.structureId)
+                                    .then(exists => ({
+                                        ...structure,
+                                        exists
+                                    }))
+                            );
+
+                            // Wait for all promises to resolve
+                            const updatedStructureData = await Promise.all(existencePromises);
+                            
+                            // Now populate the table with updated data
+                            updatedStructureData.forEach(structure => {
+                                const disableButtons = structure.exists ? 'disabled' : '';
+
+                                const row = `
+                                    <tr>
+                                        <td>${structure.plotid}</td>
+                                        <td>${structure.structureId}</td>
+                                        <td>${structure.owner}</td>
+                                        <td>${structure.dkaccount}</td>
+                                        <td>${structureNameMapping[structure.structureNameId] || "Unknown"}</td>
+                                        <td>${structure.structureDescription}</td>
+                                        <td>${structureTypeMapping[structure.structureTypeId] || "Unknown"}</td>
+                                        <td>
+                                            <a href="${structure.photopath || 'placeholder.jpg'}" target="_blank">
+                                                <img src="${structure.photopath || 'placeholder.jpg'}" alt="Photo" style="width: 50px; height: 50px;">
+                                            </a>
+                                        </td>
+                                        <td>${structure.enumerator}</td>
+                                        <td>
+                                            <button class="edit-btn">Edit</button>
+                                            <button class="cal-btn" ${disableButtons}>QCG/ BoQ</button>
+                                            <button class="cal-btn1" ${disableButtons}>Calculate Structure cost</button>
+                                            <button class="delete-btn" data-id="${structure.structureId}">Delete</button>
+                                        </td>
+                                    </tr>`;
+                                plotsTableBody.innerHTML += row;
+                            });
+
+                            // Add click listener to each Edit button for populating input fields
+                            const editButtons = plotsTableBody.querySelectorAll('.edit-btn');
+                            editButtons.forEach((button, index) => {
+                                button.addEventListener('click', function() {
+                                    const structure = updatedStructureData[index];
+                                    document.getElementById('plotID').value = structure.plotid; // Populate Plot ID
+                                    document.getElementById('sid').value = structure.structureId; // Populate Structure ID
+
+                                    populateFormFields(structure);
+                                });
+                            });
+
+                            // Add click listeners for delete buttons
+                            const deleteButtons = plotsTableBody.querySelectorAll('.delete-btn');
+                            deleteButtons.forEach((button) => {
+                                button.addEventListener('click', async function() {
+                                    const structureId = button.getAttribute('data-id');
+                                    
+                                    if (confirm("Are you sure you want to delete this structure?")) {
+                                        try {
+                                            const response = await fetch(`${API_URL}/delete-structure/${structureId}`, {
+                                                method: 'DELETE',
+                                            });
+
+                                            if (!response.ok) {
+                                                throw new Error('Failed to delete. Please try again.');
+                                            }
+
+                                            const result = await response.json();
+                                            alert(result.message); // Notify user of deletion success
+                                            // Refresh the data on the table
+                                            document.getElementById("plotidForm").dispatchEvent(new Event('submit'));
+                                        } catch (error) {
+                                            console.error("Error deleting:", error);
+                                            alert("Error deleting structure: " + error.message);
+                                        }
+                                    }
+                                });
+                            });
+
+                            // Add click listener to each Calculate button
+                            const calculateButtons = plotsTableBody.querySelectorAll('.cal-btn');
+                            calculateButtons.forEach((button, index) => {
+                                button.addEventListener('click', function() {
+                                    const structureId = updatedStructureData[index].structureId; // Get Structure ID from the relevant object
+                                    showMethodModal(structureId); // Call the function to show modal and pass structureId
+                                });
+                            });
+
+                            // Add click listener to each Calculate Specification button
+                            const calcSpecButtons = plotsTableBody.querySelectorAll('.cal-btn1');
+                            calcSpecButtons.forEach((button, index) => {
+                                button.addEventListener('click', function() {
+                                    const structureId = updatedStructureData[index].structureId; // Get Structure ID from the relevant object
+                                    // Redirect to qcgSpecification.html with the structure ID as a query parameter
+                                    window.location.href = `qcgSpecification.html?structureId=${structureId}`;
+                                });
+                            });
+
+                        } else {
+                            plotsTableBody.innerHTML = '<tr><td colspan="8">No structures found for this Plot ID.</td></tr>';
+                        }
+                    } else {
+                        console.error('API returned error:', rawData.message || 'Unknown error');
+                        alert('Error: ' + (rawData.message || 'Unknown error occurred.'));
+                    }
+                } catch (error) {
+                    console.error("Error in fetching data:", error);
+                    alert("Failed to fetch data: " + error.message);
+                }
+            });
+
+            // Function to populate form fields with structure data
+            function populateFormFields(selectedStructure) {
+                document.getElementById('structurename').value = selectedStructure.structureNameId; // Populate Structure Name
+                document.getElementById('sdes').value = selectedStructure.structureDescription; // Populate Structure Description
+                document.getElementById('structuretype').value = selectedStructure.structureTypeId; // Populate Structure Type
+                document.getElementById('photo').value = selectedStructure.photopath; // Populate Photo
+                document.getElementById('enu').value = selectedStructure.enumerator; // Populate Enumerator
+                
+                // Set the current structure ID for updates
+                currentStructureId = selectedStructure.structureId;
+            }
+
+            // Handle Update Data submission
+            document.getElementById("updateBtn").addEventListener("click", async function (event) {
+                event.preventDefault(); // Prevent the form from submitting normally
+
+                // Collect data from form inputs
+                const formData = {
+                    plotid: document.getElementById('plotID').value, // Use plotid to match server expectations
+                    sid: document.getElementById('sid').value,
+                    structurename: document.getElementById('structurename').value,
+                    sdes: document.getElementById('sdes').value,
+                    structuretype: document.getElementById('structuretype').value,
+                    photo: document.getElementById('photo').value,
+                    enu: document.getElementById('enu').value // Ensure this is `enu` to match the server-side
+                   
+                };
+
+                console.log("Form Data:", formData); // Debugging line
+                // Check if necessary fields are filled
+                if (!formData.sid || !formData.sdes || !formData.enu) { 
+                    alert("Please ensure all fields are filled out correctly.");
+                    return;
+                }
+
+                // Check if currentStructureId is valid
+                if (!currentStructureId) {
+                    alert("Invalid structure ID. Unable to update.");
+                    return;
+                }
+
+                console.log("Updating structure with ID:", currentStructureId); // Debugging line
+
+                try {
+                    const response = await fetch(`${API_URL}/update-structure/${currentStructureId}`, {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(formData) // Send the corrected form data
+                    });
+
+                    const responseText = await response.text();
+                    console.log("Response Text:", responseText); // Log response text for debugging
+
+                    if (!response.ok) {
+                        try {
+                            const errorData = JSON.parse(responseText);
+                            throw new Error(errorData.message || 'Failed to update');
+                        } catch (jsonParseError) {
+                            throw new Error("Error code: " + response.status + " - " + responseText);
+                        }
+                    }
+
+                    const result = JSON.parse(responseText);
+                    console.log("Update Successful:", result);
+                    alert("Update Successful!");
+
+                } catch (error) {
+                    console.error("Error updating data:", error);
+                    alert("Error updating data: " + error.message);
+                }
+            });
+
+            // Handle modal display and form submission
+            function showMethodModal(structureId) {
+                currentStructureIdForCalculation = structureId; // Store the structure ID
+                document.getElementById('methodModal').style.display = 'block'; // Show the modal
+                document.getElementById('modalOverlay').style.display = 'block'; // Show the modal overlay
+            }
+
+            document.getElementById('methodForm').addEventListener('submit', function(event) {
+                event.preventDefault(); // Prevent the default form submission
+
+                const selectedMethod = document.querySelector('input[name="method"]:checked');
+                if (selectedMethod) {
+                    // Redirect based on selected method
+                    const method = selectedMethod.value; // "QCG" or "BoQ"
+                    window.location.href = `/${method}-form.html?structureId=${currentStructureIdForCalculation}`; // Redirect with structure ID as a query parameter
+                } else {
+                    alert("Please select a method.");
+                }
+            });
+
+            document.getElementById('closeModal').addEventListener('click', function() {
+                document.getElementById('methodModal').style.display = 'none';
+                document.getElementById('modalOverlay').style.display = 'none';
+            });
+
+            document.getElementById('submitBack').addEventListener('click', function () {
+                window.location.href = 'main.html'; // Replace with your actual target URL
+            });
+        });
+
+        // Function to check if structureId exists
+        async function checkStructureIdExists(structureId) {
+            try {
+                const response = await fetch(`${API_URL}/check-specification/${structureId}`);
+                if (!response.ok) {
+                    throw new Error("Network response was not ok");
+                }
+                const data = await response.json();
+                return data.exists; // Assuming this is how the API responds
+            } catch (error) {
+                console.error("Error checking structure existence:", error);
+                return false; // Consider it does not exist
+            }
+        }
+    </script>
+</body>

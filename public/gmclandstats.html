@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Transaction Data Dashboard</title>
+<!-- Include Chart.js library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  /* Reset some default styles */
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background-color: #f9fafc;
+    margin: 0;
+    padding: 20px;
+    color: #333;
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 30px;
+    font-size: 2rem;
+    color: #2c3e50;
+  }
+
+  /* Container for filters and totals */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: center;
+    margin-bottom: 30px;
+  }
+
+  /* Filter inputs styling */
+  .filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  label {
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  input[type="date"] {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    transition: border-color 0.2s;
+  }
+
+  input[type="date"]:focus {
+    border-color: #3498db;
+    outline: none;
+  }
+
+  button {
+    padding: 10px 20px;
+    background-color: #3498db;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.2s;
+  }
+
+  button:hover {
+    background-color: #2980b9;
+  }
+
+  /* Totals styling */
+  #totals {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+
+  #totals p {
+    background: #fff;
+    padding: 15px 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    font-weight: 600;
+    font-size: 1rem;
+    min-width: 200px;
+    text-align: center;
+  }
+
+  /* Charts layout */
+  .charts-section {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+
+  /* Row styles for charts */
+  .charts-row {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  /* Small charts */
+  .chart-item.small {
+    flex: 1 1 30%;
+    max-width: 30%;
+    background: #fff;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  }
+
+  /* Large chart container */
+  .chart-item.large {
+    flex: 1 1 100%;
+    max-width: 100%;
+    background: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Chart titles */
+  .chart-item h2 {
+    margin-bottom: 20px;
+    font-size: 1.2rem;
+    color: #2c3e50;
+    text-align: center;
+  }
+
+  /* Canvas styles for responsiveness */
+  canvas {
+    width: 100% !important;
+    height: 400px !important;
+  }
+
+  /* Data table styling */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 40px;
+    background-color: #fff;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  }
+
+  th, td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #eee;
+    font-size: 0.95rem;
+    text-align: left;
+  }
+
+  th {
+    background-color: #f4f4f4;
+    font-weight: 600;
+  }
+
+  tbody tr:hover {
+    background-color: #fafafa;
+  }
+
+  /* Responsive adjustments */
+  @media(max-width: 768px) {
+    .charts-row {
+      flex-direction: column;
+      align-items: center;
+    }
+    .chart-item.small {
+      max-width: 90%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<h1>Transaction Data Dashboard</h1>
+
+<!-- Filters and Totals -->
+<div class="controls">
+  <!-- Filters -->
+  <div class="filter-group">
+    <label for="filterStart">Start Date:</label>
+    <input type="date" id="filterStart" />
+  </div>
+  <div class="filter-group">
+    <label for="filterEnd">End Date:</label>
+    <input type="date" id="filterEnd" />
+  </div>
+  <button onclick="applyFilters()">Apply Filters</button>
+  <button type="button" id="submitBack">Home</button>
+</div>
+
+<!-- Total Counts -->
+<div id="totals">
+  <p id="totalTrans">Total Transactions: 0</p>
+  <p id="totalArea">Total Land Area: 0.00</p>
+</div>
+
+<!-- Charts -->
+<div class="charts-section">
+  <!-- First row: two small charts -->
+  <div class="charts-row">
+    <div class="chart-item small">
+      <h2>Transaction Type Distribution</h2>
+      <canvas id="transTypeChart"></canvas>
+    </div>
+    <div class="chart-item small">
+      <h2>Land Type Distribution</h2>
+      <canvas id="landTypeChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Second row: larger chart -->
+  <div class="charts-row">
+    <div class="chart-item large">
+      <h2>Transactions Over Time</h2>
+      <canvas id="transOverTime"></canvas>
+    </div>
+  </div>
+
+  <!-- New: Reasons Distribution Bar Chart -->
+  <!-- <div class="charts-row">
+    <div class="chart-item small">
+      <h2>Reasons Distribution</h2>
+      <canvas id="reasonsChart"></canvas>
+    </div>
+  </div>
+</div> -->
+
+<!-- Additional Reports Section -->
+<!-- <div id="additionalReports" style="margin-top:40px;">
+ 
+  <div class="report-section" id="gewogTransactions" style="margin-bottom:40px;">
+    <h2>Gewog Transaction Counts</h2>
+    <canvas id="gewogChart"></canvas>
+  </div>
+</div> -->
+
+<!-- Data Table -->
+<table id="transactionTable">
+  <thead>
+    <tr>
+      <th>Date</th>
+      <th>TransType</th>
+      <th>Transferor CID</th>
+      <th>Transferor</th>
+      <th>Transferee</th>
+      <th>Thram</th>
+      <th>PlotID</th>
+      <th>LandType</th>
+      <th>TransArea</th>
+      <th>Cost</th>
+      <th>Reasons</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+const data = [];
+let filteredData = [];
+
+// Helper function to format date as YYYY-MM-DD
+function formatDate(dateStr) {
+  const date = new Date(dateStr);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+// Chart instances
+let transTypeChart, landTypeChart, transOverTimeChart, gewogChart;
+
+function createCharts() {
+  const ctx1 = document.getElementById('transTypeChart').getContext('2d');
+  transTypeChart = new Chart(ctx1, {
+    type: 'pie',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: [] }] },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  const ctx2 = document.getElementById('landTypeChart').getContext('2d');
+  landTypeChart = new Chart(ctx2, {
+    type: 'pie',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: [] }] },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+
+  const ctx3 = document.getElementById('transOverTime').getContext('2d');
+  transOverTimeChart = new Chart(ctx3, {
+    type: 'line',
+    data: { labels: [], datasets: [{ label: 'Transactions', data: [], fill: false, borderColor: '#3498db', backgroundColor: '#3498db' }] },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { display: true }, y: { display: true } } }
+  });
+
+//   // Reasons Chart as Bar Chart
+//   const ctx4 = document.getElementById('reasonsChart').getContext('2d');
+//   reasonsChart = new Chart(ctx4, {
+//     type: 'bar',
+//     data: { labels: [], datasets: [{ label: 'Number of Transactions', data: [], backgroundColor: [] }] },
+//     options: {
+//       responsive: true,
+//       plugins: {
+//         legend: { display: false },
+//         title: { display: true, text: 'Reasons Distribution' }
+//       },
+//       scales: {
+//         y: { beginAtZero: true }
+//       }
+//     }
+//   });
+
+//   const ctx5 = document.getElementById('gewogChart').getContext('2d');
+//   gewogChart = new Chart(ctx5, {
+//     type: 'bar',
+//     data: { labels: [], datasets: [{ label: 'Transaction Count', data: [], backgroundColor: [] }] },
+//     options: {
+//       responsive: true,
+//       plugins: { legend: { display: false } },
+//       scales: {
+//         y: { beginAtZero: true }
+//       }
+//     }
+//   });
+}
+
+// Fetch data from API
+async function fetchData() {
+  try {
+    const response = await fetch('/api/gmclandtransactions');
+    if (!response.ok) throw new Error('Network response was not ok');
+    const jsonData = await response.json();
+    data.length = 0;
+    data.push(...jsonData);
+    filteredData = [...data];
+    loadData();
+    updateAllCharts();
+  } catch (error) {
+    console.error('Error fetching data:', error);
+  }
+}
+
+// Load data into table and calculate totals
+function loadData() {
+  const tbody = document.querySelector('#transactionTable tbody');
+  tbody.innerHTML = '';
+
+  let totalTrans = 0, totalArea = 0;
+
+  filteredData.forEach(rec => {
+    const transArea = parseFloat(rec.TransArea) || 0;
+    const row = document.createElement('tr');
+    const displayDate = formatDate(rec.Date);
+    row.innerHTML = `
+      <td>${displayDate}</td>
+      <td>${rec.TransType}</td>
+      <td>${rec.TrorCid}</td>
+      <td>${rec.Transferor}</td>
+      <td>${rec.Transferee}</td>
+      <td>${rec.Thram}</td>
+      <td>${rec.PlotId}</td>
+      <td>${rec.LandType}</td>
+      <td>${rec.TransArea}</td>
+      <td>${rec.Cost}</td>
+      <td>${rec.Reasons}</td>
+    `;
+    tbody.appendChild(row);
+    totalTrans++;
+    totalArea += transArea;
+  });
+
+  document.getElementById('totalTrans').textContent = `Total Transactions: ${totalTrans}`;
+  document.getElementById('totalArea').textContent = `Total Land Area: ${totalArea.toFixed(2)}`;
+}
+
+// Generate colors
+function generateColors(count) {
+  const colors = [];
+  for (let i=0; i<count; i++) {
+    colors.push(`hsl(${Math.floor(Math.random()*360)},70%,50%)`);
+  }
+  return colors;
+}
+
+// Update all charts
+function updateAllCharts() {
+  updateChartDistribution();
+  updateChartLandType();
+  updateChartOverTime();
+  updateGewogTransactionCounts();
+ // updateReasonsChart();
+}
+
+// Existing chart update functions
+function updateChartDistribution() {
+  const counts = {};
+  filteredData.forEach(r => {
+    counts[r.TransType] = (counts[r.TransType] || 0) + 1;
+  });
+  const labels = Object.keys(counts);
+  const data = Object.values(counts);
+  const colors = generateColors(labels.length);
+  transTypeChart.data.labels = labels;
+  transTypeChart.data.datasets[0].data = data;
+  transTypeChart.data.datasets[0].backgroundColor = colors;
+  transTypeChart.update();
+}
+
+function updateChartLandType() {
+  const counts = {};
+  filteredData.forEach(r => {
+    counts[r.LandType] = (counts[r.LandType] || 0) + 1;
+  });
+  const labels = Object.keys(counts);
+  const data = Object.values(counts);
+  const colors = generateColors(labels.length);
+  landTypeChart.data.labels = labels;
+  landTypeChart.data.datasets[0].data = data;
+  landTypeChart.data.datasets[0].backgroundColor = colors;
+  landTypeChart.update();
+}
+
+function updateChartOverTime() {
+  const dateCounts = {};
+  filteredData.forEach(r => {
+    dateCounts[r.Date] = (dateCounts[r.Date] || 0) + 1;
+  });
+  const sortedDates = Object.keys(dateCounts).sort();
+
+  const labels = sortedDates.map(d => formatDate(d));
+  const data = sortedDates.map(d => dateCounts[d]);
+
+  transOverTimeChart.data.labels = labels;
+  transOverTimeChart.data.datasets[0].data = data;
+  transOverTimeChart.update();
+}
+
+// // Update Gewog Transaction Counts
+// function updateGewogTransactionCounts() {
+//   const counts = {};
+//   filteredData.forEach(r => {
+//     const gewog = r.Gewog || 'Unknown';
+//     counts[gewog] = (counts[gewog] || 0) + 1;
+//   });
+//   const labels = Object.keys(counts);
+//   const data = Object.values(counts);
+//   const colors = generateColors(labels.length);
+//   gewogChart.data.labels = labels;
+//   gewogChart.data.datasets[0].data = data;
+//   gewogChart.data.datasets[0].backgroundColor = colors;
+//   gewogChart.update();
+// }
+
+// // Update Reasons Distribution Bar Chart
+// function updateReasonsChart() {
+//   const counts = {};
+//   filteredData.forEach(r => {
+//     const reason = r.Reasons || 'Unknown';
+//     counts[reason] = (counts[reason] || 0) + 1;
+//   });
+//   const labels = Object.keys(counts);
+//   const data = Object.values(counts);
+//   const colors = generateColors(labels.length);
+//   reasonsChart.data.labels = labels;
+//   reasonsChart.data.datasets[0].data = data;
+//   reasonsChart.data.datasets[0].backgroundColor = colors;
+//   reasonsChart.update();
+// }
+
+// Apply filters
+function applyFilters() {
+  const startDate = document.getElementById('filterStart').value;
+  const endDate = document.getElementById('filterEnd').value;
+
+  filteredData = data.filter(rec => {
+    const recDate = rec.Date;
+    if (startDate && recDate < startDate) return false;
+    if (endDate && recDate > endDate) return false;
+    return true;
+  });
+  loadData();
+  updateAllCharts();
+}
+
+// Initialize on window load
+window.onload = () => {
+  createCharts();
+  fetchData();
+};
+
+// Home button
+document.getElementById('submitBack').addEventListener('click', () => {
+  window.location.href = 'mainu5.html';
+});
+</script>
+</body>
+</html>

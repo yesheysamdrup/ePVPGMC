@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Method Bill of Quantity Display</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    padding: 20px;
+    background: #f4f4f9;
+  }
+  h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #2c3e50;
+  }
+  #searchSection {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  #structureIdInput {
+    padding: 8px;
+    font-size: 1em;
+    width: 200px;
+    margin-right: 10px;
+  }
+  #fetchBtn {
+    padding: 8px 16px;
+    font-size: 1em;
+    cursor: pointer;
+    background-color: #3498db;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+  }
+  #fetchBtn:hover {
+    background-color: #2980b9;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  th, td {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    font-size: 0.95em;
+    text-align: left;
+  }
+  th {
+    background: #e8ecf1;
+  }
+  /* Responsive */
+  @media(max-width: 768px) {
+    #structureIdInput {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+    #searchSection {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+</style>
+</head>
+<body>
+
+<h1>Edit Method Bill of Quantity Details</h1>
+
+<div id="searchSection">
+  <input type="text" id="structureIdInput" placeholder="Enter Structure ID" />
+  <button id="fetchBtn">Fetch Data</button>
+</div>
+
+<div style="overflow-x:auto;">
+  <table id="dataTable">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Structure ID</th>
+        <th>Item Code</th>
+        <th>Unit</th>
+        <th>No</th>
+        <th>Length</th>
+        <th>Width</th>
+        <th>Height</th>
+        <th>Qty</th>
+        <th>Rate Old</th>
+        <th>Rate</th>
+        <th>Total</th>
+        <th>Remarks</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Data rows will be injected here -->
+    </tbody>
+  </table>
+</div>
+<button type="button" id="submitBack">HOME</button>
+<div id="noDataMsg" style="text-align:center; margin-top:20px; display:none; font-weight:bold; color:red;">No data found for this Structure ID.</div>
+
+<script>
+  const tbody = document.querySelector('#dataTable tbody');
+
+document.getElementById('fetchBtn').addEventListener('click', fetchData);
+
+async function fetchData() {
+  const structureId = document.getElementById('structureIdInput').value.trim();
+  tbody.innerHTML = '';
+  document.getElementById('noDataMsg').style.display = 'none';
+
+  if (!structureId) {
+    alert('Please enter a Structure ID.');
+    return;
+  }
+
+  try {
+    const response = await fetch(`/api/editBoQ?structureId=${encodeURIComponent(structureId)}`);
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`Network response was not ok: ${response.status} - ${errorText}`);
+    }
+    const data = await response.json();
+    if (data.length === 0) {
+      document.getElementById('noDataMsg').style.display = 'block';
+      return;
+    }
+    data.forEach(item => {
+      const row = document.createElement('tr');
+      // Store original data in data attributes for reference
+      row.dataset.id = item.id;
+      row.dataset.structureId = item.structureId;
+      row.dataset.itemCode = item.itemCode;
+      row.dataset.unit = item.unit;
+      row.innerHTML = `
+        <td>${item.id || ''}</td>
+        <td>${item.structureId || ''}</td>
+        <td>${item.itemCode || ''}</td>
+        <td>${item.unit || ''}</td>
+        <td>${item.no || ''}</td>
+        <td>${item.length || ''}</td>
+        <td>${item.width || ''}</td>
+        <td>${item.height || ''}</td>
+        <td>${item.qty || ''}</td>
+        <td>${item.rateold || ''}</td>
+        <td>${item.rate || ''}</td>
+        <td>${item.total || ''}</td>
+        <td>${item.remarks || ''}</td>
+        <td>
+          <button class="editBtn">Edit</button>
+        </td>
+      `;
+      tbody.appendChild(row);
+    });
+  } catch (error) {
+    console.error('Fetch error:', error);
+    alert('Error fetching data. Please check the server and network.');
+  }
+}
+
+tbody.addEventListener('click', function(e) {
+  if (e.target.classList.contains('editBtn')) {
+    const row = e.target.closest('tr');
+    makeRowEditable(row);
+  } else if (e.target.classList.contains('saveBtn')) {
+    const row = e.target.closest('tr');
+    saveRowEdits(row);
+  } else if (e.target.classList.contains('cancelBtn')) {
+    // Cancel: re-fetch data to reset the row
+    fetchData();
+  }
+});
+function makeRowEditable(row) {
+  const cells = row.children;
+  // Save original data in dataset if needed
+  // Editable fields are: No, Length, Width, Height, Qty, Rate Old, Rate, Total, Remarks
+  const editableFields = [
+    { index: 4, value: cells[4].innerText },
+    { index: 5, value: cells[5].innerText },
+    { index: 6, value: cells[6].innerText },
+    { index: 7, value: cells[7].innerText },
+    { index: 8, value: cells[8].innerText },
+    { index: 9, value: cells[9].innerText },
+    { index: 10, value: cells[10].innerText },
+    { index: 11, value: cells[11].innerText },
+    { index: 12, value: cells[12].innerText }
+  ];
+
+  // Save original data
+  editableFields.forEach(field => {
+    row.dataset['orig' + field.index] = field.value;
+    // Make editable
+    cells[field.index].innerHTML = `<input type="text" value="${field.value}"/>`;
+  });
+
+  // Change action buttons
+  const actionCell = cells[13];
+  actionCell.innerHTML = `
+    <button class="saveBtn">Save</button>
+    <button class="cancelBtn">Cancel</button>
+  `;
+}
+
+function saveRowEdits(row) {
+  const inputs = row.querySelectorAll('input');
+  const cells = row.children;
+
+  // Map inputs to data fields
+  const updatedData = {
+    id: row.dataset.id,
+    structureId: row.dataset.structureId,
+    itemCode: row.dataset.itemCode,
+    unit: row.dataset.unit,
+    no: inputs[0].value.trim(),
+    length: parseFloat(inputs[1].value),
+    width: parseFloat(inputs[2].value),
+    height: parseFloat(inputs[3].value),
+    qty: parseFloat(inputs[4].value),
+    rateold: parseFloat(inputs[5].value),
+    rate: parseFloat(inputs[6].value),
+    total: parseFloat(inputs[7].value),
+    remarks: inputs[8].value.trim()
+  };
+
+  fetch('/api/updateBoQ', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updatedData)
+  })
+  .then(res => {
+    if (!res.ok) {
+      return res.json().then(err => { throw new Error(err.error || 'Update failed'); });
+    }
+    return res.json();
+  })
+  .then(() => {
+    // Update table cells with new data
+    // Remember the columns:
+    // 4: No
+    // 5: Length
+    // 6: Width
+    // 7: Height
+    // 8: Qty
+    // 9: Rate Old
+    // 10: Rate
+    // 11: Total
+    // 12: Remarks
+
+    cells[4].innerText = updatedData.no;
+    cells[5].innerText = updatedData.length;
+    cells[6].innerText = updatedData.width;
+    cells[7].innerText = updatedData.height;
+    cells[8].innerText = updatedData.qty;
+    cells[9].innerText = updatedData.rateold;
+    cells[10].innerText = updatedData.rate;
+    cells[11].innerText = updatedData.total;
+    cells[12].innerText = updatedData.remarks;
+
+    // Reset action buttons to "Edit"
+    const actionCell = cells[13];
+    actionCell.innerHTML = `<button class="editBtn">Edit</button>`;
+    alert('Update successful');
+  })
+  .catch(err => {
+    alert(`Error: ${err.message}`);
+    console.error(err);
+  });
+}
+// Back button handler
+document.getElementById('submitBack').addEventListener('click', () => {
+  window.location.href = 'main.html'; // Change as needed
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Property Listing with CID Fetch</title>
+<style>
+  /* Reset some default styles for consistency */
+  body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background-color: #f9f9f9;
+    color: #333;
+    line-height: 1.6;
+    margin: 20px;
+  }
+
+  h2, h3 {
+    color: #2c3e50;
+    margin-bottom: 10px;
+  }
+
+  /* Style for forms */
+  form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  /* CID fetch section */
+  #cidForm {
+    background-color: #fff;
+    padding: 15px 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border-radius: 8px;
+  }
+
+  #cidForm label {
+    font-weight: 600;
+    margin-right: 8px;
+  }
+
+  #cidForm input[type="text"] {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    transition: border-color 0.2s;
+  }
+
+  #cidForm input[type="text"]:focus {
+    border-color: #2980b9;
+    outline: none;
+  }
+
+  #cidForm button {
+    padding: 8px 16px;
+    background-color: #2980b9;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.2s;
+  }
+
+  #cidForm button:hover {
+    background-color: #3498db;
+  }
+
+  /* Tables with solid borders */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 30px;
+    background-color: #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    border-radius: 8px;
+    border: 2px solid #000; /* Solid black border around entire table */
+  }
+
+  /* Table headers for all tables (fetched data & plots) */
+  th, td {
+    border: 2px solid #000; /* Solid black border for all cells */
+    padding: 12px 15px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  /* Header styling for clarity */
+  thead th {
+    background-color: #2c3e50;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* Body styling for data rows */
+  tbody tr:nth-child(even) {
+    background-color: #f4f6f8;
+  }
+
+  /* Adjust specific column widths as needed for clarity */
+  #plotsTable th:nth-child(2),
+  #plotsTable td:nth-child(2) {
+    width: 150px; /* Wider for Plot ID */
+  }
+
+  /* Make Age columns wider for clarity */
+  #plotsTable th:nth-child(5),
+  #plotsTable th:nth-child(6),
+  #plotsTable th:nth-child(7),
+  #plotsTable th:nth-child(8),
+  #plotsTable th:nth-child(9),
+  #plotsTable th:nth-child(10),
+  #plotsTable td:nth-child(5),
+  #plotsTable td:nth-child(6),
+  #plotsTable td:nth-child(7),
+  #plotsTable td:nth-child(8),
+  #plotsTable td:nth-child(9),
+  #plotsTable td:nth-child(10) {
+    width: 80px;
+  }
+
+ /* Inputs within table cells */
+#plotsTable input[type="text"] {
+  width: 80px;
+  box-sizing: border-box; /* Ensures padding and border are included in the width */
+  padding: 4px 6px; /* Reduced padding for better fit */
+  border: 1px solid #000;
+  border-radius: 4px;
+  transition: border-color 0.2s;
+}
+
+  #plotsTable input[type="text"]:focus {
+    border-color: #2980b9;
+    outline: none;
+  }
+
+  /* Narrower inputs for specific columns (e.g., AoI and Tree Name) */
+  #plotsTable td:nth-child(3) select,
+  #plotsTable td:nth-child(3) input,
+  #plotsTable td:nth-child(19) select,
+  #plotsTable td:nth-child(19) input {
+    width: 90px;
+  }
+
+  /* Buttons for adding/deleting rows and action buttons */
+  .addRowBtn, .deleteRowBtn {
+    background-color: #2980b9;
+    color: #fff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: background-color 0.2s;
+  }
+
+  .addRowBtn:hover, .deleteRowBtn:hover {
+    background-color: #3498db;
+  }
+
+  /* Action cell buttons container */
+  td .addRowBtn + .deleteRowBtn {
+    margin-left: 8px;
+  }
+
+  /* Response message styling */
+  #response {
+    margin-top: 20px;
+    font-size: 14px;
+  }
+
+  /* Submit and Back buttons */
+  #plotDetailsForm {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+  }
+
+  #plotDetailsForm button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  #submitBtn {
+    background-color: #27ae60;
+    color: #fff;
+  }
+
+  #submitBtn:hover {
+    background-color: #2ecc71;
+  }
+
+  #submitBack {
+    background-color: #7f8c8d;
+    color: #fff;
+  }
+
+  #submitBack:hover {
+    background-color: #95a5a6;
+  }
+</style>
+</head>
+<body>
+
+<h2>Property Listing Form</h2>
+
+<!-- CID Fetch Section -->
+<form id="cidForm" style="margin-bottom:20px;">
+  <label for="cid">Enter CID:</label>
+  <input type="text" id="cid" required />
+  <button type="submit">Fetch Data</button>
+</form>
+
+<!-- Fetched Data Table -->
+<h3>Fetched Data (Thram Owner)</h3>
+<table id="fetchedDataTable">
+  <thead>
+    <tr>
+      <th>CID</th>
+      <th>Name</th>
+      <th>Plot ID</th>
+      <th>Land Type</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<!-- Plot Data Table -->
+<h3>Fruit Details</h3>
+
+<table id="plotsTable">
+  <thead>
+    <tr>
+      <th>Sl. No.</th>
+      <th>Plot ID</th>
+      <th>Name of Tree</th>
+      <th>Million Fruits Support</th>
+      <th colspan="6">Age (Years)</th>
+      <th>Amount</th>
+      <th>CID Claimant</th>
+      <th>Claimant</th>
+      <th>Contact</th>
+      <th>DK</th>
+      <th>Enumerator</th>
+      <th>Enumerator Contact</th>
+      <th>Group No</th>
+      <th>AoI</th>
+      <th>Action</th>
+    </tr>
+    <tr>
+      <th></th><th></th><th></th><th></th>
+      <th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th>
+      <th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<!-- Hidden input for selected plot ID -->
+<input type="hidden" id="plotID" />
+
+<!-- Your form for other data input -->
+<form id="plotDetailsForm">
+  <button type="button" id="submitBtn">Submit</button>
+  <button type="button" id="submitBack">Back</button>
+</form>
+
+<div id="response"></div>
+
+<script>
+const CONFIG = { API_URL: "https://epropertyvaluation.gmc.bt" };
+let fruitRates = [];
+// Store current plotID to prevent overwriting
+let currentPlotID = '';
+
+// 1. Fetch fruit rates on page load
+window.onload = async () => {
+  try {
+    const res = await fetch('/get-fruit-rates');
+    const data = await res.json();
+    if (Array.isArray(data)) {
+      fruitRates = data;
+    } else {
+      console.error('fruitRates is not an array:', data);
+      fruitRates = [];
+    }
+  } catch (err) {
+    console.error('Error fetching fruit rates:', err);
+  }
+};
+
+// 2. Handle CID fetch
+document.getElementById("cidForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+  const cid = document.getElementById("cid").value.trim();
+  if (!cid) { alert("Please enter a CID"); return; }
+  try {
+    const response = await fetch(`${CONFIG.API_URL}/fetch-data`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cid }),
+    });
+    const data = await response.json();
+    if (data.status === "success") {
+      populateFetchedDataTable(data.data.plots, data.data.cid, data.data.name);
+      populatePlotTable(data.data.plots);
+    } else {
+      alert("Error: " + data.message);
+    }
+  } catch (err) {
+    console.error(err);
+    alert("Failed to fetch data");
+  }
+});
+
+// Function to populate fetched data table
+function populateFetchedDataTable(plots, cid, ownerName) {
+  const tbody = document.getElementById('fetchedDataTable').getElementsByTagName('tbody')[0];
+  tbody.innerHTML = "";
+  plots.forEach(plot => {
+    const row = tbody.insertRow();
+    row.insertCell().textContent = cid;
+    row.insertCell().textContent = ownerName;
+    row.insertCell().textContent = plot.plotID || '';
+    row.insertCell().textContent = plot.landType || '';
+
+    // Add click event to each row
+    row.addEventListener('click', () => {
+      // Set the plotID input on click
+      //const plotIDField = document.querySelector('#plotsTable input[id="plotID"]');
+      if (plotIDField) {
+        plotIDField.value = plot.plotID || '';
+        currentPlotID = plot.plotID || '';
+      }
+    });
+  });
+}
+
+// Function to populate main plot table
+function populatePlotTable(plots) {
+  const tbody = document.querySelector('#plotsTable tbody');
+  tbody.innerHTML = ""; // Clear existing rows
+
+  if (!plots || plots.length === 0) {
+    plots = [{ plotID: '' }];
+  }
+
+  const plot = plots[0];
+  const index = 0;
+
+  const row = tbody.insertRow();
+
+  // Sl. No.
+  row.insertCell().textContent = "1";
+
+  // Plot ID - set empty initially
+  const plotIDInput = document.createElement('input');
+  plotIDInput.type = 'text';
+  // Set to currentPlotID if exists, else empty
+   plotIDInput.value = '';
+   plotIDInput.setAttribute('data-row-index', index);
+   plotIDInput.setAttribute('id', 'plotID');
+   row.insertCell().appendChild(plotIDInput);
+
+  // Save current plotID from previous click or default
+  // currentPlotID remains unchanged unless row clicked
+
+  // Name of Tree select
+  const selectHTML = `
+    <select name="fruitsname" class="fruitSelect">
+      <option value="">-- Select Fruit --</option>
+      <option value="1">Apple</option>
+      <option value="2">Lime</option>
+      <option value="3">Litchi</option>
+      <option value="4">Mango</option>
+      <option value="5">Olive</option>
+      <option value="6">Orange</option>
+      <option value="7">Papaya</option>
+      <option value="8">Peach</option>
+      <option value="9">Pear</option>
+      <option value="10">Plum</option>
+      <option value="11">Pomegranate</option>
+      <option value="12">Apricot</option>
+      <option value="13">Pomelo</option>
+      <option value="14">Tree Tomato</option>
+      <option value="15">Bamboo4</option>
+      <option value="16">Bamboo2</option>
+      <option value="17">Walnut</option>
+      <option value="18">Coconut</option>
+      <option value="19">Persimmon</option>
+      <option value="20">Passion fruit</option>
+      <option value="21">Tamerind</option>
+      <option value="22">Sapota</option>
+      <option value="23">Areca nut</option>
+      <option value="24">Grapes</option>
+      <option value="25">Sugarcane</option>
+      <option value="26">Pineapple</option>
+      <option value="27">Watermelon</option>
+      <option value="28">Coffee</option>
+      <option value="29">Hazelnut</option>
+      <option value="30">Kiwi</option>
+      <option value="31">Strawberry</option>
+      <option value="32">Fodder Trees</option>
+      <option value="33">Dragon Fruit</option>
+      <option value="34">Avocado</option>
+      <option value="35">Custard Apple/Sugar Apple</option>
+      <option value="36">Rambutan Litchi</option>
+      <option value="37">Moringa</option>
+      <option value="38">Banana</option>
+      <option value="39">Cardamom</option>
+      <option value="40">Guava</option>
+      <option value="41">Jackfruit</option>
+      <option value="42">Lemon</option>
+      <option value="43">Macadamia</option>
+      <option value="44">Goose Berry</option>
+      <option value="45">Mangosteen</option>
+      <option value="46">Betel Leaf</option>
+      <option value="47">Black Pepper</option>
+      <option value="48">Soursop</option>
+      <option value="49">Loquat</option>
+      <option value="50">Mangosteen</option>
+      <option value="51">Malberry</option>
+      <option value="52">Natal Plum</option>
+      <option value="53">Cocoa</option>
+      <option value="54">Star Fruit</option>
+      <option value="55">Cashew</option>
+      <option value="56">Macademia Nut</option>
+      <option value="57">Kumquat</option>
+      <option value="58">Stone Apple</option>
+      <option value="59">Water Apple</option>
+      <option value="60">Tea Leaf</option>
+    </select>`;
+  const cellTree = row.insertCell();
+  cellTree.innerHTML = selectHTML;
+
+  // MFS
+  row.insertCell().innerHTML = `
+    <select id="mf">
+      <option value="">Select</option>
+      <option value="yes">Yes</option>
+      <option value="no">No</option>
+    </select>`;
+
+  // Age columns 0-5 with data attributes
+  for (let i = 0; i <= 5; i++) {
+    const ageInput = document.createElement('input');
+    ageInput.type = 'text';
+    ageInput.min = '0';
+    ageInput.max = '5';
+    ageInput.setAttribute('data-row-index', index);
+    ageInput.setAttribute('data-age-index', i);
+    ageInput.addEventListener('input', () => handleRateCalculation(row));
+    const cell = row.insertCell();
+    cell.appendChild(ageInput);
+  }
+
+  // Amount
+  const amtCell = row.insertCell();
+  amtCell.innerHTML = `<input type="text" id="amt_${index}" name="amt" readonly />`;
+
+  // Other fields
+  row.insertCell().innerHTML = `<input type="text" id="cidclaimant_${index}" />`;
+  row.insertCell().innerHTML = `<input type="text" id="claimant_${index}" />`;
+  row.insertCell().innerHTML = `<input type="text" id="contact_${index}" />`;
+  row.insertCell().innerHTML = `<input type="text" id="dk_${index}" />`;
+  row.insertCell().innerHTML = `<input type="text" id="enumerator_${index}" />`;
+  row.insertCell().innerHTML = `<input type="text" id="enumecontact_${index}" />`;
+  row.insertCell().innerHTML = `
+    <select id="group_${index}">
+      <option value="">Select</option>
+      <option value="1">Group 1</option>
+      <option value="2">Group 2</option>
+      <option value="3">Group 3</option>
+      <option value="4">Group 4</option>
+      <option value="5">Group 5</option>
+      <option value="6">Group 6</option>
+      <option value="7">Group 7</option>
+      <option value="8">Group 8</option>
+    </select>`;
+  row.insertCell().innerHTML = `
+    <select id="aoi_${index}" name="aoi_${index}">
+      <option value="0">Select a AoI</option>
+      <option value="1">Druk Jarung Chorten</option>
+      <option value="2">Kezang Doknga Shedrupling</option>
+      <option value="3">Gelephu Town Core</option>
+      <option value="4">Kangyur Labyrinth</option>
+      <option value="5">Airport Buffer</option>
+      <option value="6">Kurkulee</option>
+      <option value="7">Barshong GC</option>
+      <option value="8">108 Jangchub Chorten</option>
+      <option value="9">Dheyma</option>
+      <option value="10">Dewachen Gi Zhinkoe</option>
+      <option value="11">Druk Yoga Mindfulness Centre</option>
+      <option value="12">Kathok Zhithro Kilkhor</option>
+      <option value="13">Jampel Gyalpai Dangden</option>  
+      <option value="14">EastWest Highway</option> 
+       <option value="15">Jigmeling GolfCourse</option> 
+        <option value="16">Public Housing</option>  
+        <option value="17">Intrim Housing</option>   
+        <option value="18">Worker Domitory</option>  
+        <option value="19">Pema Ko</option> 
+
+    </select>`;
+  // Add buttons
+  const actionCell = row.insertCell();
+  actionCell.innerHTML = `
+    <button type="button" class="addRowBtn">Add Row</button>
+    <button type="button" class="deleteRowBtn">Delete</button>`;
+  // Event handlers
+  actionCell.querySelector('.addRowBtn').addEventListener('click', () => addNewRow());
+  actionCell.querySelector('.deleteRowBtn').addEventListener('click', () => deleteRow(row));
+
+  // Row click to set plotID
+  // row.addEventListener('click', () => {
+  //   const plotIDField = row.querySelector('input[id="plotID"]');
+  //   if (plotIDField) {
+  //     // Set only if plotID exists
+  //     plotIDField.value = plot.plotID || '';
+  //     currentPlotID = plot.plotID || '';
+  //   }
+  // });
+  attachFruitChangeListeners();
+}
+
+// Function to add new empty row
+function addNewRow() {
+  const tbody = document.querySelector('#plotsTable tbody');
+  const index = tbody.rows.length;
+
+  const row = tbody.insertRow();
+
+  // Sl. No.
+  row.insertCell().textContent = index + 1;
+
+  // // Plot ID - leave empty
+  const plotIDInput = document.createElement('input');
+  plotIDInput.type = 'text';
+  plotIDInput.value = ''; // Empty to avoid overwriting
+  plotIDInput.setAttribute('data-row-index', index);
+  plotIDInput.setAttribute('id', 'plotID');
+  row.insertCell().appendChild(plotIDInput);
+
+  // Rest similar to above
+  const selectHTML = `
+    <select name="fruitsname" class="fruitSelect">
+      <option value="">-- Select Fruit --</option>
+      <option value="1">Apple</option>
+      <option value="2">Lime</option>
+      <option value="3">Litchi</option>
+      <option value="4">Mango</option>
+      <option value="5">Olive</option>
+      <option value="6">Orange</option>
+      <option value="7">Papaya</option>
+      <option value="8">Peach</option>
+      <option value="9">Pear</option>
+      <option value="10">Plum</option>
+      <option value="11">Pomegranate</option>
+      <option value="12">Apricot</option>
+      <option value="13">Pomelo</option>
+      <option value="14">Tree Tomato</option>
+      <option value="15">Bamboo4</option>
+      <option value="16">Bamboo2</option>
+      <option value="17">Walnut</option>
+      <option value="18">Coconut</option>
+      <option value="19">Persimmon</option>
+      <option value="20">Passion fruit</option>
+      <option value="21">Tamerind</option>
+      <option value="22">Sapota</option>
+      <option value="23">Areca nut</option>
+      <option value="24">Grapes</option>
+      <option value="25">Sugarcane</option>
+      <option value="26">Pineapple</option>
+      <option value="27">Watermelon</option>
+      <option value="28">Coffee</option>
+      <option value="29">Hazelnut</option>
+      <option value="30">Kiwi</option>
+      <option value="31">Strawberry</option>
+      <option value="32">Fodder Trees</option>
+      <option value="33">Dragon Fruit</option>
+      <option value="34">Avocado</option>
+      <option value="35">Custard Apple/Sugar Apple</option>
+      <option value="36">Rambutan Litchi</option>
+      <option value="37">Moringa</option>
+      <option value="38">Banana</option>
+      <option value="39">Cardamom</option>
+      <option value="40">Guava</option>
+      <option value="41">Jackfruit</option>
+      <option value="42">Lemon</option>
+      <option value="43">Macadamia</option>
+      <option value="44">Goose Berry</option>
+      <option value="45">Mangosteen</option>
+      <option value="46">Betel Leaf</option>
+      <option value="47">Black Pepper</option>
+      <option value="48">Soursop</option>
+      <option value="49">Loquat</option>
+      <option value="50">Mangosteen</option>
+      <option value="51">Malberry</option>
+      <option value="52">Natal Plum</option>
+      <option value="53">Cocoa</option>
+      <option value="54">Star Fruit</option>
+      <option value="55">Cashew</option>
+      <option value="56">Macademia Nut</option>
+      <option value="57">Kumquat</option>
+      <option value="58">Stone Apple</option>
+      <option value="59">Water Apple</option>
+      <option value="60">Tea Leaf</option>
+    </select>`;
+  const cellTree = row.insertCell();
+  cellTree.innerHTML = selectHTML;
+
+  // MFS
+  row.insertCell().innerHTML = `
+    <select id="mf">
+      <option value="">Select</option>
+      <option value="yes">Yes</option>
+      <option value="no">No</option>
+    </select>`;
+
+  // Age columns 0-5
+  for (let i = 0; i <= 5; i++) {
+    const ageInput = document.createElement('input');
+    ageInput.type = 'text';
+    ageInput.min = '0';
+    ageInput.max = '5';
+    ageInput.setAttribute('data-row-index', index);
+    ageInput.setAttribute('data-age-index', i);
+    ageInput.addEventListener('input', () => handleRateCalculation(row));
+    const cell = row.insertCell();
+    cell.appendChild(ageInput);
+  }
+
+  // Amount
+  const amtCell = row.insertCell();
+  amtCell.innerHTML = `<input type="text" id="amt_${index}" name="amt" readonly />`;
+
+  // Other fields
+  row.insertCell().innerHTML = `<input type="text" id="cidclaimant_${index}" />`;
+  row.insertCell().innerHTML = `<input type="text" id="claimant_${index}" />`;
+  row.insertCell().innerHTML = `<input type="text" id="contact_${index}" />`;
+  row.insertCell().innerHTML = `<input type="text" id="dk_${index}" />`;
+  row.insertCell().innerHTML = `<input type="text" id="enumerator_${index}" />`;
+  row.insertCell().innerHTML = `<input type="text" id="enumecontact_${index}" />`;
+  row.insertCell().innerHTML = `
+    <select id="group_${index}">
+      <option value="">Select</option>
+      <option value="1">Group 1</option>
+      <option value="2">Group 2</option>
+      <option value="3">Group 3</option>
+      <option value="4">Group 4</option>
+      <option value="5">Group 5</option>
+      <option value="6">Group 6</option>
+      <option value="7">Group 7</option>
+      <option value="8">Group 8</option>
+    </select>`;
+  row.insertCell().innerHTML = `
+    <select id="aoi_${index}" name="aoi_${index}">
+      <option value="0">Select a AoI</option>
+      <option value="1">Druk Jarung Chorten</option>
+      <option value="2">Kezang Doknga Shedrupling</option>
+      <option value="3">Gelephu Town Core</option>
+      <option value="4">Kangyur Labyrinth</option>
+      <option value="5">Airport Buffer</option>
+      <option value="6">Kurkulee</option>
+      <option value="7">Barshong GC</option>
+      <option value="8">108 Jangchub Chorten</option>
+      <option value="9">Dheyma</option>
+      <option value="10">Dewachen Gi Zhinkoe</option>
+      <option value="11">Druk Yoga Mindfulness Centre</option>
+      <option value="12">Kathok Zhithro Kilkhor</option>
+      <option value="13">Jampel Gyalpai Dangden</option>  
+      <option value="14">EastWest Highway</option>  
+      <option value="15">Jigmeling GolfCourse</option> 
+      <option value="16">Public Housing</option>  
+       <option value="17">Intrim Housing</option>  
+      <option value="18">Worker Domitory</option>  
+       <option value="19">Pema Ko</option>  
+          
+    </select>`;
+  // Add buttons
+  const actionCell = row.insertCell();
+  actionCell.innerHTML = `
+    <button type="button" class="addRowBtn">Add Row</button>
+    <button type="button" class="deleteRowBtn">Delete</button>`;
+  // Event handlers
+  actionCell.querySelector('.addRowBtn').addEventListener('click', () => addNewRow());
+  actionCell.querySelector('.deleteRowBtn').addEventListener('click', () => deleteRow(row));
+
+  // Row click to set plotID
+  row.addEventListener('click', () => {
+    const plotIDField = row.querySelector('input[id="plotID"]');
+    if (plotIDField) {
+      plotIDField.value = plot.plotID || '';
+      currentPlotID = plot.plotID || '';
+    }
+  });
+  attachFruitChangeListeners();
+}
+
+// Function to delete a row
+function deleteRow(row) {
+  row.remove();
+}
+
+// Attach change event to all fruit dropdowns
+function attachFruitChangeListeners() {
+  document.querySelectorAll('.fruitSelect').forEach(select => {
+    select.removeEventListener('change', handleFruitChange);
+    select.addEventListener('change', handleFruitChange);
+  });
+}
+function handleFruitChange() {
+  const row = this.closest('tr');
+  handleRateCalculation(row);
+}
+
+// Handle change in age inputs
+function handleRateCalculation(row) {
+  const fruitSelect = row.querySelector('select[name="fruitsname"]');
+  const selectedFruitID = parseInt(fruitSelect.value);
+  let totalAmount = 0;
+
+  // Collect all age inputs in the row based on data attributes
+  const ageInputs = row.querySelectorAll('input[data-row-index]');
+  ageInputs.forEach(input => {
+    const ageIdx = parseInt(input.getAttribute('data-age-index'));
+    const ageVal = input.value.trim();
+    const ageNumber = ageVal === '' ? 0 : Number(ageVal);
+    if (isNaN(ageNumber) || ageNumber < 0) return; // skip invalid
+    const rate = getRate(selectedFruitID, ageIdx);
+    totalAmount += ageNumber * rate;
+  });
+
+  // Format and set amount
+  const amountNumber = Number(totalAmount);
+  const formattedAmount = isNaN(amountNumber) ? "0.00" : amountNumber.toFixed(2);
+  const amtInput = row.querySelector(`input[id^="amt_"]`);
+  if (amtInput) {
+    amtInput.value = formattedAmount;
+  }
+}
+
+// getRate with safety check
+function getRate(fruitID, age) {
+  if (!Array.isArray(fruitRates)) {
+    console.warn('fruitRates is not an array:', fruitRates);
+    return 0;
+  }
+  const fruit = fruitRates.find(f => f.ID == fruitID);
+  if (!fruit || age < 0 || age > 5) return 0;
+  return fruit['y' + age] || 0;
+}
+
+// Submit handler
+document.getElementById('submitBtn').addEventListener('click', async () => {
+  const dataToSend = [];
+  const tbody = document.querySelector('#plotsTable tbody');
+
+  for (let i = 0; i < tbody.rows.length; i++) {
+    const row = tbody.rows[i];
+    const rowData = {};
+
+    // plotID - get the value from input
+    const plotIDVal = row.querySelector(`input[id="plotID"]`)?.value.trim() || '';
+    rowData.plotID = plotIDVal;
+
+    // Fruitsname ID
+    const fruitSelect = row.querySelector('select[name="fruitsname"]');
+    rowData.fruitsnameID = fruitSelect ? fruitSelect.value : '';
+
+    // MFS
+    rowData.mfs = row.querySelector('select[id="mf"]') ? row.querySelector('select[id="mf"]').value : '';
+
+    // Collect ages based on data attributes
+    const ageInputs = row.querySelectorAll('input[data-row-index]');
+    const ages = [];
+    let agesValid = true;
+    for (let j = 0; j <= 5; j++) {
+      const ageInput = Array.from(ageInputs).find(input => parseInt(input.getAttribute('data-age-index')) === j);
+      const ageVal = ageInput ? ageInput.value.trim() : '';
+      const ageNumber = ageVal === '' ? null : Number(ageVal);
+      if (ageVal !== '' && (isNaN(ageNumber) || ageNumber < 0)) {
+        agesValid = false;
+        break;
+      }
+      ages.push(ageVal);
+    }
+
+    if (!agesValid) {
+      alert(`Invalid age input in row ${i + 1}`);
+      return;
+    }
+
+    rowData.ages = ages;
+
+    // Other fields
+    rowData.amount = row.querySelector(`input[id="amt_${i}"]`) ? row.querySelector(`input[id="amt_${i}"]`).value : '';
+    rowData.cidclaimant = row.querySelector(`#cidclaimant_${i}`) ? row.querySelector(`#cidclaimant_${i}`).value : '';
+    rowData.claimant = row.querySelector(`#claimant_${i}`) ? row.querySelector(`#claimant_${i}`).value : '';
+    rowData.contact = row.querySelector(`#contact_${i}`) ? row.querySelector(`#contact_${i}`).value : '';
+    rowData.dk = row.querySelector(`#dk_${i}`) ? row.querySelector(`#dk_${i}`).value : '';
+    rowData.enumerator = row.querySelector(`#enumerator_${i}`) ? row.querySelector(`#enumerator_${i}`).value : '';
+    rowData.enumecontact = row.querySelector(`#enumecontact_${i}`) ? row.querySelector(`#enumecontact_${i}`).value : '';
+    rowData.groupNo = row.querySelector(`#group_${i}`) ? row.querySelector(`#group_${i}`).value : '';
+    rowData.aoI = row.querySelector(`#aoi_${i}`) ? row.querySelector(`#aoi_${i}`).value : '';
+
+    dataToSend.push(rowData);
+  }
+
+  // Send data
+  try {
+    const res = await fetch('/submit-pbfruitsnew', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: dataToSend })
+    });
+    const result = await res.json();
+    if (result.status === 'success') {
+      document.getElementById('response').innerHTML = '<p style="color:green;">Data submitted successfully!</p>';
+    } else {
+      document.getElementById('response').innerHTML = '<p style="color:red;">Error: ' + result.message + '</p>';
+    }
+  } catch (err) {
+    document.getElementById('response').innerHTML = '<p style="color:red;">Submission failed.</p>';
+    console.error('Submission error:', err);
+  }
+});
+
+// Back button
+document.getElementById('submitBack').addEventListener('click', () => {
+  window.location.href = 'main.html';
+});
+</script>
+</body>
+</html>

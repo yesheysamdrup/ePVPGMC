@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Land Ownership Summary</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="container mt-4">
+
+    <h2 class="text-center mb-4">Land Ownership Summary</h2>
+    <div class="text-center mt-3">
+        <button class="btn btn-success" onclick="exportData('csv')">Export as CSV</button>
+        <button class="btn btn-primary" onclick="exportData('excel')">Export as Excel</button>
+        <button class="btn btn-danger" onclick="exportData('pdf')">Export as PDF</button>
+    </div>    
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>
+                    Ownership Type
+                    <div class="dropdown d-inline">
+                        <button class="btn btn-light dropdown-toggle" type="button" id="ownershipTypeDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            Filter
+                        </button>
+                        <ul class="dropdown-menu" aria-labelledby="ownershipTypeDropdown" id="ownershipTypeFilter">
+                            <li><a class="dropdown-item" href="#" onclick="setOwnershipType('')">All</a></li>
+                            <!-- Options will be populated from the data -->
+                        </ul>
+                    </div>
+                </th>
+                <th>
+                    Land Use Type
+                    <div class="dropdown d-inline">
+                        <button class="btn btn-light dropdown-toggle" type="button" id="landUseTypeDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            Filter
+                        </button>
+                        <ul class="dropdown-menu" aria-labelledby="landUseTypeDropdown" id="landUseTypeFilter">
+                            <li><a class="dropdown-item" href="#" onclick="setLandUseType('')">All</a></li>
+                            <!-- Options will be populated from the data -->
+                        </ul>
+                    </div>
+                </th>
+                <th>Total Plots (Nos.)</th>
+                <th>Total Area (ac)</th>
+                <th>Graphs</th>
+            </tr>
+        </thead>
+        <tbody id="data-table-body">
+            <!-- Data will be inserted here dynamically -->
+        </tbody>
+    </table>
+    <button type="button" id="submitBack" class="btn btn-secondary">HOME</button>
+
+    <script>
+        let allData = []; // Store all fetched data here
+        let ownershipTypes = new Set(); // Store unique ownership types
+        let landUseTypes = new Set(); // Store unique land use types
+        let selectedOwnershipType = ""; // Store selected ownership type
+        let selectedLandUseType = ""; // Store selected land use type
+
+        // Fetch data from the server
+        fetch("/getOwnershipData")
+            .then(response => response.json())
+            .then(data => {
+                allData = data; // Save all data for filtering
+
+                // Collect unique ownership and land use types
+                allData.forEach(row => {
+                    ownershipTypes.add(row.OwnershipType);
+                    landUseTypes.add(row.LandUseType);
+                });
+
+                populateFilters(); // Populate the dropdown filters
+                populateTable(allData); // Populate the table with initial data
+            })
+            .catch(error => console.error("Error fetching data:", error));
+
+        // Populate dropdowns with unique ownership and land use types
+        function populateFilters() {
+            const ownershipFilter = document.getElementById("ownershipTypeFilter");
+            const landUseFilter = document.getElementById("landUseTypeFilter");
+
+            // Populate ownership types
+            ownershipTypes.forEach(type => {
+                const listItem = document.createElement("li");
+                listItem.innerHTML = `<a class="dropdown-item" href="#" onclick="setOwnershipType('${type}')">${type}</a>`;
+                ownershipFilter.appendChild(listItem);
+            });
+
+            // Populate land use types
+            landUseTypes.forEach(type => {
+                const listItem = document.createElement("li");
+                listItem.innerHTML = `<a class="dropdown-item" href="#" onclick="setLandUseType('${type}')">${type}</a>`;
+                landUseFilter.appendChild(listItem);
+            });
+        }
+
+        // Set the selected ownership type and reset the selected land use type
+        function setOwnershipType(type) {
+            selectedOwnershipType = type;
+            filterTable(); // Apply filtering
+        }
+
+        // Set the selected land use type
+        function setLandUseType(type) {
+            selectedLandUseType = type;
+            filterTable(); // Apply filtering
+        }
+
+        // Populate the table with data
+        function populateTable(data) {
+            const tableBody = document.getElementById("data-table-body");
+            tableBody.innerHTML = ""; // Clear existing rows
+
+            let totalPlots = 0;
+            let totalArea = 0;
+
+            // Loop through the data and insert it into the table
+            data.forEach((row, index) => {
+                const tableRow = document.createElement("tr");
+                const canvasId = `chart${index}`;
+
+                tableRow.innerHTML = `
+                    <td>${row.OwnershipType}</td>
+                    <td>${row.LandUseType}</td>
+                    <td>${row.TotalPlots}</td>
+                    <td>${row.TotalArea.toFixed(3)}</td>
+                    <td><canvas id="${canvasId}" width="100" height="50"></canvas></td>
+                `;
+                tableBody.appendChild(tableRow);
+
+                // Create chart using Chart.js
+                const ctx = document.getElementById(canvasId);
+                new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Plots', 'Area'],
+                        datasets: [{
+                            label: '#',
+                            data: [row.TotalPlots, row.TotalArea],
+                            backgroundColor: [
+                                'rgba(75, 192, 192, 0.6)',
+                                'rgba(153, 102, 255, 0.6)'
+                            ],
+                        }]
+                    },
+                    options: {
+                        responsive: false,
+                        scales: {
+                            x: {
+                                stacked: true // Stack the bars
+                            },
+                            y: {
+                                beginAtZero: true
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false // Hide the legend for compactness
+                            }
+                        }
+                    }
+                });
+
+                // Accumulate total values
+                totalPlots += row.TotalPlots;
+                totalArea += row.TotalArea;
+            });
+
+            // Add total row at the end
+            const totalRow = document.createElement("tr");
+            totalRow.classList.add("fw-bold", "table-warning");
+            totalRow.innerHTML = `
+                <td colspan="2" class="text-center">Total</td>
+                <td>${totalPlots}</td>
+                <td>${totalArea.toFixed(3)}</td>
+                <td></td>
+            `;
+            tableBody.appendChild(totalRow);
+        }
+
+        // Filter table by ownership type and land use type based on selected values
+        function filterTable() {
+            let filteredData = allData;
+
+            // Filter based on ownership type if it is selected
+            if (selectedOwnershipType) {
+                filteredData = filteredData.filter(row => row.OwnershipType === selectedOwnershipType);
+            }
+
+            // Filter based on land use type if it is selected
+            if (selectedLandUseType) {
+                filteredData = filteredData.filter(row => row.LandUseType === selectedLandUseType);
+            }
+
+            // Populate table with filtered data
+            populateTable(filteredData);
+        }
+
+        // Download option    
+        function exportData(format) {
+            window.location.href = `/exportOwnership/${format}`; // Calls the backend export route
+        }
+
+        // Home button
+        document.getElementById('submitBack').addEventListener('click', function () {
+            window.location.href = 'main.html'; // Replace with your actual target URL
+        });
+    </script>
+
+    <!-- Bootstrap JS for dropdown functionality -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

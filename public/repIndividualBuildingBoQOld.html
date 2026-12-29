@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Individual Building Report - BoQ</title>
+<link rel="stylesheet" href="styles.css" />
+<style>
+/* Your CSS styles (same as original) */
+
+body {
+  font-family: Arial, sans-serif;
+  line-height: 1.6;
+  margin: 20px;
+  background-color: #f4f4f4;
+}
+.container {
+  max-width: 900px;
+  margin: auto;
+  background: #fff;
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+h1, h2, h3 {
+  color: #333;
+  border-bottom: 2px solid #eee;
+  padding-bottom: 5px;
+  margin-top: 20px;
+}
+.input-section {
+  margin-bottom: 20px;
+  padding: 15px;
+  background-color: #e9e9e9;
+  border-radius: 5px;
+}
+.input-section label {
+  margin-right: 10px;
+  font-weight: bold;
+}
+.input-section input[type="text"] {
+  padding: 8px;
+  margin-right: 10px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+}
+.input-section button {
+  padding: 8px 15px;
+  background-color: #5cb85c;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1em;
+}
+.input-section button:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}
+.input-section button:hover:not(:disabled) {
+  background-color: #4cae4c;
+}
+#errorMessage {
+  color: #d9534f;
+  font-weight: bold;
+  margin-top: 10px;
+}
+#ownerDataSection {
+  margin-top: 20px;
+  border: 1px solid #ddd;
+  padding: 15px;
+  border-radius: 5px;
+  background-color: #f9f9f9;
+}
+.data-item {
+  margin-bottom: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px dotted #ccc;
+}
+.data-item:last-child {
+  border-bottom: none;
+}
+.data-item label {
+  font-weight: bold;
+  display: inline-block;
+  width: 180px;
+  margin-right: 10px;
+  vertical-align: top;
+}
+.data-item span {
+  display: inline-block;
+  max-width: calc(100% - 200px);
+  vertical-align: top;
+}
+#sitePhoto img {
+  max-width: 300px;
+  height: auto;
+  display: block;
+  margin-top: 10px;
+  border: 1px solid #ddd;
+  padding: 5px;
+  background-color: #fff;
+}
+.structure-details {
+  margin-top: 20px;
+  padding: 15px;
+  border: 1px solid #cce5ff;
+  background-color: #eef7ff;
+  border-radius: 5px;
+  margin-bottom: 20px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 15px;
+  margin-bottom: 15px;
+}
+th, td {
+  border: 1px solid #ddd;
+  padding: 10px;
+  text-align: left;
+}
+th {
+  background-color: #f2f2f2;
+  font-weight: bold;
+}
+tr:nth-child(even) {
+  background-color: #f9f9f9;
+}
+tr:hover {
+  background-color: #e9e9e9;
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+<div class="container">
+<h1>Individual Building Report - BoQ</h1>
+
+<div class="input-section">
+  <label for="cidInput">Enter CID:</label>
+  <input type="text" id="cidInput" placeholder="e.g., 12345678901" />
+  <button id="fetchBtn" disabled>Fetch Data</button>
+  <div id="errorMessage"></div>
+</div>
+
+<div id="ownerDataSection" style="display: none;">
+  <h2>A] General information of the owner:</h2>
+  <div class="data-item"><label>Name of the owner:</label><span id="ownerName"></span></div>
+  <div class="data-item"><label>CID:</label><span id="ownerCid"></span></div>
+  <div class="data-item"><label>Plot ID:</label><span id="ownerPlotId"></span></div>
+  <div class="data-item"><label>Contact No:</label><span id="ownerContact"></span></div>
+  <div class="data-item"><label>Number of Structures:</label><span id="numStructures"></span></div>
+  <div class="data-item"><label>Group No:</label><span id="groupNo"></span></div>
+
+  <div id="sitePhoto" class="data-item">
+    <p><label>Site Photo:</label><span>Not available</span></p>
+  </div>
+
+  <!-- Section B: Building details: show only once -->
+  <div id="buildingDetailsSection"></div>
+
+  <!-- Structures will be dynamically added here -->
+  <div id="structuresSection"></div>
+
+  <div class="data-item">
+    <label for="preparedBy">Prepared By:</label>
+    <span id="preparedBy"></span>
+    <textarea id="preparedby" name="preparedby" rows="8" cols="60"></textarea>
+  </div>
+
+  <div id="downloadSection" style="text-align: center; margin-top: 20px;">
+    <button onclick="printReport()">Print Report</button>
+    <button type="button" id="submitBack">HOME</button>
+  </div>
+</div>
+</div> <!-- /container -->
+
+<script>
+let API_URL;
+
+// Fetch config URL
+async function fetchConfig() {
+  try {
+    const response = await fetch('/config');
+    if (!response.ok) throw new Error(`Failed to load config: ${response.status} ${response.statusText}`);
+    const data = await response.json();
+    API_URL = data.BASE_URL;
+    document.querySelector('.input-section button').disabled = false;
+  } catch (error) {
+    console.error("Failed to fetch config:", error);
+    alert("Failed to initialize API URL. Please check the server.");
+    document.querySelector('.input-section button').disabled = true;
+  }
+}
+
+async function fetchOwnerData() {
+  if (!API_URL) {
+    console.error("API_URL not set");
+    document.getElementById('errorMessage').textContent = 'API initialization failed.';
+    return;
+  }
+
+  const cid = document.getElementById('cidInput').value.trim();
+  const errorMsg = document.getElementById('errorMessage');
+  const ownerSection = document.getElementById('ownerDataSection');
+  const structuresDiv = document.getElementById('structuresSection');
+  const buildingDetailsDiv = document.getElementById('buildingDetailsSection');
+  const preparedBySpan = document.getElementById('preparedBy');
+
+  errorMsg.textContent = '';
+  ownerSection.style.display = 'none';
+  structuresDiv.innerHTML = '';
+  buildingDetailsDiv.innerHTML = '';
+  preparedBySpan.textContent = '';
+
+  // Reset owner info display
+  document.getElementById('ownerName').textContent = 'N/A';
+  document.getElementById('ownerCid').textContent = 'N/A';
+  document.getElementById('ownerPlotId').textContent = 'N/A';
+  document.getElementById('ownerContact').textContent = 'N/A';
+  document.getElementById('numStructures').textContent = 'N/A';
+  document.getElementById('groupNo').textContent = 'N/A';
+  document.getElementById('sitePhoto').innerHTML = `<p><label>Site Photo:</label><span>Not available</span></p>`;
+
+  if (!cid) {
+    errorMsg.textContent = 'Please enter a CID.';
+    document.getElementById('cidInput').focus();
+    return;
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/fetch-data-IB-boq`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cid: cid })
+    });
+    if (!response.ok) {
+      let errMsg = `Error: ${response.status} ${response.statusText}`;
+      try {
+        const errData = await response.json();
+        errMsg = errData.message || errData.error || JSON.stringify(errData);
+      } catch (_) {}
+      errorMsg.textContent = `Failed to fetch data: ${errMsg}`;
+      return;
+    }
+    const data = await response.json();
+
+    if (!data || (!data.owner_name && (!data.structures || data.structures.length === 0))) {
+      errorMsg.textContent = 'No data found for the provided CID.';
+      return;
+    }
+
+    // Populate owner info
+    document.getElementById('ownerName').textContent = data.owner_name || 'N/A';
+    document.getElementById('ownerCid').textContent = data.cid || 'N/A';
+    document.getElementById('ownerPlotId').textContent = data.plotid || 'N/A';
+    document.getElementById('ownerContact').textContent = data.contact || 'N/A';
+    document.getElementById('numStructures').textContent = data.numberosStructures != null ? data.numberosStructures : 'N/A';
+    document.getElementById('groupNo').textContent = data.groupNo || 'N/A';
+
+    // Site photo
+    const sitePhotoDiv = document.getElementById('sitePhoto');
+    sitePhotoDiv.innerHTML = '';
+    if (data.structures && data.structures.length > 0 && data.structures[0].photopath) {
+      sitePhotoDiv.innerHTML = `<p><label>Site Photo:</label></p><img src="${data.structures[0].photopath}" alt="Site Photo" />`;
+    } else {
+      sitePhotoDiv.innerHTML = `<p><label>Site Photo:</label><span>Not available</span></p>`;
+    }
+
+    // Show building details once
+    if (data.building_name || data.building_description || data.building_type) {
+      const sectionBHTML = `
+<h3>B] Details/specification of the building:</h3>
+<div class="data-item"><label>Name of structure:</label><span>${data.building_name || '(Not available in data)'}</span></div>
+<div class="data-item"><label>Description:</label><span>${data.building_description || '(Not available in data)'}</span></div>
+<div class="data-item"><label>Type of structure:</label><span>${data.building_type || '(Not available in data)'}</span></div>
+`;
+      document.getElementById('buildingDetailsSection').innerHTML = sectionBHTML;
+    } else {
+      document.getElementById('buildingDetailsSection').innerHTML = '';
+    }
+
+    // Array to hold all cost items from all structures
+    let allCostItems = [];
+
+    // Loop through structures
+    if (data.structures && data.structures.length > 0) {
+      data.structures.forEach(structure => {
+        // Build structure-specific info
+        const getVal = (val) => val != null && val !== '' ? val : '<span class="placeholder">(Not available in data)</span>';
+
+        // Structure details display
+        const structureDiv = document.createElement('div');
+        structureDiv.className = 'structure-details';
+
+        structureDiv.innerHTML = `
+<h3>B] Details/specification of the building (Structure ID: ${getVal(structure.structureId)}):</h3>
+<div class="data-item"><label>Name of structure:</label><span>${getVal(structure.structure_name)}</span></div>
+<div class="data-item"><label>Description:</label><span>${getVal(structure.structureDescription)}</span></div>
+<div class="data-item"><label>Type of structure:</label><span>${getVal(structure.StructureType)}</span></div>
+<div class="data-item"><label>Electrical Works:</label><span>${getVal(structure.electricalworks)}</span></div>
+<div class="data-item"><label>Total Cost:</label><span>${getVal(structure.totalcost)}</span></div>
+<div class="data-item"><label>Cost Index:</label><span>${getVal(structure.costindex)}</span></div>
+<div class="data-item"><label>Deduction:</label><span>${getVal(structure.deduction)}</span></div>
+<div class="data-item"><label>Reason Deduction:</label><span>${getVal(structure.reasondeduction)}</span></div>
+<div class="data-item"><label>Final Structure Value:</label><span>${getVal(structure.finalvaluestructure)}</span></div>
+
+<h3>C] Calculation of the Cost:</h3>
+<h4>Total Cost:</h4>
+<table>
+<thead>
+<tr>
+<th>Item Code</th><th>Unit</th><th>Number</th><th>Length</th><th>Width</th><th>Height</th><th>Qty</th><th>Rate</th><th>TotalCost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>${getVal(structure.itemCode)}</td>
+<td>${getVal(structure.unit)}</td>
+<td>${getVal(structure.no)}</td>
+<td>${getVal(structure.length)}</td>
+<td>${getVal(structure.width)}</td>
+<td>${getVal(structure.height)}</td>
+<td>${getVal(structure.qty)}</td>
+<td>${getVal(structure.rate)}</td>
+<td>${getVal(structure.total)}</td>
+</tr>
+</tbody>
+</table>
+<p><label>Total Area:</label><span>${getVal(structure.total)} (Based on the last calculated area)</span></p>
+
+<h3>D] Cost Estimation/valuation (Nu.):</h3>
+<p><span>${getVal(structure.totalcost)}</span></p>
+
+<h3>D] Cost Estimation/valuation after adjustment (Nu.):</h3>
+<p><label>Cost Adjusted:</label><span>${getVal(structure.finalvaluestructure)}</span></p>
+`;
+
+        // Append structure details
+        document.getElementById('structuresSection').appendChild(structureDiv);
+
+        // Collect cost items for the consolidated table
+        const lengthVal = structure.length;
+        const widthVal = structure.width;
+        const heightVal = structure.height;
+        const qtyVal = structure.qty;
+        const rateVal = structure.rate;
+        const totalVal = structure.total;
+
+        allCostItems.push({
+          itemCode: structure.itemCode,
+          unit: structure.unit,
+          no: structure.no,
+          length: lengthVal,
+          width: widthVal,
+          height: heightVal,
+          qty: qtyVal,
+          rate: rateVal,
+          total: totalVal
+        });
+      });
+    } else {
+      document.getElementById('structuresSection').innerHTML = '<p>No structure data found for this owner.</p>';
+    }
+
+    // After processing all structures, create a single consolidated "Calculation of the Cost"
+    if (allCostItems.length > 0) {
+      let tableHTML = `
+<h3>C] Calculation of the Cost (Total for all structures):</h3>
+<table>
+<thead>
+<tr>
+<th>Item Code</th><th>Unit</th><th>Number</th><th>Length</th><th>Width</th><th>Height</th><th>Qty</th><th>Rate</th><th>TotalCost</th>
+</tr>
+</thead>
+<tbody>`;
+      let grandTotal = 0;
+      allCostItems.forEach(item => {
+        const length = parseFloat(item.length);
+        const width = parseFloat(item.width);
+        const height = parseFloat(item.height);
+        const qty = parseFloat(item.qty);
+        const rate = parseFloat(item.rate);
+        const total = parseFloat(item.total);
+        if (!isNaN(total)) grandTotal += total;
+        tableHTML += `
+<tr>
+<td>${item.itemCode || ''}</td>
+<td>${item.unit || ''}</td>
+<td>${item.no || ''}</td>
+<td>${isNaN(length) ? item.length : length.toFixed(2)}</td>
+<td>${isNaN(width) ? item.width : width.toFixed(2)}</td>
+<td>${isNaN(height) ? item.height : height.toFixed(2)}</td>
+<td>${isNaN(qty) ? item.qty : qty.toFixed(2)}</td>
+<td>${isNaN(rate) ? item.rate : rate.toFixed(2)}</td>
+<td>${isNaN(total) ? item.total : total.toFixed(2)}</td>
+</tr>`;
+      });
+      // Total row
+      tableHTML += `
+<tr>
+<td colspan="8" style="text-align:right; font-weight:bold;">Grand Total:</td>
+<td>${grandTotal.toFixed(2)}</td>
+</tr></tbody></table>`;
+
+      // Insert the table after the structures section
+      document.getElementById('structuresSection').insertAdjacentHTML('afterend', tableHTML);
+    }
+
+    // Show owner info
+    document.getElementById('ownerDataSection').style.display = 'block';
+
+  } catch (err) {
+    console.error('Error fetching data:', err);
+    document.getElementById('errorMessage').textContent = 'An error occurred while fetching data.';
+  }
+}
+
+function printReport() {
+  window.print();
+}
+
+document.getElementById('submitBack').addEventListener('click', () => {
+  window.location.href = 'main.html'; // replace with your actual home URL
+});
+
+window.addEventListener('load', () => {
+  fetchConfig();
+  document.querySelector('.input-section button').addEventListener('click', fetchOwnerData);
+});
+</script>
+</body>
+</html>

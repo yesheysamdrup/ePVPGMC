@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compensation Report</title>
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        table, th, td {
+            border: 1px solid black;
+        }
+        th, td {
+            padding: 8px;
+            text-align: left;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Compensation Report</h1>
+
+    <!-- Form to select fields -->
+    <form id="fields-form">
+        <label><input type="checkbox" name="fields" value="c.plotid"> Plot ID</label><br>
+        <label><input type="checkbox" name="fields" value="ct.comtype"> Compensation Type</label><br>
+        <label><input type="checkbox" name="fields" value="c.subjacentlandotherdz"> Subjacent Land</label><br>
+        <label><input type="checkbox" name="fields" value="c.entireportion"> Entire Portion</label><br>
+        <label><input type="checkbox" name="fields" value="dz.dzongkhag"> Dzongkhag</label><br>
+        <label><input type="checkbox" name="fields" value="m.ownerName"> Owner Name</label><br>
+        <button type="submit">Generate Report</button>
+    </form>
+
+    <h2>Report Results</h2>
+    <table id="report-table">
+        <thead>
+            <tr>
+                <!-- Headers will be populated dynamically -->
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Data will be populated dynamically -->
+        </tbody>
+    </table>
+
+    <script>
+       // Example of populating selectedFields from checkboxes
+       document.addEventListener("DOMContentLoaded", function() {
+    const form = document.getElementById('fields-form');
+    
+    // Check if the form exists to avoid the null error
+    if (form) {
+        form.addEventListener('submit', function(event) {
+            event.preventDefault(); // Prevent form submission
+
+            let selectedFields = [];
+            const checkboxes = document.querySelectorAll('input[name="fields"]:checked'); // Get selected checkboxes
+
+            checkboxes.forEach(checkbox => {
+                selectedFields.push(checkbox.value); // Push selected values to selectedFields array
+            });
+
+            console.log('Selected fields:', selectedFields);
+
+            if (selectedFields.length > 0) {
+                // Proceed with your fetch logic here...
+                fetch('/generate-report', {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ fields: selectedFields })
+})
+.then(response => {
+    console.log("Raw response:", response);
+    
+    // Check if the response is okay before parsing as JSON
+    if (!response.ok) {
+        throw new Error(`HTTP error! Status: ${response.status}`);
+    }
+
+    return response.text();  // Use .text() to inspect the raw response first
+})
+.then(responseText => {
+    console.log("Raw response text:", responseText);
+    
+    try {
+        const data = JSON.parse(responseText);  // Parse the response as JSON
+        console.log("Parsed response data:", data);
+        
+        if (data.error) {
+            alert('Error: ' + data.error);
+        } else {
+            // Handle the data as needed
+        }
+    } catch (error) {
+        console.error('Error parsing JSON:', error);
+        alert('Error fetching the report: The response could not be parsed as JSON.');
+    }
+})
+.catch(error => {
+    console.error('Error fetching report:', error);
+    alert('Error fetching the report');
+});
+
+            } else {
+                alert('Please select at least one field!');
+            }
+        });
+    } else {
+        console.error('Form element with id "field-form" not found!');
+    }
+});
+
+    </script>
+
+</body>
+</html>

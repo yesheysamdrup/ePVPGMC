@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAS Fodder</title>
+    <style>
+        /* Basic reset */
+        body, h1, h2, form, table {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Body styling */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 30px;
+            color: #34495e;
+            font-size: 1.3em;
+        }
+
+        /* Form Styling */
+        form {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        input[type="text"],
+        select,
+        input[type="radio"] {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        input[type="radio"] {
+            width: auto;
+            display: inline-block;
+        }
+
+        .radio-label {
+            margin-right: 15px;
+        }
+        .radio-group {
+            display: flex; /* Use flexbox for horizontal alignment */
+            align-items: center; /* Center items vertically */
+            margin: 10px 0; /* Space out the groups vertically */
+            margin-bottom: 20px; /* Add space between radio groups and buttons */
+            }
+
+            .radio-group input[type="radio"] {
+                margin-right: 10px; /* Space between the radio button and label */
+            }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Table styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #2c3e50;
+            color: white;
+        }
+
+        td {
+            background-color: #ecf0f1;
+        }
+
+        /* Response message styling */
+        #response {
+            margin-top: 20px;
+            padding: 10px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+    </style>
+</head>
+<body>
+<h1>Enter CID of Plot owner to Fetch Thram Details</h1>
+<form id="cidForm">
+    <label for="cid">CID:</label>
+    <input type="text" id="cid" name="cid" required>
+    <button type="submit">Fetch Data</button>
+</form>
+
+<h2>Thram Details (Click on Plot you want to capture the survey for FODDER):</h2>
+<table id="plotsTable">
+    <thead>
+        <tr>
+            <th>CID</th>
+            <th>Owner Name</th>
+            <th>Plot ID</th>
+            <th>Land Type</th>
+            <th>TOS_Area</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<h2>Property e-Valuation Portal - FODDER:</h2>
+<form id="plotDetailsForm">
+    <!-- Plot ID -->
+    <label for="plotID">1. Plot ID:</label>
+    <input type="text" id="plotID" name="plotID" readonly>
+
+    <!-- Fodder Type -->
+    <div>
+        <label>2. Fodder Type:</label>
+        <select id="foddert">
+            <option value="0">Select Type</option>
+            <option value="1">Nebaro</option>
+            <option value="2">Lepay</option>
+            <option value="3">Khasray</option>
+            <option value="5">Barahar</option>
+            <option value="6">Khaneo</option>
+            <option value="7">Kabro</option>
+            <option value="10">Swami</option>
+            <option value="12">Napier</option>
+            <option value="13">Ruzi</option>
+            <option value="14">Cows Food</option>
+            <option value="15">Kharu</option>
+            <option value="16">Tshakushing</option>
+        </select>
+    </div>
+
+    <!-- Fodder Area -->
+    <label for="farea">3. Fodder Area:</label>
+    <input type="text" id="farea" name="farea" oninput="validateAndCalculate()">
+
+    <!-- Fodder Count -->
+    <label for="foddercount">4. Fodder Count:</label>
+    <input type="text" id="foddercount" name="foddercount" oninput="calculateAmount()">
+
+    <!-- Owner/Tenant -->
+    <label>5. Are you?</label>
+    <select id="ot">
+        <option value=" ">Select</option>
+        <option value="yes">Owner</option>
+        <option value="No">Tenant</option>
+    </select>
+
+    <!-- CID for Tenant -->
+    <div id="cidcon1">
+        <label for="tcid">6. Owner/ Tenant CID:</label>
+        <input type="text" id="tcid" name="tcid">
+        <label for="tcontact">7. Claimant:</label>
+        <input type="text" id="claimant" name="claimant">
+        <label for="tcontact">8. Owner/ Tenant Contact:</label>
+        <input type="text" id="tcontact" name="tcontact">
+        <label for="tdkacc">9. Owner/ Tenant DK Account No.:</label>
+        <input type="text" id="tdkacc" name="tdkacc">
+    </div>
+
+    <!-- Rate -->
+    <label>10. Rate</label>
+    <input type="text" id="rate" name="rate" oninput="calculateAmount()">
+
+    <!-- Amount -->
+    <label>11. Amount</label>
+    <input type="text" id="amt" name="amt" readonly>
+
+    <label>12. Enumerator</label>
+    <input type="text" id="enumerator" name="enumerator" ><br>
+      <label>13. Enumerator Contact</label>
+    <input type="text" id="enumeratorC" name="enumeratorC" ><br>
+    
+    <label for="aoi">14. AoI:</label>
+         <select id="aoi" name="aoi">
+            <option value="0">Select a AoI</option>
+            <option value="1">Druk Jarung Chorten</option>
+            <option value="2">Kezang Doknga Shedrupling</option>
+            <option value="3">Gelephu Town Core</option>
+            <option value="4">Kangyur Labyrinth</option>
+            <option value="5">Airport Buffer</option>
+            <option value="6">Kurkulee</option>
+            <option value="7">Barshong GC</option>
+            <option value="8">108 Jangchub Chorten</option>
+            <option value="9">Dheyma</option>
+            <option value="10">Dewachen Gi Zhinkoe</option>
+            <option value="11">Druk Yoga Mindfulness Centre</option>
+            <option value="12">Kathok Zhithro Kilkhor</option>
+            <option value="13">Jampel Gyalpai Dangden</option>  
+            <option value="14">EastWest Highway</option>  
+             <option value="15">Jigmeling GolfCourse</option>   
+             <option value="16">Public Housing</option>   
+              <option value="17">Intrim Housing</option>   
+            <option value="18">Worker Domitory</option>   
+             <option value="19">Pema Ko</option>   
+            
+    </select>
+
+    <!-- Survey Team -->
+    <label>15. Survey Team:</label>
+    <select id="team">
+        <option value="1">Team 1</option>
+        <option value="2">Team 2</option>
+        <option value="3">Team 3</option>
+        <option value="4">Team 4</option>
+        <option value="5">Team 5</option>
+        <option value="6">Team 6</option>
+        <option value="7">Team 7</option>
+        <option value="8">Team 8</option>
+    </select>
+
+    <!-- Buttons -->
+    <button type="button" id="submitBtn">Submit Data</button>
+    <button type="button" id="submitBack">HOME</button>
+
+    <!-- Response Message -->
+    <div id="response"></div>
+</form>
+
+<script>
+let API_URL = 'https://epropertyvaluation.gmc.bt'; // Default, will be overridden
+
+async function fetchConfig() {
+    try {
+        const response = await fetch('/config');
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        const data = await response.json();
+        API_URL = data.BASE_URL;
+        console.log(`API URL set to: ${API_URL}`);
+    } catch (error) {
+        console.error("Failed to fetch API config:", error);
+        alert("Failed to initialize API URL.");
+    }
+}
+
+fetchConfig().then(() => {
+    // Fetch Data on CID submit
+    document.getElementById("cidForm").addEventListener("submit", async function (event) {
+        event.preventDefault();
+        const cid = document.getElementById("cid").value.trim();
+        if (!cid) { alert("Please enter a CID."); return; }
+
+        try {
+            const response = await fetch(`${API_URL}/fetch-data`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ cid }),
+            });
+            const data = await response.json();
+            if (data.status === 'success') {
+                const tbody = document.getElementById('plotsTable').getElementsByTagName('tbody')[0];
+                tbody.innerHTML = '';
+                data.data.plots.forEach(plot => {
+                    const row = tbody.insertRow();
+                    row.insertCell(0).textContent = data.data.cid;
+                    row.insertCell(1).textContent = data.data.name;
+                    row.insertCell(2).textContent = plot.plotID;
+                    row.insertCell(3).textContent = plot.landType;
+                    row.insertCell(4).textContent = plot.tos_area;
+                    row.addEventListener('click', function () {
+                        document.getElementById('plotID').value = plot.plotID;
+                        // Reset fodder inputs and amount
+                        document.getElementById('farea').value = '';
+                        document.getElementById('foddercount').value = '';
+                        document.getElementById('amt').value = '';
+                        // Store TOS_Area for validation
+                        currentTosArea = parseFloat(plot.tos_area);
+                        // Trigger validation to check if fodder area exceeds TOS_Area
+                        validateAndCalculate();
+                    });
+                });
+            } else {
+                alert('Error: ' + data.message);
+            }
+        } catch (error) {
+            console.error("Error fetching data:", error);
+            alert("Failed to fetch data.");
+        }
+    });
+});
+
+// Submit data
+document.getElementById("submitBtn").addEventListener("click", async function () {
+    const formData = {
+        plotID: getValue('plotID'),
+        foddert: getValue('foddert'),
+        farea: getValue('farea'),
+        foddercount: getValue('foddercount'),
+        ot: getCheckedValue('ot'),
+        tcid: getValue('tcid'),
+        claimant: getValue('claimant'),
+        tcontact: getValue('tcontact'),
+        tdkacc: getValue('tdkacc'),
+        rate: getValue('rate'),
+        amt: getValue('amt'),
+        enumerator: getValue('enumerator'),
+        enumeratorC: getValue('enumeratorC'),
+        aoi: getValue('aoi'),
+        team: getValue('team')
+    };
+    if (!formData.plotID) {
+        alert("Plot ID is required. Please click a plot above.");
+        return;
+    }
+    try {
+        const response = await fetch(`${API_URL}/submit-pbfodder`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(formData),
+        });
+        const result = await response.json();
+        document.getElementById("response").innerHTML = `<p style="color: ${result.status === "success" ? "green" : "red"};">${result.message}</p>`;
+        if (result.status === "success") {
+            document.getElementById("plotDetailsForm").reset();
+        }
+    } catch (error) {
+        console.error("Error submitting data:", error);
+        alert("Failed to submit data. Please try again later.");
+    }
+});
+
+// Helper functions
+const getValue = (id) => document.getElementById(id)?.value.trim() || '';
+const getCheckedValue = (name) => {
+    const el = document.querySelector(`input[name="${name}"]:checked`);
+    return el ? el.value.trim() : '';
+};
+
+// Fetch fodder rate
+async function fetchFodderRate(fodderId) {
+    if (!API_URL) return;
+    try {
+        const response = await fetch(`${API_URL}/api/fodder-rate?id=${encodeURIComponent(fodderId)}`);
+        const contentType = response.headers.get('content-type');
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`HTTP ${response.status}: ${errorText}`);
+        }
+        if (contentType && contentType.includes('application/json')) {
+            const data = await response.json();
+            if (data.success && data.rate !== undefined) {
+                document.getElementById('rate').value = data.rate;
+                calculateAmount();
+            } else {
+                alert("Rate not found for selected fodder");
+                document.getElementById('rate').value = '';
+            }
+        } else {
+            const text = await response.text();
+            throw new Error(`Unexpected response: ${text}`);
+        }
+    } catch (error) {
+        console.error('Error fetching fodder rate:', error);
+        alert('Failed to fetch fodder rate.');
+        document.getElementById('rate').value = '';
+    }
+}
+
+// Fodder type change event
+document.getElementById('foddert').addEventListener('change', function() {
+    const selectedID = this.value;
+    fetchFodderRate(selectedID);
+
+    // Disable/enable fodder count/area based on selection
+    const fodderCount = document.getElementById('foddercount');
+    const fodderArea = document.getElementById('farea');
+    if (selectedID === '12' || selectedID === '13') {
+        fodderCount.disabled = true;
+        fodderArea.disabled = false;
+        fodderCount.value = '';
+        fodderArea.focus();
+    } else {
+        fodderCount.disabled = false;
+        fodderArea.disabled = true;
+        fodderArea.value = '';
+        fodderCount.focus();
+    }
+});
+
+// Owner/Tenant toggle
+document.querySelectorAll('input[name="ot"]').forEach(r => {
+    r.addEventListener('change', () => {
+        document.getElementById('cidcon').style.display = (r.value === 'No') ? 'block' : 'none';
+    });
+});
+
+
+document.querySelectorAll('input[name="ot"]').forEach(r => {
+    if (r.checked) r.dispatchEvent(new Event('change'));
+});
+
+// Owner/tenant radio change handling
+document.querySelectorAll('select#ot').forEach(select => {
+    select.addEventListener('change', handleOwnerTenantSelect);
+});
+
+// Handler for Owner/Tenant select
+function handleOwnerTenantSelect() {
+    const selected = document.getElementById('ot').value;
+    const plotID = document.getElementById('plotID').value.trim();
+
+    if (selected.toLowerCase() === 'yes') {
+        // Populate CID and Claimant
+        if (plotID) {
+            const tbody = document.getElementById('plotsTable').getElementsByTagName('tbody')[0];
+            let matchedRow = null;
+            for (let row of tbody.rows) {
+                if (row.cells[2].textContent.trim() === plotID) {
+                    matchedRow = row;
+                    break;
+                }
+            }
+            if (matchedRow) {
+                document.getElementById('tcid').value = matchedRow.cells[0].textContent.trim(); // CID
+                document.getElementById('claimant').value = matchedRow.cells[1].textContent.trim(); // Owner Name
+            } else {
+                document.getElementById('tcid').value = '';
+                document.getElementById('claimant').value = '';
+            }
+        } else {
+            document.getElementById('tcid').value = '';
+            document.getElementById('claimant').value = '';
+        }
+    } else {
+        // Clear fields for Tenant
+        document.getElementById('tcid').value = '';
+        document.getElementById('claimant').value = '';
+    }
+}
+
+
+// Home button
+document.getElementById('submitBack').addEventListener('click', () => {
+    window.location.href = 'main.html'; // Adjust as needed
+});
+
+// Validation & Calculation with TOS_Area check
+let currentTosArea = 0; // Will be set on plot click
+
+function validateAndCalculate() {
+    const fareaInput = document.getElementById('farea');
+    const enteredValue = fareaInput.value.trim();
+    const fareaVal = parseFloat(enteredValue);
+
+    if (enteredValue === '' || isNaN(fareaVal)) {
+        calculateAmount();
+        return;
+    }
+
+    if (currentTosArea && fareaVal > currentTosArea) {
+        alert(`Fodder Area cannot be greater than the total plot area (${currentTosArea}).`);
+        fareaInput.value = '';
+        document.getElementById('amt').value = '';
+        return;
+    }
+
+    calculateAmount();
+}
+
+// Calculation logic
+function calculateAmount() {
+    const rate = parseFloat(document.getElementById('rate').value);
+    const fodderCount = parseFloat(document.getElementById('foddercount').value);
+    const fodderArea = parseFloat(document.getElementById('farea').value);
+    const amountField = document.getElementById('amt');
+
+    if (isNaN(rate)) {
+        amountField.value = '';
+        return;
+    }
+
+    if (!isNaN(fodderCount)) {
+        const totalAmount = rate * fodderCount;
+        amountField.value = totalAmount.toFixed(2);
+        return;
+    }
+
+    if (!isNaN(fodderArea)) {
+        const totalAmount = (rate * fodderArea) / 0.10; // same as rate * fodderArea * 10
+        amountField.value = totalAmount.toFixed(2);
+        return;
+    }
+
+    amountField.value = '';
+}
+
+// When a plot is clicked, set TOS_Area and reset inputs
+// Already handled inside the fetch data success callback above
+
+</script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Search Tree by ID</title>
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<style>
+  body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background-color: #f9f9f9;
+    margin: 0;
+    padding: 20px;
+    color: #333;
+  }
+
+  h2 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #2c3e50;
+    font-weight: 600;
+  }
+
+  /* Form container styling */
+  #issueTreeForm {
+    max-width: 800px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 25px 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  }
+
+  /* Form labels and inputs */
+  label {
+    display: block;
+    font-weight: 600;
+    margin-top: 15px;
+    margin-bottom: 5px;
+  }
+
+  input[type="text"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="url"] {
+    width: 100%;
+    padding: 10px 15px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 1em;
+    transition: border-color 0.2s;
+  }
+
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  input[type="tel"]:focus,
+  input[type="url"]:focus {
+    border-color: #3498db;
+    outline: none;
+  }
+
+  /* Buttons styling */
+button {
+    margin-top: 20px;
+    padding: 12px 25px;
+    font-size: 1em;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.2s, box-shadow 0.2s;
+  }
+
+button.primary {
+    background-color: #3498db;
+    color: #fff;
+  }
+
+button.primary:hover {
+    background-color: #2980b9;
+    box-shadow: 0 4px 8px rgba(41, 128, 185, 0.2);
+  }
+
+button.secondary {
+    background-color: #95a5a6;
+    color: #fff;
+  }
+
+button.secondary:hover {
+    background-color: #7f8c8d;
+    box-shadow: 0 4px 8px rgba(127, 140, 141, 0.2);
+  }
+
+button.close-map {
+    background-color: #e74c3c;
+  }
+
+button.close-map:hover {
+    background-color: #c0392b;
+  }
+
+  /* Map container styling */
+#mapContainer {
+    display: none;
+    position: fixed;
+    top: 5%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    height: 80%;
+    background: #fff;
+    border-radius: 8px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    z-index: 9999;
+    overflow: hidden;
+    padding: 10px;
+  }
+
+#map {
+    width: 100%;
+    height: calc(100% - 40px);
+}
+
+#mapContainer button {
+    margin-bottom: 10px;
+    float: right;
+}
+</style>
+</head>
+<body>
+<h2>Tree Plantation for Memories - See Geo Location of Trees and Monitor your Tree</h2>
+<form id="issueTreeForm">
+  <!-- Tree details -->
+  <label for="idf">Tree ID</label>
+  <input type="text" id="idf" name="idf" required>
+  <button type="button" class="primary" onclick="fetchDataByID()">Fetch Data</button>
+
+  <label for="species">Tree Species</label>
+  <input type="text" id="species" name="species" readonly>
+
+  <label for="common_name">Common Name</label>
+  <input type="text" id="common_name" name="common_name" readonly>
+
+  <label for="height">Tree Height (meters)</label>
+  <input type="number" step="0.01" id="height" name="height" readonly>
+
+  <label for="issued_to">Issued To (Name)</label>
+  <input type="text" id="issued_to" name="issued_to" readonly>
+
+  <label for="cid">CID</label>
+  <input type="text" id="cid" name="cid" readonly>
+
+  <label for="contact_phone">Phone Contact</label>
+  <input type="tel" id="contact_phone" name="contact_phone" readonly>
+
+  <!-- Geolocation link input -->
+  <label for="geolocation_link">Geolocation Link</label>
+  <input type="url" id="geolocation_link" name="geolocation_link" placeholder="https://maps.openstreetmap.org/..." required>
+
+  <!-- Clickable link to open map -->
+  <div style="margin-top:10px;">
+    <a href="#" id="geoLink" style="display:none; color:blue; text-decoration:underline; cursor:pointer;">Click to view location</a>
+  </div>
+
+  <!-- Action buttons -->
+  <div style="margin-top:20px; display:flex; gap:10px;">
+    <!-- <button type="button" class="primary" onclick="openMap()">Pick Geo Location from Map</button>
+    <button type="button" class="secondary" onclick="updateGeolocationOnServer()">Update Geolocation</button> -->
+    <button type="button" class="secondary" id="back">Home</button>
+  </div>
+
+  <!-- Hidden map container -->
+  <div id="mapContainer">
+    <button type="button" class="close-map" onclick="closeMap()">Close Map</button>
+    <div id="map"></div>
+  </div>
+</form>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+  let API_URL = 'https://epropertyvaluation.gmc.bt';
+
+  // Fetch config
+  async function fetchConfig() {
+    try {
+      const response = await fetch('/config');
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      const data = await response.json();
+      if (data && data.BASE_URL) {
+        API_URL = data.BASE_URL;
+        console.log(`API URL set to: ${API_URL}`);
+      }
+    } catch (error) {
+      console.error("Failed to fetch config:", error);
+      alert("Failed to initialize API URL. Using default.");
+    }
+  }
+
+  // Initialize form submit
+  fetchConfig().then(() => {
+    document.getElementById('issueTreeForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const formData = {
+        species: document.getElementById('species').value.trim(),
+        common_name: document.getElementById('common_name').value.trim(),
+        height: document.getElementById('height').value.trim(),
+        issued_to: document.getElementById('issued_to').value.trim(),
+        cid: document.getElementById('cid').value.trim(),
+        contact_phone: document.getElementById('contact_phone').value.trim(),
+        geolocation_link: document.getElementById('geolocation_link').value.trim()
+      };
+      try {
+        const response = await fetch(`${API_URL}/submit-gmc-tree`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData)
+        });
+        const resultText = await response.text();
+        alert(resultText);
+      } catch (error) {
+        console.error('Error submitting form:', error);
+        alert('Error submitting form.');
+      }
+    });
+  });
+
+  // Map variables
+  let map, marker;
+
+  function openMap() {
+    document.getElementById('mapContainer').style.display = 'block';
+
+    if (!map) {
+      map = L.map('map').setView([27.5, 89], 7);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoIQ, and the GIS User Community'
+      }).addTo(map);
+      map.on('click', function(e) {
+        placeMarker(e.latlng);
+      });
+    }
+
+    // Center on user's location with high accuracy
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          map.setView([lat, lng], 15);
+          placeMarker({lat, lng});
+        },
+        () => {
+          map.setView([27.5, 89], 7);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        }
+      );
+    } else {
+      map.setView([27.5, 89], 7);
+    }
+  }
+
+  function closeMap() {
+    if (marker) {
+      const latlng = marker.getLatLng();
+      const lat = latlng.lat.toFixed(6);
+      const lon = latlng.lng.toFixed(6);
+      const geoLink = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=18/${lat}/${lon}`;
+      document.getElementById('geolocation_link').value = geoLink;
+      updateGeoLinkDisplay(geoLink);
+    }
+    document.getElementById('mapContainer').style.display = 'none';
+  }
+
+  function placeMarker(latlng) {
+    if (marker) {
+      marker.setLatLng(latlng);
+    } else {
+      marker = L.marker(latlng).addTo(map);
+    }
+  }
+
+  function fetchDataByID() {
+    const id = document.getElementById('idf').value.trim();
+    if (!id) {
+      alert('Please enter Tree ID');
+      return;
+    }
+    fetch(`/gmctrees-id?id=${encodeURIComponent(id)}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data) {
+          document.getElementById('species').value = data.species || '';
+          document.getElementById('common_name').value = data.common_name || '';
+          document.getElementById('height').value = data.height || '';
+          document.getElementById('issued_to').value = data.plantedby || '';
+          document.getElementById('cid').value = data.cid || '';
+          document.getElementById('contact_phone').value = data.contact_phone || '';
+          if (data.geolocation_link) {
+            document.getElementById('geolocation_link').value = data.geolocation_link;
+            updateGeoLinkDisplay(data.geolocation_link);
+          }
+        } else {
+          alert('No data found for this ID.');
+        }
+      })
+      .catch(err => {
+        alert('Error fetching data.');
+        console.error(err);
+      });
+  }
+
+  // Function to update the clickable link display
+function updateGeoLinkDisplay(geoURL) {
+  const link = document.getElementById('geoLink');
+  if (geoURL && geoURL.trim() !== "") {
+    link.style.display = 'inline';
+    link.href = '#'; // prevent default navigation
+  } else {
+    link.style.display = 'none';
+  }
+}
+
+// Event listener for the geolocation link
+document.getElementById('geoLink').addEventListener('click', (e) => {
+  e.preventDefault();
+  const geoURL = document.getElementById('geolocation_link').value.trim();
+  if (geoURL) {
+    openMapAtGeoLink(geoURL);
+  } else {
+    alert('No geolocation link provided.');
+  }
+});
+
+// Function to parse URL and open map
+function openMapAtGeoLink(url) {
+  const mlatMatch = url.match(/mlat=([\d.]+)/);
+  const mlonMatch = url.match(/mlon=([\d.]+)/);
+  if (mlatMatch && mlonMatch) {
+    const lat = parseFloat(mlatMatch[1]);
+    const lon = parseFloat(mlonMatch[1]);
+    // Show map container
+    document.getElementById('mapContainer').style.display = 'block';
+
+    if (!map) {
+      // Initialize map if not already
+      map = L.map('map').setView([lat, lon], 15);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoIQ, and the GIS User Community'
+      }).addTo(map);
+      map.on('click', function(e) {
+        placeMarker(e.latlng);
+      });
+    } else {
+      // Set view
+      map.setView([lat, lon], 15);
+    }
+
+    // Place or move marker
+    if (marker) {
+      marker.setLatLng([lat, lon]);
+    } else {
+      marker = L.marker([lat, lon]).addTo(map);
+    }
+  } else {
+    alert('Invalid geolocation URL.');
+  }
+}
+
+// Home button functionality
+document.getElementById('back').addEventListener('click', () => {
+    window.location.href = 'mainu4.html'; // Adjust as needed
+});
+</script>
+</body>
+</html>

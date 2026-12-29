@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Land Verification Data</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
+        h1 { text-align: center; color: #333; }
+        .table-wrap { overflow-x: auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1); background: #fff; padding: 10px; border-radius: 8px; max-width: 100%; }
+        table { width: 100%; border-collapse: collapse; min-width: 1200px; }
+        th, td { padding: 12px 15px; border: 1px solid #ddd; text-align: left; }
+        th { background-color: #fafafa; position: sticky; top: 0; z-index: 2; }
+        button { cursor: pointer; padding: 5px 10px; }
+    </style>
+</head>
+<body>
+    <h1>Land Verified by ALRO</h1>
+    <div class="table-wrap">
+        <table id="verificationTable">
+            <thead>
+                <tr>
+                    <th>ID</th><th>CID</th><th>Census</th><th>Land Holding</th>
+                    <th>Income Source</th><th>Shop Income</th><th>Other</th>
+                    <th>Recommendations</th><th>Verified By</th><th>Date</th>
+                    <th>Land Team</th><th>Team By</th><th>Approve</th><th>Sig</th>
+                    <th>Action By</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+        </table>
+    </div>
+      <button type="button" id="submitBack">HOME</button>
+    <script>
+        let data = [];
+        async function fetchData() {
+            try {
+                const response = await fetch('/api/landverification');
+                data = await response.json();
+                loadData();
+            } catch (error) { console.error('Error fetching data:', error); }
+        }
+        function loadData() {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            data.forEach(record => {
+                const row = document.createElement('tr');
+                const keys = ['id', 'cid', 'census_registration', 'land_holding', 'source_of_income', 'shop_income_statement', 'other_statement', 'recommendations', 'verified_by', 'verification_date', 'landteam', 'landteamby', 'approve', 'actionsig', 'actionby'];
+                row.innerHTML = keys.map(k => `<td data-label="${k}">${record[k] || ''}</td>`).join('') + 
+                                `<td><button onclick="editRecord(${record.id})">Edit All</button></td>`;
+                tbody.appendChild(row);
+            });
+        }
+        // 
+        window.onload = fetchData;
+    </script>
+</body>
+</html>

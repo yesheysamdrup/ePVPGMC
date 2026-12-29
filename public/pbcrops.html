@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IAS Crops</title>
+<style>
+    /* Your CSS styles here (as in your original code) */
+    /* Basic reset and styling omitted for brevity, replace with your styles */
+
+    /* For clarity, include your original styles here: */
+
+body, h1, h2, form, table {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f9;
+    color: #333;
+    padding: 20px;
+}
+h1 {
+    text-align: center;
+    font-size: 2.5em;
+    margin-bottom: 20px;
+    color: #2c3e50;
+}
+h2 {
+    text-align: center;
+    margin-top: 30px;
+    color: #34495e;
+}
+form {
+    background-color: #ffffff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    max-width: 700px;
+    margin: 0 auto;
+}
+label {
+    font-weight: bold;
+    display: block;
+    margin-top: 10px;
+    margin-bottom: 5px;
+    color: #2c3e50;
+}
+input[type="text"],
+select,
+input[type="radio"] {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0 20px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+input[type="radio"] {
+    width: auto;
+    display: inline-block;
+}
+.radio-label {
+    margin-right: 15px;
+}
+.radio-group {
+    display: flex; /* Use flexbox for horizontal alignment */
+    align-items: center; /* Center items vertically */
+    margin: 10px 0; /* Space out the groups vertically */
+    margin-bottom: 20px; /* Add space between radio groups and buttons */
+}
+.radio-group input[type="radio"] {
+    margin-right: 10px;
+}
+button {
+    background-color: #3498db;
+    color: white;
+    padding: 12px 20px;
+    font-size: 1em;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+button:hover {
+    background-color: #2980b9;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+th,
+td {
+    padding: 12px;
+    text-align: center;
+    border: 1px solid #ddd;
+}
+th {
+    background-color: #2c3e50;
+    color: white;
+}
+td {
+    background-color: #ecf0f1;
+}
+#response {
+    margin-top: 20px;
+    padding: 10px;
+    font-weight: bold;
+}
+</style>
+</head>
+<body>
+<h1>Enter CID of Plot owner to Fetch Thram Details</h1>
+<form id="cidForm">
+    <label for="cid">CID:</label>
+    <input type="text" id="cid" name="cid" required>
+    <button type="submit">Fetch Data</button>
+</form>
+
+<h2>Thram Details (Click on Plot you want to capture the survey for CROPS):</h2>
+<table id="plotsTable">
+    <thead>
+        <tr>
+            <th>CID</th>
+            <th>Owner Name</th>
+            <th>Plot ID</th>
+            <th>Land Type</th>
+            <th>ToS Area</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<h2>Integrated Assessment Survey - CROPS:</h2>
+<form id="plotDetailsForm">
+    <label for="plotID">1. Plot ID:</label>
+    <input type="text" id="plotID" name="plotID" readonly>
+    <label for="tosarea">2. ToS Area:</label>
+    <input type="text" id="tosarea" name="tosarea" readonly>
+    <label>3. Area of Land Cultivated (ac):</label>
+    <input type="text" id="areacul" name="areacul" />
+    
+    <div>
+        <label>4. Crop Type:</label>
+        <select id="croptype" onchange="toggleOtherCrop()"></select>
+    </div>
+    <div id="othercropContainer" style="display:none;">
+        <label for="cropo">5. If other, Specify crops:</label>
+        <input type="text" id="cropo" name="cropo" />
+    </div>
+    <label>6. Annual Income:</label>
+    <input type="text" id="annualincome" name="annualincome" />
+    <label>7. Are you?:</label>
+    <div class="radio-group">
+        <input type="radio" id="otYes" name="ot" value="Yes" required>
+        <label for="otYes">Owner</label>
+        <input type="radio" id="otNo" name="ot" value="No" required>
+        <label for="otNo">Tenant</label>
+    </div>
+    <div id="cidcon" style="display: none;">
+        <label for="cid">8. Tenant CID:</label>
+            <input type="text" id="tcid" name="tcid">
+            <label for="cid">9. Tenant Contact:</label>
+            <input type="text" id="tcontact" name="tcontact">
+            <label for="cid">10. Tenant DK Account No.:</label>
+            <input type="text" id="tdkacc" name="tdkacc">
+    </div>
+    <label>11. Average Production (kg/acre):</label>
+    <input type="text" id="avpro" name="avpro" readonly>
+    <label>12. Production (kg):</label>
+    <input type="text" id="pro" name="pro" />
+    <label>13. Rate (kg):</label>
+    <input type="text" id="rate" name="rate" readonly>
+    <label>14. Amount:</label>
+    <input type="text" id="amt" name="amt" readonly>
+    <br>
+    <small>Area Cultivated * Average Production (kg/acre) * Rate (As of Type of Crops)</small>
+    <br><br>
+    <label>15. Survey Team:</label>
+    <select id="team">
+        <option value="1">Team 1</option>
+        <option value="2">Team 2</option>
+        <option value="3">Team 3</option>
+        <option value="4">Team 4</option>
+    </select>
+    <br><br>
+    <button type="button" id="submitBtn">Submit Data</button>
+    <button type="button" id="submitBack">HOME</button>
+    <div id="response"></div>
+</form>
+
+<script>
+    let API_URL;
+    let cropData = [];
+    let selectedTosArea = null; // Max allowed area based on selected plot
+
+    // Fetch configuration
+    async function fetchConfig() {
+        try {
+            const response = await fetch('/config');
+            const data = await response.json();
+            API_URL = data.BASE_URL;
+        } catch (error) {
+            console.error("Failed to fetch config:", error);
+        }
+    }
+    fetchConfig();
+
+    // Fetch crop data
+    fetch('/api/crops')
+        .then(res => res.json())
+        .then(data => {
+            cropData = data;
+            populateCropOptions();
+        });
+
+    function populateCropOptions() {
+        const select = document.getElementById('croptype');
+        select.innerHTML = '';
+
+        // Default option
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '0';
+        defaultOpt.text = 'NA';
+        select.appendChild(defaultOpt);
+
+        // Other crop options
+        cropData.forEach(crop => {
+            const opt = document.createElement('option');
+            opt.value = crop.id;
+            opt.text = crop.name;
+            select.appendChild(opt);
+        });
+
+        // Initialize select2 if used
+        if ($(select).select2) {
+            $(select).select2({ placeholder: "Select a Crop", allowClear: true });
+        }
+    }
+
+    document.getElementById('croptype').addEventListener('change', () => {
+        const selectedId = document.getElementById('croptype').value;
+        const crop = cropData.find(c => c.id.toString() === selectedId);
+        if (crop) {
+            document.getElementById('avpro').value = crop.ProductionperAcreTree || '';
+            document.getElementById('rate').value = crop.Costofproductionperkg || '';
+        } else {
+            document.getElementById('avpro').value = '';
+            document.getElementById('rate').value = '';
+        }
+        calculateAmount();
+    });
+
+    // Fetch plot data and build table
+document.getElementById('cidForm').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const cid = document.getElementById('cid').value.trim();
+    if (!cid) {
+        alert('Please enter a CID.');
+        return;
+    }
+    try {
+        const response = await fetch(`${API_URL}/fetch-data`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cid }),
+        });
+        const data = await response.json();
+        if (data.status === 'success') {
+            const tbody = document.querySelector('#plotsTable tbody');
+            tbody.innerHTML = '';
+            data.data.plots.forEach(plot => {
+                const row = tbody.insertRow();
+                row.setAttribute('class', 'plot-row');
+                row.setAttribute('data-tosarea', plot.tos_area); // store max area
+                row.insertCell().textContent = data.data.cid;
+                row.insertCell().textContent = data.data.name;
+                row.insertCell().textContent = plot.plotID;
+                row.insertCell().textContent = plot.landType;
+                row.insertCell().textContent = plot.tos_area;
+
+                // Add click event to set max area and populate fields
+                row.addEventListener('click', () => {
+                    document.getElementById('plotID').value = plot.plotID;
+                    document.getElementById('tosarea').value = plot.tos_area;
+                    selectedTosArea = parseFloat(plot.tos_area);
+                    // Clear previous input
+                    document.getElementById('areacul').value = '';
+                });
+            });
+        } else {
+            alert('Error: ' + data.message);
+        }
+    } catch (error) {
+        console.error('Error fetching data:', error);
+        alert('Failed to fetch data.');
+    }
+});
+
+// Validation: Instant when user types in "Area of Land Cultivated"
+const areaculInput = document.getElementById('areacul');
+areaculInput.addEventListener('input', () => {
+    if (selectedTosArea !== null) {
+        const val = parseFloat(areaculInput.value);
+        if (!isNaN(val) && val > selectedTosArea) {
+            alert(`Entered area (${val} ac) exceeds maximum allowed (${selectedTosArea} ac).`);
+            areaculInput.value = selectedTosArea; // reset to max
+        }
+    }
+});
+
+// Final validation before submit
+document.getElementById('submitBtn').addEventListener('click', (e) => {
+    e.preventDefault();
+    const val = parseFloat(areaculInput.value);
+    if (isNaN(val)) {
+        alert('Please enter a valid number for Area of Land Cultivated.');
+        return;
+    }
+    if (selectedTosArea !== null && val > selectedTosArea) {
+        alert(`Cannot proceed. The entered value (${val} ac) exceeds maximum allowed (${selectedTosArea} ac).`);
+        return;
+    }
+    // Proceed with submit
+    submitData();
+});
+
+function submitData() {
+    const formData = {
+        plotID: document.getElementById('plotID').value,
+        croptype: document.getElementById('croptype').value,
+        cropo: document.getElementById('cropo').value,
+        areacul: document.getElementById('areacul').value,
+        annualincome: document.getElementById('annualincome').value,
+        ot: getCheckedValue('ot'),
+        tcid: document.getElementById('tcid').value,
+        tcontact: document.getElementById('tcontact').value,
+        tdkacc: document.getElementById('tdkacc').value,
+        avpro: document.getElementById('avpro').value,
+        pro: document.getElementById('pro').value,
+        rate: document.getElementById('rate').value,
+        amt: document.getElementById('amt').value,
+        team: document.getElementById('team').value
+    };
+
+    fetch(`${API_URL}/submit-pbcrops`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+    }).then(res => res.json())
+      .then(result => {
+        document.getElementById('response').innerHTML = `<p style="color: ${result.status === 'success' ? 'green' : 'red'};">${result.message}</p>`;
+        if (result.status === 'success') {
+            document.getElementById('plotDetailsForm').reset();
+        }
+      }).catch(err => {
+        alert('Failed to submit data. Please try again later.');
+        console.error(err);
+      });
+}
+
+// Helper for getting checked radio value
+function getCheckedValue(name) {
+    const elem = document.querySelector(`input[name="${name}"]:checked`);
+    return elem ? elem.value : '';
+}
+
+// Toggle "Other" crop input
+function toggleOtherCrop() {
+    const cropType = document.getElementById('croptype').value;
+    document.getElementById('othercropContainer').style.display = (cropType === '5') ? 'block' : 'none';
+}
+
+// Calculate amount
+function calculateAmount() {
+    const area = parseFloat(document.getElementById('areacul').value);
+    const avpro = parseFloat(document.getElementById('avpro').value);
+    const rate = parseFloat(document.getElementById('rate').value);
+    const amtField = document.getElementById('amt');
+
+    if (!isNaN(area) && !isNaN(avpro) && !isNaN(rate)) {
+        const total = area * avpro * rate;
+        amtField.value = total.toFixed(2);
+    } else {
+        amtField.value = '';
+    }
+}
+
+// Show/hide CID input based on owner or tenant
+document.querySelectorAll('input[name="ot"]').forEach(r => {
+    r.addEventListener('change', () => {
+        document.getElementById('cidcon').style.display = (r.value === 'No') ? 'block' : 'none';
+    });
+});
+// Initialize owner/tenant display
+document.querySelectorAll('input[name="ot"]').forEach(r => {
+    if (r.checked) {
+        r.dispatchEvent(new Event('change'));
+    }
+});
+
+// HOME button
+document.getElementById('submitBack').addEventListener('click', () => {
+    window.location.href = 'main.html'; // replace as needed
+});
+</script>
+</body>
+</html>

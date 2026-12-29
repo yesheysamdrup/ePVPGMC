@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAS BuildingOwner</title>
+    <style>
+        /* Basic reset */
+        body, h1, h2, form, table {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Body styling */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 30px;
+            color: #34495e;
+        }
+
+        /* Form Styling */
+        form {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        input[type="text"],
+        select,
+        input[type="radio"] {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Table styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #2c3e50;
+            color: white;
+        }
+
+        td {
+            background-color: #ecf0f1;
+        }
+
+        /* Response message styling */
+        #response {
+            margin-top: 20px;
+            padding: 10px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Enter CID of Plot owner to Fetch Thram Details</h1>
+    <form id="cidForm">
+        <label for="cid">CID:</label>
+        <input type="text" id="cid" name="cid" required>
+        <button type="submit">Fetch Data</button>
+    </form>
+
+    <h2>Thram Details (Choose the plot corresponding to the structure's Location):</h2>
+    <table id="plotsTable">
+        <thead>
+            <tr>
+                <th>CID</th>
+                <th>Owner Name</th>
+                <th>Plot ID</th>
+                <th>Land Type</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <form id="structureDetailsForm">
+        <h2>Property e-Valuation Portal- Structure Owner:</h2>
+        <label for="ocid">1. CID:</label>
+        <input type="text" id="ocid" name="ocid" readonly>
+        <label for="ownerName">2. Owner Name:</label>
+        <input type="text" id="name" name="name" readonly>
+        <label for="plotID">3. Plot ID:</label>
+        <input type="text" id="plotID" name="plotID" readonly>
+        <label>4. Contact:</label>
+        <input type="text" id="contact" name="contact">
+        <label>5. Location:</label>
+        <input type="text" id="location" name="location">
+        <label>6. Number of Structure:</label>
+        <input type="text" id="noofstructure" name="noofstructure">
+        <label>7. Survey Team:</label>
+        <select id="team">
+            <option value="1">Team 1</option>
+            <option value="2">Team 2</option>
+            <option value="3">Team 3</option>
+            <option value="4">Team 4</option>
+            <option value="5">Team 5</option>
+            <option value="6">Team 6</option>
+            <option value="7">Team 7</option>
+            <option value="8">Team 8</option>
+            <option value="9">Team 9</option>
+            <option value="10">Team 10</option>
+            <option value="11">Team 11</option>
+            <option value="12">Team 12</option>
+        </select>
+        <button type="button" id="submitBtn">Submit Data</button>
+        <button type="button" id="submitBack">HOME</button>
+        <div id="response"></div>
+    </form>
+
+    <script>
+        // Define URL for APP Link
+        let API_URL;
+        async function fetchConfig() {
+            try {
+                const response = await fetch('/config');
+                const data = await response.json();
+                API_URL = data.BASE_URL; // Set the global API_URL variable
+                console.log(`API URL set to: ${API_URL}`); // Log for debugging
+            } catch (error) {
+                console.error("Failed to fetch API config:", error);
+                alert("Failed to initialize API URL.");
+            }
+        }
+
+        // Fetch Data
+        fetchConfig().then(() => {
+            // Fetch Plot Data by CID
+            document.getElementById("cidForm").addEventListener("submit", async function (event) {
+                event.preventDefault();
+                const cid = document.getElementById("cid").value.trim();
+                if (!cid) {
+                    alert("Please enter a CID.");
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`${API_URL}/fetch-data`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ cid }),
+                    });
+
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        const tableBody = document.getElementById('plotsTable').getElementsByTagName('tbody')[0];
+                        tableBody.innerHTML = '';
+                        data.data.plots.forEach(plot => {
+                            const row = tableBody.insertRow();
+                            row.insertCell(0).textContent = data.data.cid;
+                            row.insertCell(1).textContent = data.data.name;
+                            row.insertCell(2).textContent = plot.plotID;
+                            row.insertCell(3).textContent = plot.landType;
+                            row.addEventListener('click', function () {
+                                document.getElementById('ocid').value = data.data.cid;
+                                document.getElementById('name').value = data.data.name;
+                                document.getElementById('plotID').value = plot.plotID;
+                            });
+                        });
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                } catch (error) {
+                    console.error("Error fetching data:", error);
+                    alert("Failed to fetch data.");
+                }
+            });
+        });
+
+        // Submit Data from Structure Owner Details Form
+// Submit Data from Structure Owner Details Form
+// Submit Data from Structure Owner Details Form
+document.getElementById("submitBtn").addEventListener("click", async function (event) {
+    event.preventDefault();
+    const formData = {
+        cid: getValue('ocid'),
+        name: getValue('name'),
+        plotID: getValue('plotID'),
+        contact: getValue('contact'),
+        location: getValue('location'),
+        noofstructure: getValue('noofstructure'),
+        team: getValue('team')
+    };
+
+    // Validate required fields
+    if (!formData.plotID) {
+        alert("Plot ID is required. Please click on a plot above.");
+        return;
+    }
+
+    // Store data in local storage before redirecting
+    localStorage.setItem('plotID', formData.plotID);
+
+    try {
+        const response = await fetch(`${API_URL}/submit-structureOwner`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(formData),
+        });
+
+        const result = await response.json();
+
+        // Check the status and redirect appropriately
+        if (result.status === "success") {
+            // If successful, redirect to structuredetails.html
+            window.location.href = 'structuredetails.html';
+        } else if (result.status === "duplicate") {
+            // For duplicate entries, show alert with only an OK button
+            alert(result.message); // This will block any other interaction until dismissed.
+            // Redirect after the alert is closed
+            window.location.href = 'structuredetails.html';
+        }
+    } catch (error) {
+        console.error("Error submitting data:", error);
+        alert("Failed to submit data. Please try again later.");
+    }
+});
+//         document.getElementById("submitBtn").addEventListener("click", async function (event) {
+//     event.preventDefault();
+
+//     const formData = {
+//         cid: getValue('ocid'), 
+//         name: getValue('name'),
+//         plotID: getValue('plotID'), 
+//         contact: getValue('contact'),
+//         noofstructure: getValue('noofstructure'), 
+//         team: getValue('team')
+//     };
+
+//     if (!formData.plotID) {
+//         alert("Plot ID is required. Please click on a plot above.");
+//         return;
+//     }
+
+//     try {
+//         const duplicateCheckResponse = await fetch(`${API_URL}/check-duplicate-plot`, {
+//             method: "POST",
+//             headers: { "Content-Type": "application/json" },
+//             body: JSON.stringify({ plotID: formData.plotID }),
+//         });
+
+//         const duplicateResult = await duplicateCheckResponse.json();
+//         console.log('Duplicate Check Result:', duplicateResult);
+
+//         if (duplicateResult.status === 'exists') {
+//             if (confirm(`Plot ID ${formData.plotID} already exists. Would you like to capture structure details for it?`)) {
+//                 window.location.href = 'structuredetails.html';
+//             } else {
+//                 return;
+//             }
+//         }
+
+//         const response = await fetch(`${API_URL}/submit-structureOwner`, {
+//             method: "POST",
+//             headers: { "Content-Type": "application/json" },
+//             body: JSON.stringify(formData),
+//         });
+
+//         const result = await response.json();
+//         console.log('Submission Response:', response, result);
+
+//         if (response.ok) {
+//             if (result.status === "success") {
+//                 window.location.href = 'structuredetails.html';
+//             } else {
+//                 // Handle other types of responses
+//                 alert(result.message || "Submission failed. Please try again.");
+//             }
+//         } else if (response.status === 409) { // Handle duplicate data response
+//             alert(result.message); // Notify user of duplicate entry and suggest going to structuredetails.html
+//             window.location.href = 'structuredetails.html'; // Automatically redirect to structuredetails.html
+//         } else {
+//             alert("An error occurred: " + result.message || "Failed to submit data. Please try again later.");
+//         }
+//     } catch (error) {
+//         console.error("Error:", error);
+//         alert("Failed to submit data. Please try again later.");
+//     }
+// });
+
+        // Helper functions for getting values
+        const getValue = (id) => {
+            const element = document.getElementById(id);
+            return element ? element.value.trim() : '';
+        };
+
+        // Add event listener to the HOME button
+        document.getElementById('submitBack').addEventListener('click', function () {
+            console.log('Back button clicked'); // Debugging line
+            window.location.href = 'main.html'; // Adjust with your actual target URL
+        });
+    </script>
+</body>
+
+</html>

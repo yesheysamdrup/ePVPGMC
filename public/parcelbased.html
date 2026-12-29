@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 0;
+        }
+         /* Logo styling */
+         .logo {
+            display: block;
+            margin: 0 auto;
+            max-width: 150px; /* Adjust size as needed */
+            margin-top: 20px;
+        }
+        .container {
+            width: 80%;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .container1 {
+            width: 80%;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        
+        }
+        h2 {
+            text-align: center;
+            margin-top: 30px;
+            color: #34495e;
+        }
+
+        .dashboard-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 40px;
+        }
+        .dashboard-button {
+            background-color: #4CAF50;
+            color: white;
+            font-size: 18px;
+            padding: 15px 30px;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+        .dashboard-button:hover {
+            background-color: #45a049;
+        }
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding: 10px;
+            background-color: #333;
+            color: white;
+        }
+
+        .dashboard-buttons {
+            display: flex;
+            flex-wrap: wrap;  /* Allows the buttons to wrap to the next line if necessary */
+        }
+
+        .dashboard-button {
+            margin-right: 10px;  /* Adds space between buttons */
+            padding: 10px 20px;  /* Adjust the padding to control button size */
+            text-align: center;  /* Center the text */
+        }
+
+        /* Make the first button shorter */
+        .dashboard-button:first-child {
+                width: 290px; /* Set a fixed width for the first button */
+                white-space: nowrap; /* Prevent the text from breaking into the next line */
+        }
+
+        .dashboard-links {
+            display: flex;
+            flex-wrap: wrap;  /* Allows the links to wrap to the next line if necessary */
+            gap: 10px;  /* Space between links */
+        }
+        .dashboard-link {
+            display: inline-block;
+            padding: 10px 20px;  /* Space inside each link */
+            text-align: center;  /* Center the text */
+            text-decoration: none;  /* Remove underline from links */
+            background-color: #3498db;  /* Button-like background color */
+            color: white;  /* Text color */
+            border-radius: 4px;  /* Rounded corners */
+            transition: background-color 0.3s;  /* Smooth transition for hover effect */
+        }
+
+        .dashboard-link:hover {
+            background-color: #2980b9;  /* Darker background on hover */
+        }
+
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Parcelbased</h2>
+          <div class="dashboard-buttons">
+            <!-- Navigation buttons to Compensation and Index pages -->
+            <a href="pbland.html" class="dashboard-link">LAND</a>
+            <a href="compensation.html" class="dashboard-link">FRUITS</a>
+            <a href="tenant.html" class="dashboard-link">CROPS</a>
+            <a href="parcelbased.html" class="dashboard-link">LIVESTOCK</a>
+            <a href="tenant.html" class="dashboard-link">TREES</a>
+            <a href="parcelbased.html" class="dashboard-link">FODDER</a>
+        </div>
+    </div>
+    <div class="container1">
+            <a href="index.html" class="dashboard-button">MAIN</a>
+     </div>       
+    <footer>  
+        <p>© 2025 GMC. All rights reserved.</p>
+    </footer>
+
+</body>
+</html>

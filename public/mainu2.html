@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <title>GMCIAS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    /* Existing styles ... */
+    body { font-family: 'Roboto', sans-serif; margin: 0; padding: 0; background-color: #f4f4f9; color: #333; }
+    .sidebar { height: 100%; width: 0; position: fixed; z-index: 1; top: 0; left: 0; background-color: #2c3e50; overflow-x: hidden; transition: 0.3s; padding-top: 60px; box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1); }
+    .sidebar a { padding: 15px 20px; text-decoration: none; font-size: 18px; color: #ecf0f1; display: block; transition: 0.3s; }
+    .sidebar a:hover { background-color: #34495e; }
+    .sidebar .close-btn { position: absolute; top: 10px; right: 25px; font-size: 36px; color: white; background: transparent; border: none; cursor: pointer; }
+    .submenu { display: none; background-color: #34495e; padding-left: 20px; }
+    #main { margin-left: 0; transition: margin-left 0.3s; padding: 20px; }
+    .open-btn { font-size: 15px; cursor: pointer; color: #2c3e50; padding: 15px; background-color: #ecf0f1; border: none; position: absolute; top: 20px; left: 20px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); }
+    .open-btn:hover { background-color: #bdc3c7; }
+    footer { text-align: center; margin-top: 50px; padding: 15px; background-color: #2c3e50; color: white; font-size: 14px; }
+    .logo { display: block; margin: 0 auto; max-width: 250px; margin: 20px auto; }
+    h1 { text-align: center; color: #333; font-weight: 500; }
+    .group-select-container { display: flex; flex-direction: column; align-items: flex-end; margin: 20px 0; }
+    #totalEntriesDisplay { max-width: 200px; margin: 10px 0; font-family: 'Roboto', sans-serif; font-size: 10px; border-collapse: collapse; display: none; }
+    table { width: 100%; border: 1px solid #ccc; }
+    th, td { padding: 5px; text-align: right; border: 1px solid #ccc; }
+    th { background-color: #f2f2f2; }
+    tbody tr:hover { background-color: #eee; }
+    .chart-container { max-width: 600px; margin: auto; padding: 20px; }
+    canvas { height: 300px !important; width: 100% !important; }
+    .totals { text-align: center; margin: 20px auto; max-width: 600px; font-size: 16px; font-weight: bold; }
+    .submenu { background-color: #f4f4f9; padding: 10px; }
+    .submenu a { display: block; color: #34495e; text-decoration: none; padding: 8px; margin-bottom: 5px; }
+    .submenu a:hover { background-color: #3498db; color: white; }
+    .submenu-structure { position: relative; }
+    .structure-submenu { display: none; position: absolute; left: 0; top: 100%; background-color: #ecf0f1; padding: 10px; border-radius: 4px; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+    .submenu-structure:hover .structure-submenu { display: block; }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <div id="mySidebar" class="sidebar">
+    <button class="close-btn" onclick="closeNav()">x</button>
+    <a href="#" id="logoutBtn" style="display:none;">Logout</a>
+    <a href="javascript:void(0);" id="generalLink">TENANT</a>
+    <div id="generalSubmenu" class="submenu">
+      <!-- <a href="tenant.html">Tenant</a> -->
+    </div>
+    <a href="javascript:void(0);" id="parcelLink">PARCEL BASED</a>
+    <div id="parcelSubmenu" class="submenu">
+      <a href="pbfruits_new.html">Fruits</a>
+      <a href="measureAcreNutTree.html">Find The Age of the Acre Nut Tree</a>
+      <a href="pbtrees.html">Trees</a>
+      <a href="pbfodder.html">Fodder</a>
+      <div class="submenu-structure">
+        <a>Structure</a>
+        <div class="structure-submenu">
+          <a href="structureOwner.html">Add Structure</a>
+          <a href="structuremanage.html">Manage Structure</a>
+          <a href="editBoQTable.html">Edit BoQ Details</a>
+          <a href="editstructureDetailTable.html">Edit Structure Details</a>
+          <a href="fetchMethodBillOfQty.html">Check BoQ Entries by Structure ID</a>
+        </div>
+      </div>
+    </div>
+    <a href="javascript:void(0);" id="searchLink">SEARCH AND MANAGE</a>
+    <div id="searchSubmenu1" class="submenu">
+      <!-- <a href="searchgeneral.html">Search General Household Information</a>
+      <a href="searchtenant.html">Search Tenant</a>
+      <a href="searchfruitsbyCID.html">Search Fruits</a>
+      <a href="searchCropsbyCID.html">Search Crops</a>
+      <a href="searchlivestockbyCID.html">Search Livestock</a>
+      <a href="searchtreebyCID.html">Search Tree</a>
+      <a href="searchfodderbyCID.html">Search Fodder</a>
+      <a href="searchstructurebyCID.html">Search Structure</a> -->
+    </div>
+    <a href="javascript:void(0);" id="fetchUpdateLink">FETCH AND UPDATE</a>
+    <div id="fetchUpdateSubmenu" class="submenu">
+      <a href="fetchNupdateFruits.html">Fruits OLD</a>
+      <a href="fetchNupdateFruitsNew.html">Fruits New</a>
+      <a href="fetchNupdateFodder.html">Fodder</a>
+      <a href="fetchNupdateTrees.html">Trees</a>
+      <a href="fetchNupdateStructure.html">Structure</a>
+    </div>
+    <a href="javascript:void(0);" id="compensationModuleLink">COMPENSATION MODULE</a>
+    <div id="compensationModuleSubmenu" class="submenu">
+      <a href="searchcompensationbyCIDOF.html">Search By CID with Old Fruits Data</a>
+      <a href="searchcompensationbyCID.html">Search By CID with New Fruits Data</a>
+      <a href="searchCompensationByAoI.html">Search By AoI</a>
+      <a href="landedFruits.html">Fruits Compensation</a>
+      <a href="landedTrees.html">Trees Compensation</a>
+      <a href="landedFodder.html">Fodder Compensation</a>
+      <a href="landedStructure.html">Structure Compensation</a>
+    </div>
+    <!-- New menu for GMC Land Transaction-->
+    <a href="javascript:void(0);" id="gmcLandTransLink">GMC Land Transaction</a>
+    <div id="gmcLandTransSubmenu" class="submenu">
+      <!-- <a href="GMCLandTransaction.html" id="gmcLandTransactionLink">GMC Land Transaction Entry</a>
+      <a href="verifyGMCLandTransaction.html" id="verifyGmcLandTransactionLink">Process by LRO</a>
+      <a href="approve.html" id="processlandteamLink">Verify by Land Team</a>
+      <a href="approveFinal.html" id="approveLink">Verify by Governor</a>
+      <a href="alllandverified.html" id="viewLandVerifiedLink">View Land Verified</a>
+      <a href="gmclandstats.html" id="gmclandstatsLink">Report at Glance</a> -->
+    </div> 
+    <!--Registration link and submenu hidden initially via CSS -->
+    <!-- <a href="javascript:void(0);" id="registrationLink">User Registration</a> -->
+    <div id="registrationSubmenu" class="submenu">
+      <!-- <a href="registration.html">Register</a> -->
+    </div> 
+    <a href="javascript:void(0);" id="reportsLink">REPORT</a>
+    <div id="reportsSubmenu" class="submenu">
+     <a href="repIndividualBuildingQCG.html">Individual Building Deatils report - QCG</a>
+      <a href="repIndividualBuildingBoQ.html">Individual Building Deatils report - BoQ</a>
+      <a href="repStructureAll.html">All Structure Report</a>
+      <a href="repStructureOwnerwise.html">Structure by Single Ownership</a>
+      <a href="summeryOwnershipAoI.html">Land Ownership Summary of AoI</a>
+      <a href="fallowlandbyLandTypewise.html">Fallow Land Classified by Land Type</a>
+      <a href="repFruits_new.html">Compensation Report On Fruits</a> 
+    </div>
+  </div>
+
+  <!-- Page content -->
+  <div id="main">
+    <button class="open-btn" onclick="openNav()">☰ Click HERE</button>
+    <div class="content">
+      <div class="group-select-container">
+        <label for="groupSelect" style="margin-right: 10px;">Group Number:</label>
+        <select id="groupSelect">
+          <option value="">Select Group Number</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+        </select>
+        <div id="totalEntriesDisplay" class="totals" style="display:none;">
+          <h3>Total Entries for Group No: <span id="groupNoDisplay"></span></h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Table Name</th>
+                <th>Total Entries</th>
+              </tr>
+            </thead>
+            <tbody id="entriesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <img src="/images/GMC-logo.png" alt="Logo" class="logo" />
+      <h1>Welcome to Property e-Valuation Portal</h1>
+      <div class="chart-container">
+        <canvas id="boundaryChart"></canvas>
+      </div>
+      <div id="totals" class="totals"></div>
+    </div>
+  </div>
+
+  <footer>
+    <p>© 2025 GMC. All rights reserved.</p>
+  </footer>
+
+  <script>
+    function openNav() {
+      document.getElementById("mySidebar").style.width = "250px";
+      document.getElementById("main").style.marginLeft = "250px";
+    }
+    function closeNav() {
+      document.getElementById("mySidebar").style.width = "0";
+      document.getElementById("main").style.marginLeft = "0";
+    }
+    function toggleSubmenu(menuId) {
+      const submenu = document.getElementById(menuId);
+      if (submenu) {
+        // Toggle display
+        submenu.style.display = (submenu.style.display === 'block') ? 'none' : 'block';
+      }
+    }
+
+    // *** Updated: Check user level and redirect accordingly ***
+    const userlevel = localStorage.getItem('userlevel');
+
+    if (userlevel !== '1' && window.location.pathname.includes('main.html')) {
+      // User is not level 1, redirect to level 2 page
+      window.location.href = 'mainu2.html';
+    }
+
+    if (userlevel !== '2' && window.location.pathname.includes('mainu2.html')) {
+      // User is not level 2, redirect to level 1 page
+      window.location.href = 'main.html';
+    }
+
+    // Existing toggle event listeners
+    document.getElementById("generalLink").addEventListener("click", () => {
+      toggleSubmenu('generalSubmenu');
+    });
+    document.getElementById("parcelLink").addEventListener("click", () => {
+      toggleSubmenu('parcelSubmenu');
+    });
+    // ... (rest of toggle handlers omitted for brevity, keep as is) ...
+    document.getElementById("fetchUpdateLink").addEventListener("click", () => {
+      toggleSubmenu('fetchUpdateSubmenu');
+    });
+    document.getElementById("registrationLink")?.addEventListener("click", () => {
+      toggleSubmenu('registrationSubmenu');
+    });
+    document.getElementById("reportsLink")?.addEventListener("click", () => {
+      toggleSubmenu('reportsSubmenu');
+    });
+    // New GMC Land Transaction menu toggle
+    document.getElementById("gmcLandTransLink").addEventListener("click", () => {
+      toggleSubmenu('gmcLandTransSubmenu');
+    });
+
+    // ** Added: Toggle for Compensation Module submenu **
+    document.getElementById("compensationModuleLink").addEventListener("click", () => {
+      toggleSubmenu('compensationModuleSubmenu');
+    });
+    
+    // *** Updated: Handle user login state and logout button visibility ***
+    document.addEventListener("DOMContentLoaded", () => {
+      const loggedInUser = localStorage.getItem('loggedInUser');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      if (logoutBtn) {
+        if (loggedInUser) {
+          logoutBtn.style.display = 'block';
+        } else {
+          logoutBtn.style.display = 'none';
+        }
+      }
+
+      // Fetch boundary stats
+      fetchBoundaryStats();
+
+      // Optional: You can add a login simulation button for testing
+    });
+
+    // Logout button event
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        localStorage.removeItem('loggedInUser');
+        alert('Logged out successfully.');
+        // Hide the logout button after logout
+        logoutBtn.style.display = 'none';
+        window.location.href = 'index.html'; // redirect after logout
+      });
+    }
+
+    // Fetch boundary stats
+    async function fetchBoundaryStats() {
+      try {
+        const response = await fetch('/boundary-stats');
+        const data = await response.json();
+        const stats = data[0];
+        const plotCount = stats.plot_count;
+        const totalArea = parseFloat(stats.total_area);
+        displayTotals(plotCount, totalArea);
+        createBarChart([plotCount], [totalArea]);
+      } catch (err) {
+        console.error("Error fetching boundary stats:", err);
+      }
+    }
+    function displayTotals(plotCount, totalArea) {
+      document.getElementById('totals').innerHTML = `
+        Total Number of Plots: ${plotCount}<br>
+        Total Area: ${totalArea.toFixed(2)} acres
+      `;
+    }
+    function createBarChart(plotCounts, totalAreas) {
+      const ctx = document.getElementById('boundaryChart').getContext('2d');
+      if (Chart.getChart("boundaryChart")) {
+        Chart.getChart("boundaryChart").destroy();
+      }
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Data'],
+          datasets: [
+            {
+              label: 'Number of Plots',
+              data: plotCounts,
+              backgroundColor: 'rgba(75, 192, 192, 0.6)',
+            },
+            {
+              label: 'Total Area (acres)',
+              data: totalAreas,
+              backgroundColor: 'rgba(153, 102, 255, 0.6)',
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: { beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    // --- Additional: Handle user login state ---
+    document.addEventListener("DOMContentLoaded", () => {
+      // Check if user is logged in
+      const loggedInUser = localStorage.getItem('loggedInUser');
+      const logoutBtn = document.getElementById('logoutBtn');
+
+      if (logoutBtn) {
+        if (loggedInUser) {
+          // Show logout button
+          logoutBtn.style.display = 'block';
+        } else {
+          // Hide logout button
+          logoutBtn.style.display = 'none';
+        }
+      }
+
+      // Fetch boundary stats
+      fetchBoundaryStats();
+
+      // Optional: You can add a login simulation button for testing
+    });
+
+    // Logout button event
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        localStorage.removeItem('loggedInUser');
+        alert('Logged out successfully.');
+        // Hide the button after logout
+        logoutBtn.style.display = 'none';
+        window.location.href = 'index.html';
+      });
+    }
+
+    // Session timeout
+    const sessionTimeout = 10 * 60 * 1000; // 10 mins
+    let timeoutHandle;
+    function resetTimeout() {
+      clearTimeout(timeoutHandle);
+      timeoutHandle = setTimeout(() => {
+        alert('Session has expired due to inactivity.');
+        window.location.href = 'index.html';
+      }, sessionTimeout);
+    }
+    ['mousemove', 'keydown', 'scroll', 'touchstart'].forEach(evt => {
+      document.addEventListener(evt, resetTimeout);
+    });
+    window.onload = resetTimeout;
+  </script>
+</body>
+</html>

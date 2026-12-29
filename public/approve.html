@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Fetch Data by CID</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; }
+  #searchForm { margin-bottom: 20px; }
+  input[type="text"], select { padding: 8px; width: 200px; margin-right: 10px; }
+  button { padding: 8px 16px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  th, td { border: 1px solid #000; padding: 8px; font-size: 14px; }
+  thead { background-color: #2c3e50; color: #fff; }
+  #updateLandTeamContainer { margin-top: 20px; }
+  #updateSection { margin-top: 20px; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+</head>
+<body>
+
+<h2>Fetch Data by CID for Land Team to verify</h2>
+
+<form id="searchForm">
+  <label for="cidInput">Enter CID:</label>
+  <input type="text" id="cidInput" required />
+  <button type="submit">Fetch</button>
+</form>
+
+<!-- Button to add update land team fields, initially hidden -->
+<button id="addUpdateLandTeamBtn" style="display: none;">Verify by Land Team</button>
+
+<!-- Container for dynamically added land team update fields -->
+<div id="updateLandTeamContainer"></div>
+
+<!-- Section for update button -->
+<div id="updateSection"></div>
+
+<!-- Container for displaying fetched data -->
+<div id="resultsContainer"></div>
+
+<!-- Container to show signature after verification -->
+<div id="signatureDisplayContainer" style="margin-top:20px;"></div>
+
+<button type="button" id="submitBack">HOME</button>
+
+<script>
+  let currentCid = '';
+
+  // Fetch data by CID
+document.getElementById('searchForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    currentCid = document.getElementById('cidInput').value.trim();
+    if (!currentCid) {
+      alert('Please enter a CID');
+      return;
+    }
+
+    document.getElementById('resultsContainer').innerHTML = '';
+    document.getElementById('updateSection').innerHTML = '';
+    document.getElementById('updateLandTeamContainer').innerHTML = '';
+    document.getElementById('signatureDisplayContainer').innerHTML = '';
+
+    try {
+      const response = await fetch('/fetch-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cid: currentCid }),
+      });
+      
+      if (!response.ok) throw new Error('Network response was not ok');
+
+      const data = await response.json();
+
+      if (data && data.length > 0) {
+        // Create table
+        const table = document.createElement('table');
+        const headers = Object.keys(data[0]);
+        const thead = document.createElement('thead');
+        const headerRow = document.createElement('tr');
+        headers.forEach(h => {
+          const th = document.createElement('th');
+          th.textContent = h;
+          headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        data.forEach(record => {
+          const row = document.createElement('tr');
+          headers.forEach(field => {
+            const td = document.createElement('td');
+            const cellData = record[field] || '';
+
+            if (
+              (field.toLowerCase().includes('landteamsig') || field.toLowerCase().includes('actionsig')) &&
+              typeof cellData === 'string' &&
+              cellData.startsWith('data:image')
+            ) {
+              const img = document.createElement('img');
+              img.src = cellData;
+              img.style.maxWidth = '100px';
+              img.style.height = 'auto';
+              td.innerHTML = '';
+              td.appendChild(img);
+            } else {
+              td.textContent = cellData;
+            }
+            row.appendChild(td);
+          });
+          tbody.appendChild(row);
+        });
+        table.appendChild(tbody);
+        document.getElementById('resultsContainer').appendChild(table);
+        document.getElementById('addUpdateLandTeamBtn').style.display = 'inline-block';
+      } else {
+        document.getElementById('resultsContainer').innerHTML = '<p>No records found for this CID.</p>';
+        document.getElementById('addUpdateLandTeamBtn').style.display = 'none';
+      }
+    } catch (err) {
+      console.error('Error:', err);
+      document.getElementById('resultsContainer').innerHTML = '<p>Error fetching data.</p>';
+      document.getElementById('addUpdateLandTeamBtn').style.display = 'none';
+    }
+  });
+
+  // Add fields for verifying land team
+document.getElementById('addUpdateLandTeamBtn').addEventListener('click', () => {
+  const container = document.getElementById('updateLandTeamContainer');
+  container.innerHTML = '';
+  document.getElementById('signatureDisplayContainer').innerHTML = '';
+
+  // Create label and dropdown for update land team
+  const label1 = document.createElement('label');
+  label1.textContent = 'Update Land Team: ';
+  label1.setAttribute('for', 'landTeamDropdown');
+
+  const select = document.createElement('select');
+  select.id = 'landTeamDropdown';
+
+  ['Select', 'Yes', 'No'].forEach(val => {
+    const option = document.createElement('option');
+    option.value = val;
+    option.textContent = val;
+    select.appendChild(option);
+  });
+
+  // Create input for land team by name
+  const label2 = document.createElement('label');
+  label2.textContent = ' Land Team By: ';
+  label2.setAttribute('for', 'landTeamByInput');
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.id = 'landTeamByInput';
+  input.placeholder = 'Enter name';
+
+  // Signature container
+  const signatureDiv = document.createElement('div');
+  signatureDiv.id = 'signatureContainer';
+  signatureDiv.style.marginTop = '10px';
+  signatureDiv.innerHTML = `
+    <p>Please sign below:</p>
+    <canvas id="signaturePad" width="400" height="200" style="border:1px solid #000;"></canvas>
+    <br/>
+    <button type="button" id="clearSignature">Clear Signature</button>
+  `;
+
+  // Append elements
+  container.appendChild(label1);
+  container.appendChild(select);
+  container.appendChild(document.createTextNode(' '));
+  container.appendChild(label2);
+  container.appendChild(input);
+  container.appendChild(signatureDiv);
+
+  // Add update button
+  const updateBtn = document.createElement('button');
+  updateBtn.textContent = 'Update Record';
+  container.appendChild(updateBtn);
+
+  // Initialize signature pad
+  let signaturePad;
+  const canvas = document.getElementById('signaturePad');
+  setTimeout(() => {
+    if (canvas) {
+      signaturePad = new SignaturePad(canvas);
+    }
+  }, 0);
+
+  document.getElementById('clearSignature').addEventListener('click', () => {
+    if (signaturePad) signaturePad.clear();
+  });
+
+  // Handle update button
+  updateBtn.addEventListener('click', async () => {
+    if (!signaturePad || signaturePad.isEmpty()) {
+      alert('Please sign the document.');
+      return;
+    }
+    const signatureDataUrl = signaturePad.toDataURL('image/png');
+
+    try {
+      const response = await fetch('/update-land-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cid: currentCid,
+          update_land_team: document.getElementById('landTeamDropdown').value,
+          land_team_by: document.getElementById('landTeamByInput').value.trim(),
+          signature: signatureDataUrl,
+        }),
+      });
+      if (!response.ok) throw new Error('Network response was not ok');
+      const result = await response.json();
+
+      alert('Update successful');
+
+      // Show signature image
+      const sigContainer = document.getElementById('signatureDisplayContainer');
+      sigContainer.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = signatureDataUrl;
+      img.alt = 'Signature';
+      img.style.border = '1px solid #000';
+      img.style.marginTop = '10px';
+      img.style.maxWidth = '200px';
+      img.style.height = 'auto';
+
+      sigContainer.appendChild(document.createTextNode('Signed Signature:'));
+      sigContainer.appendChild(img);
+
+      // Refresh data
+      document.getElementById('searchForm').dispatchEvent(new Event('submit'));
+    } catch (err) {
+      console.error('Error:', err);
+      alert('Error updating record.');
+    }
+  });
+});
+  document.getElementById('submitBack').addEventListener('click', () => {
+    window.location.href = 'mainu5.html'; // Adjust as needed
+  });
+</script>
+</body>
+</html>

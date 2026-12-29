@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Verification Entry</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+  }
+  form {
+    max-width: 600px;
+  }
+  label {
+    font-weight: bold;
+    display: block;
+    margin-top: 10px;
+  }
+  input[type="text"], textarea {
+    width: 100%;
+    padding: 8px;
+    margin-top: 4px;
+  }
+  button {
+    margin-top: 15px;
+    padding: 8px 16px;
+    background-color: #2980b9;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  button:hover {
+    background-color: #3498db;
+  }
+</style>
+</head>
+<body>
+
+<h2>Verification & Additional Data Entry</h2>
+
+<form id="verificationForm">
+  <label for="cid">CID:</label>
+  <input type="text" id="cid" name="cid" readonly />
+
+  <label for="census_registration">Census Registration:</label>
+  <input type="text" id="census_registration" name="census_registration" />
+
+  <label for="land_holding">Land Holding:</label>
+  <input type="text" id="land_holding" name="land_holding" />
+
+  <label for="source_of_income">Source of Income:</label>
+  <input type="text" id="source_of_income" name="source_of_income" />
+
+  <label for="shop_income_statement">Income Statement:</label>
+  <textarea id="shop_income_statement" name="shop_income_statement" rows="3"></textarea>
+
+  <label for="other_statement">Other Statement:</label>
+  <textarea id="other_statement" name="other_statement" rows="3"></textarea>
+
+  <label for="recommendations">Recommendations:</label>
+  <textarea id="recommendations" name="recommendations" rows="3"></textarea>
+
+  <label for="source_of_income">Verified by:</label>
+  <input type="text" id="vby" name="vby" />
+
+  <button type="submit">Save</button>
+  <button type="button" id="submitBack">HOME</button>
+</form>
+
+<script>
+  // Function to get URL parameter
+  function getParameterByName(name) {
+    const url = new URL(window.location.href);
+    return url.searchParams.get(name);
+  }
+
+  // Fill CID input
+  const cid = getParameterByName('cid');
+  if (cid) {
+    document.getElementById('cid').value = cid;
+  } else {
+    alert('CID not provided!');
+  }
+
+  // Handle form submit
+  document.getElementById('verificationForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const data = {
+      cid: document.getElementById('cid').value,
+      census_registration: document.getElementById('census_registration').value,
+      land_holding: document.getElementById('land_holding').value,
+      source_of_income: document.getElementById('source_of_income').value,
+      shop_income_statement: document.getElementById('shop_income_statement').value,
+      other_statement: document.getElementById('other_statement').value,
+      recommendations: document.getElementById('recommendations').value,
+      verifiedby: document.getElementById('vby').value
+    };
+
+    try {
+      const response = await fetch('/save-verification', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const result = await response.json();
+      if (result.success) {
+        alert('Data saved successfully!');
+        window.location.href = 'verifyGMCLandTransaction.html'; // redirect back or elsewhere
+      } else {
+        alert('Error: ' + result.error);
+      }
+    } catch (err) {
+      alert('Error saving data.');
+    }
+  });
+
+  // Handle HOME button (navigate back)
+    submitBack.addEventListener('click', () => {
+      window.location.href = 'verifyGMCLandTransaction.html'; // Change to your actual home page URL
+    });
+</script>
+
+</body>
+</html>

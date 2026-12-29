@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Fetch Data Structure to Update</title>
+<style>
+  /* Reset and base styles */
+  body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background-color: #f9f9f9;
+    margin: 0;
+    padding: 40px;
+    color: #333;
+  }
+
+  /* Container for the entire form and results */
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+    background-color: #fff;
+    padding: 30px 40px;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  }
+
+  /* Heading styles */
+  h2 {
+    margin-bottom: 20px;
+    font-size: 1.8em;
+    color: #2c3e50;
+    border-bottom: 2px solid #ecf0f1;
+    padding-bottom: 10px;
+  }
+
+  /* Form styles */
+  form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+  }
+
+  label {
+    font-weight: 600;
+    flex: 1 0 50px;
+    color: #34495e;
+  }
+
+  input[type="text"] {
+    padding: 10px 14px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    flex: 1 1 200px;
+    font-size: 1em;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input[type="text"]:focus {
+    border-color: #2980b9;
+    box-shadow: 0 0 5px rgba(41, 128, 185, 0.3);
+    outline: none;
+  }
+
+  /* Buttons styles */
+  button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  button[type="submit"] {
+    background-color: #2980b9;
+    color: #fff;
+  }
+  button[type="submit"]:hover {
+    background-color: #3498db;
+  }
+
+  #submitBack {
+    background-color: #7f8c8d;
+    margin-left: 10px;
+  }
+  #submitBack:hover {
+    background-color: #95a5a6;
+  }
+
+  /* Result container styles */
+  .result {
+    margin-top: 30px;
+  }
+
+  /* Table styles */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
+  th, td {
+    padding: 12px 15px;
+    border: 1px solid #ecf0f1;
+    text-align: left;
+  }
+
+  th {
+    background-color: #ecf0f1;
+    font-weight: 600;
+  }
+
+  /* Style for input fields inside table cells during editing */
+  td input[type="text"] {
+    width: 100%; /* Make input fill the cell width */
+    box-sizing: border-box;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 1em;
+  }
+
+  /* Edit button styles */
+  .editBtn {
+    background-color: #27ae60;
+    color: #fff;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 4px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .editBtn:hover {
+    background-color: #2ecc71;
+  }
+
+  /* Error message styles */
+  .error {
+    color: #e74c3c;
+    font-weight: 600;
+    padding: 10px;
+    background-color: #fdecea;
+    border: 1px solid #e74c3c;
+    border-radius: 4px;
+  }
+
+  /* Owner details styling */
+  .owner-details {
+    background-color: #f4f6f7;
+    padding: 15px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+  }
+
+  .owner-details h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    color: #34495e;
+  }
+
+  /* Responsive adjustments */
+  @media(max-width: 768px) {
+    form {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    button {
+      width: 100%;
+      margin-top: 10px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Fetch Structure Data by CID</h2>
+
+<form id="fetchForm">
+  <label for="cid">CID:</label>
+  <input type="text" id="cid" name="cid" placeholder="Enter CID" />
+  <button type="submit">Fetch Data</button>
+  <button type="button" id="submitBack">HOME</button>
+</form>
+
+<div class="result" id="resultContainer"></div>
+
+<!-- Message div for success/error messages -->
+<div id="message" style="margin-top:10px; font-weight:bold;"></div>
+</div>
+
+<script>
+  let currentCID = '';
+
+  // Fetch data on form submit
+  document.getElementById('fetchForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    document.getElementById('message').textContent = '';
+
+    const cid = document.getElementById('cid').value.trim();
+    if (!cid) {
+      alert('Please enter CID');
+      return;
+    }
+    currentCID = cid;
+
+    fetch(`/structure/${encodeURIComponent(cid)}`)
+      .then(res => res.json())
+      .then(data => {
+        const container = document.getElementById('resultContainer');
+        container.innerHTML = '';
+
+        if (data.status === 'error') {
+          container.innerHTML = `<p class="error">${data.message}</p>`;
+          return;
+        }
+
+        const ownerData = data.data;
+        const { plotid, cid, owner, contact, dkaccount, enumerator, AoI } = ownerData;
+
+        // Owner details display
+        const ownerInfoDiv = document.createElement('div');
+        ownerInfoDiv.className = 'owner-details';
+        ownerInfoDiv.innerHTML = `
+          <h3>Owner Details</h3>
+          <p><strong>CID:</strong> ${cid || 'NA'}</p>
+          <p><strong>Owner:</strong> ${owner || 'NA'}</p>
+        `;
+        container.appendChild(ownerInfoDiv);
+
+        // Create table
+        const table = document.createElement('table');
+        table.innerHTML = `
+          <tr>
+            <th>Plot ID</th>
+            <th>Owner CID</th>
+            <th>Owner Name</th>
+            <th>Contact</th>
+            <th>DK</th>
+            <th>Enumerator</th>
+            <th>AoI</th>
+            <th>Action</th>
+          </tr>
+        `;
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${plotid || 'NA'}</td>
+          <td class="ownerCID">${cid || 'NA'}</td>
+          <td class="owner">${owner || 'NA'}</td>
+          <td class="contact">${contact || 'NA'}</td>
+          <td class="dk">${dkaccount || 'NA'}</td>
+          <td class="enumerator">${enumerator || 'NA'}</td>
+          <td class="AoI">${AoI || 'NA'}</td>
+          <td><button class="editBtn">Edit</button></td>
+        `;
+        table.appendChild(row);
+        container.appendChild(table);
+      })
+      .catch(error => {
+        document.getElementById('resultContainer').innerHTML = `<p class="error">Error fetching data: ${error.message}</p>`;
+      });
+  });
+
+  // Delegate click events for "Edit"/"Save" buttons
+  document.getElementById('resultContainer').addEventListener('click', function(e) {
+    if (e.target && e.target.classList.contains('editBtn')) {
+      const btn = e.target;
+      const row = btn.closest('tr');
+
+      if (btn.textContent === 'Edit') {
+        // Switch to edit mode: replace cell content with input
+        ['ownerCID', 'owner', 'contact', 'dk'].forEach(className => {
+          const cell = row.querySelector(`.${className}`);
+          if (cell) {
+            const currentValue = cell.textContent.trim();
+            cell.innerHTML = `<input type="text" value="${currentValue}">`;
+          }
+        });
+        btn.textContent = 'Save';
+
+      } else if (btn.textContent === 'Save') {
+        // Collect input values
+        const ownerCID = row.querySelector('.ownerCID input').value.trim();
+        const ownerName = row.querySelector('.owner input').value.trim();
+        const contact = row.querySelector('.contact input').value.trim();
+        const dk = row.querySelector('.dk input').value.trim();
+
+        // Send update to server
+        fetch('/update-structure', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            cid: ownerCID,
+            owner: ownerName,
+            contact: contact,
+            dkaccount: dk
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.status === 'success') {
+            alert('Update successful');
+
+            // Update table cells with new values
+            row.querySelector('.ownerCID').textContent = ownerCID || 'NA';
+            row.querySelector('.owner').textContent = ownerName || 'NA';
+            row.querySelector('.contact').textContent = contact || 'NA';
+            row.querySelector('.dk').textContent = dk || 'NA';
+
+            // Reset button text
+            btn.textContent = 'Edit';
+          } else {
+            alert('Update failed: ' + data.message);
+          }
+        })
+        .catch(error => {
+          alert('Error updating data: ' + error.message);
+        });
+      }
+    }
+  });
+
+  // Back button handler
+document.getElementById('submitBack').addEventListener('click', () => {
+  window.location.href = 'main.html'; // change this to your main page
+});
+</script>
+</div>
+</body>
+</html>

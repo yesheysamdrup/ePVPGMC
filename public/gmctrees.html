@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tree Plantation Issue Form</title>
+<!-- Leaflet CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<style>
+  body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background-color: #f4f6f8;
+    margin: 0;
+    padding: 20px;
+    color: #333;
+  }
+
+  h2 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #2c3e50;
+    font-weight: 600;
+  }
+
+  /* Container for the form */
+  #issueTreeForm {
+    max-width: 700px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 30px 40px;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  /* Form labels */
+  label {
+    display: block;
+    margin-top: 20px;
+    margin-bottom: 8px;
+    font-weight: 600;
+    font-size: 1em;
+  }
+
+  /* Form inputs */
+  input[type="text"],
+  input[type="number"],
+  input[type="tel"],
+  input[type="url"] {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 1em;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input[type="text"]:focus,
+  input[type="number"]:focus,
+  input[type="tel"]:focus,
+  input[type="url"]:focus {
+    border-color: #3498db;
+    outline: none;
+    box-shadow: 0 0 8px rgba(52, 152, 219, 0.2);
+  }
+
+  /* Buttons styling */
+button {
+  margin-top: 20px;
+  padding: 14px 25px;
+  font-size: 1em;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+button.primary {
+  background-color: #3498db;
+  color: #fff;
+}
+
+button.primary:hover {
+  background-color: #2980b9;
+  box-shadow: 0 4px 10px rgba(41, 128, 185, 0.2);
+}
+
+button.secondary {
+  background-color: #7f8c8d;
+  color: #fff;
+}
+
+button.secondary:hover {
+  background-color: #636e72;
+  box-shadow: 0 4px 10px rgba(99, 110, 114, 0.2);
+}
+
+button#updategeoloc {
+  width: 100%;
+  margin-top: 30px;
+  background-color: #e67e22;
+}
+
+button#updategeoloc:hover {
+  background-color: #d35400;
+  box-shadow: 0 4px 10px rgba(230, 126, 34, 0.2);
+}
+
+/* Map container styling */
+#mapContainer {
+  display: none;
+  position: fixed;
+  top: 5%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
+  height: 80%;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  z-index: 9999;
+  overflow: hidden;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+#map {
+  width: 100%;
+  height: calc(100% - 50px);
+  border-radius: 8px;
+}
+
+#mapContainer button {
+  float: right;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background-color: #c0392b;
+  color: #fff;
+}
+
+#mapContainer button:hover {
+  background-color: #e74c3c;
+  box-shadow: 0 2px 6px rgba(231, 76, 60, 0.3);
+}
+
+.big-select {
+  width: 400px;       /* Adjust width as needed */
+  font-size: 1.2em;   /* Make the text bigger */
+  padding: 10px;      /* Add padding for bigger appearance */
+}
+
+</style>
+</head>
+<body>
+<h2>Tree Plantation for Memories - Issue Tree</h2>
+<form id="issueTreeForm">
+  <!-- Tree details -->
+  <!-- <label for="species">Tree Species</label>
+  <input type="text" id="species" name="species" required> -->
+  <!-- First dropdown for common names -->
+<div class="dropdown-row" style="display: flex; align-items: center; gap: 20px; margin-top: 20px;">
+  <!-- Common Name -->
+  <div style="display: flex; flex-direction: column;">
+    <label for="common_name">Common Name:</label>
+    <select id="common_name" onchange="updateSpecies()" style="width: 300px; height: 50px; font-size: 1.2em; padding: 10px;">
+      <option value="">--Select an option--</option>
+      <option value="Dead Rat Tree">Dead Rat Tree</option>
+      <option value="Pride of Burma or Orchid Tree">Pride of Burma or Orchid Tree</option>
+      <option value="Purple Oq:hid Tree">Purple Oq:hid Tree</option>
+      <option value="Hongkong Orchid Tree">Hongkong Orchid Tree</option>
+      <option value="Poor man's Orchid">Poor man's Orchid</option>
+      <option value="Flame of the Forest">Flame of the Forest</option>
+      <option value="Silk Cotton Tree">Silk Cotton Tree</option>
+      <option value="Red Powder Puff">Red Powder Puff</option>
+      <option value="Golden Shower">Golden Shower</option>
+      <option value="Pink Shower">Pink Shower</option>
+      <option value="scarlet Cordia">scarlet Cordia</option>
+      <option value="Colvillea's Glory">Colvillea's Glory</option>
+      <option value="Silk Floss Tree">Silk Floss Tree</option>
+      <option value="Pink Trumpet">Pink Trumpet</option>
+      <option value="Flame Tree">Flame Tree</option>
+      <option value="Prickly Coral Tree">Prickly Coral Tree</option>
+      <option value="Jacaranda or Fern Tree">Jacaranda or Fern Tree</option>
+      <option value="Golden Rain Tree">Golden Rain Tree</option>
+      <option value="Pride of India">Pride of India</option>
+      <option value="Crape Myrtle">Crape Myrtle</option>
+      <option value="Moulmein Rosewood">Moulmein Rosewood</option>
+      <option value="Tree Jasmine">Tree Jasmine</option>
+      <option value="Yellow Flame Tree">Yellow Flame Tree</option>
+      <option value="Frangipani">Frangipani</option>
+      <option value="African Tulip Tree">African Tulip Tree</option>
+      <option value="Silver Trumpet Tree">Silver Trumpet Tree</option>
+      <option value="Pink Trumpet Tree">Pink Trumpet Tree</option>
+      <option value="Yellow Jacaranda">Yellow Jacaranda</option>
+      <option value="Yellow Bells">Yellow Bells</option>
+      <option value="Indian Almond">Indian Almond</option>
+      <option value="Ant Tree">Ant Tree</option>
+      <option value="Golden Penda">Golden Penda</option>
+    </select>
+  </div>
+  
+  <!-- Species -->
+  <div style="display: flex; flex-direction: column;">
+    <label for="species">Species (Scientific Name):</label>
+    <select id="species" onchange="updateCommonName()" style="width: 300px; height: 50px; font-size: 1.2em; padding: 10px;">
+      <option value="Adansonia Digitata">Adansonia Digitata</option>
+      <option value="Amherstia Nobilis">Amherstia Nobilis</option>
+      <option value="Bauhinia Purpurea">Bauhinia Purpurea</option>
+      <option value="Bauhinia Blakeana">Bauhinia Blakeana</option>
+      <option value="Bauhinia Variegata">Bauhinia Variegata</option>
+      <option value="Butea Monosperma">Butea Monosperma</option>
+      <option value="Bombax Ceiba">Bombax Ceiba</option>
+      <option value="Calliandra Haemose">Calliandra Haemose</option>
+      <option value="Cassia Fitsula">Cassia Fitsula</option>
+      <option value="Cassia Javanica">Cassia Javanica</option>
+      <option value="Cordia Sebestena">Cordia Sebestena</option>
+      <option value="Colvillea Racemose">Colvillea Racemose</option>
+      <option value="Ceiba Speciosa">Ceiba Speciosa</option>
+      <option value="Handroanthus lmpetiginosus">Handroanthus lmpetiginosus</option>
+      <option value="Delonix Regia">Delonix Regia</option>
+      <option value="Erythrina Stricta">Erythrina Stricta</option>
+      <option value="Jacaranda Mimosifolia">Jacaranda Mimosifolia</option>
+      <option value="Koelreuteria Paniculata">Koelreuteria Paniculata</option>
+      <option value="Lagerstroemia Speciosa">Lagerstroemia Speciosa</option>
+      <option value="Lagerstroemia Indica">Lagerstroemia Indica</option>
+      <option value="Millettia Peguensis">Millettia Peguensis</option>
+      <option value="Millingtonia Hortensis">Millingtonia Hortensis</option>
+      <option value="Peltophorum Pterocarpum">Peltophorum Pterocarpum</option>
+      <option value="Plumeria Rubra">Plumeria Rubra</option>
+      <option value="Spathodea Campanulata">Spathodea Campanulata</option>
+      <option value="Tabebuia Caraiba">Tabebuia Caraiba</option>
+      <option value="Tabebuia Rosea">Tabebuia Rosea</option>
+      <option value="Tipuana (TIPU)">Tipuana (TIPU)</option>
+      <option value="Tecoma Stans">Tecoma Stans</option>
+      <option value="Terminalia CataP.pa">Terminalia CataP.pa</option>
+      <option value="Triplaris Surinamensis">Triplaris Surinamensis</option>
+      <option value="Xanthostemon Chrysanthus">Xanthostemon Chrysanthus</option>
+    </select>
+  </div>
+</div>
+
+  <label for="height">Tree Height (meters)</label>
+  <input type="number" step="0.01" id="height" name="height" required>
+
+  <label for="issued_to">Issued To (Name)</label>
+  <input type="text" id="issued_to" name="issued_to" required>
+
+  <label for="cid">CID</label>
+  <input type="text" id="cid" name="cid" required>
+
+  <label for="contact_phone">Phone Contact</label>
+  <input type="tel" id="contact_phone" name="contact_phone" required>
+
+  <!-- Action buttons -->
+  <button type="submit" class="primary">Issue Tree</button>
+  <!-- <button type="button" id="updategeoloc" class="secondary">Update Geo-Location</button> -->
+  <button type="button" id="back" class="secondary">Home</button>
+
+  <!-- Map container -->
+  <div id="mapContainer">
+    <button type="button" onclick="closeMap()">Close Map</button>
+    <div id="map"></div>
+  </div>
+</form>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script>
+  let API_URL = 'https://epropertyvaluation.gmc.bt';
+
+  // Fetch config
+  async function fetchConfig() {
+    try {
+      const response = await fetch('/config');
+      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+      const data = await response.json();
+      if (data && data.BASE_URL) {
+        API_URL = data.BASE_URL;
+        console.log(`API URL set to: ${API_URL}`);
+      }
+    } catch (error) {
+      console.error("Failed to fetch config:", error);
+      alert("Failed to initialize API URL. Using default.");
+    }
+  }
+
+  // Create a mapping from common name to scientific name
+  const table = [
+    { id: 1, scientificname: "Adansonia Digitata", commonname: "Dead Rat Tree" },
+    { id: 2, scientificname: "Amherstia Nobilis", commonname: "Pride of Burma or Orchid Tree" },
+    { id: 3, scientificname: "Bauhinia Purpurea", commonname: "Purple Oq:hid Tree" },
+    { id: 4, scientificname: "Bauhinia Blakeana", commonname: "Hongkong Orchid Tree" },
+    { id: 5, scientificname: "Bauhinia Variegata", commonname: "Poor man's Orchid" },
+    { id: 6, scientificname: "Butea Monosperma", commonname: "Flame of the Forest" },
+    { id: 7, scientificname: "Bombax Ceiba", commonname: "Silk Cotton Tree" },
+    { id: 8, scientificname: "Calliandra Haemose", commonname: "Red Powder Puff" },
+    { id: 9, scientificname: "Cassia Fitsula", commonname: "Golden Shower" },
+    { id: 10, scientificname: "Cassia Javanica", commonname: "Pink Shower" },
+    { id: 11, scientificname: "Cordia Sebestena", commonname: "scarlet Cordia" },
+    { id: 12, scientificname: "Colvillea Racemose", commonname: "Colvillea's Glory" },
+    { id: 13, scientificname: "Ceiba Speciosa", commonname: "Silk Floss Tree" },
+    { id: 14, scientificname: "Handroanthus lmpetiginosus", commonname: "Pink Trumpet" },
+    { id: 15, scientificname: "Delonix Regia", commonname: "Flame Tree" },
+    { id: 16, scientificname: "Erythrina Stricta", commonname: "Prickly Coral Tree" },
+    { id: 17, scientificname: "Jacaranda Mimosifolia", commonname: "Jacaranda or Fern Tree" },
+    { id: 18, scientificname: "Koelreuteria Paniculata", commonname: "Golden Rain Tree" },
+    { id: 19, scientificname: "Lagerstroemia Speciosa", commonname: "Pride of India" },
+    { id: 20, scientificname: "Lagerstroemia Indica", commonname: "Crape Myrtle" },
+    { id: 21, scientificname: "Millettia Peguensis", commonname: "Moulmein Rosewood" },
+    { id: 22, scientificname: "Millingtonia Hortensis", commonname: "Tree Jasmine" },
+    { id: 23, scientificname: "Peltophorum Pterocarpum", commonname: "Yellow Flame Tree" },
+    { id: 24, scientificname: "Plumeria Rubra", commonname: "Frangipani" },
+    { id: 25, scientificname: "Spathodea Campanulata", commonname: "African Tulip Tree" },
+    { id: 26, scientificname: "Tabebuia Caraiba", commonname: "Silver Trumpet Tree" },
+    { id: 27, scientificname: "Tabebuia Rosea", commonname: "Pink Trumpet Tree" },
+    { id: 28, scientificname: "Tipuana (TIPU)", commonname: "Yellow Jacaranda" },
+    { id: 29, scientificname: "Tecoma Stans", commonname: "Yellow Bells" },
+    { id: 30, scientificname: "Terminalia CataP.pa", commonname: "Indian Almond" },
+    { id: 31, scientificname: "Triplaris Surinamensis", commonname: "Triplaris Surinamensis" },
+    { id: 32, scientificname: "Xanthostemon Chrysanthus", commonname: "Golden Penda" }
+  ];
+
+  function updateSpecies() {
+    const selectedCommonName = document.getElementById('common_name').value;
+    const speciesSelect = document.getElementById('species');
+    const match = table.find(item => item.commonname === selectedCommonName);
+    if (match) {
+      speciesSelect.value = match.scientificname;
+    } else {
+      speciesSelect.value = '';
+    }
+  }
+
+  function updateCommonName() {
+    const selectedSpecies = document.getElementById('species').value;
+    const commonNameSelect = document.getElementById('common_name');
+    const match = table.find(item => item.scientificname === selectedSpecies);
+    if (match) {
+      commonNameSelect.value = match.commonname;
+    } else {
+      commonNameSelect.value = '';
+    }
+  }
+
+  // When page loads, set the event listeners for bi-directional update
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('common_name').addEventListener('change', updateSpecies);
+    document.getElementById('species').addEventListener('change', updateCommonName);
+  });
+
+  // Fetch config and setup form submission
+  fetchConfig().then(() => {
+    document.getElementById('issueTreeForm').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const data = {
+        species: document.getElementById('species').value.trim(),
+        common_name: document.getElementById('common_name').value.trim(),
+        height: document.getElementById('height').value.trim(),
+        issued_to: document.getElementById('issued_to').value.trim(),
+        cid: document.getElementById('cid').value.trim(),
+        contact_phone: document.getElementById('contact_phone').value.trim()
+      };
+      try {
+        const response = await fetch(`${API_URL}/submit-gmc-tree`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const resultText = await response.text();
+        alert(resultText);
+      } catch (err) {
+        console.error('Error submitting form:', err);
+        alert('Error submitting form.');
+      }
+    });
+  });
+
+  // Home button
+  document.getElementById('back').addEventListener('click', () => {
+    window.location.href = 'mainu3.html'; // Adjust as needed
+  });
+
+  // Update geolocation button (if needed)
+  document.getElementById('updategeoloc')?.addEventListener('click', () => {
+    window.location.href = 'updategeoloc.html'; // Adjust as needed
+  });
+</script>
+</body>
+</html>

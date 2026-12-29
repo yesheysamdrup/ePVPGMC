@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IAS Calculate Spec</title>
+<style>
+    /* Basic reset and styles */
+    body, h1, h2, form, table {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f4f9;
+        color: #333;
+        padding: 20px;
+    }
+
+    h1 {
+        text-align: center;
+        font-size: 2.5em;
+        margin-bottom: 20px;
+        color: #2c3e50;
+    }
+
+    h2 {
+        text-align: center;
+        margin-top: 30px;
+        color: #34495e;
+    }
+
+    /* Form styling */
+    form {
+        background-color: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    label {
+        font-weight: bold;
+        display: block;
+        margin-top: 10px;
+        margin-bottom: 5px;
+        color: #2c3e50;
+    }
+
+    input[type="text"],
+    select,
+    input[type="radio"] {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0 20px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+    }
+
+    button {
+        background-color: #3498db;
+        color: #fff;
+        padding: 12px 20px;
+        font-size: 1em;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        margin-right: 10px;
+        transition: background-color 0.3s;
+    }
+
+    button:hover {
+        background-color: #2980b9;
+    }
+
+    /* Table styles */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 20px;
+    }
+
+    th, td {
+        padding: 12px;
+        text-align: center;
+        border: 1px solid #ddd;
+    }
+
+    th {
+        background-color: #2c3e50;
+        color: #fff;
+    }
+
+    td {
+        background-color: #ecf0f1;
+    }
+
+    /* Response message style */
+    #response {
+        margin-top: 20px;
+        padding: 10px;
+        font-weight: bold;
+        color: #27ae60;
+    }
+
+    /* Action buttons style */
+    .edit-btn {
+        background-color: #e67e22;
+        border: none;
+        color: #fff;
+        padding: 5px 10px;
+        border-radius: 4px;
+        margin: 2px;
+        cursor: pointer;
+        font-size: 0.9em;
+    }
+    .delete-btn {
+        background-color: #c0392b;
+        border: none;
+        color: #fff;
+        padding: 5px 10px;
+        border-radius: 4px;
+        margin: 2px;
+        cursor: pointer;
+        font-size: 0.9em;
+    }
+
+    /* Modal styles */
+    #methodModal {
+        display: none;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: #fff;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        z-index: 1000;
+        border-radius: 8px;
+    }
+    #modalOverlay {
+        display: none;
+        position: fixed;
+        top:0; left:0; width:100%; height:100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 999;
+    }
+</style>
+</head>
+<body>
+
+<h1>Enter PlotID of Plot owner to Fetch Structure Details</h1>
+<form id="plotidForm">
+    <label for="plotid">Plot ID:</label>
+    <input type="text" id="plotid" name="plotid" required>
+    <button type="submit">Fetch Data</button>
+</form>
+
+<h2>Structure Details (Click on Plot you want to calculate/ Edit/ Delete):</h2>
+<table id="plotsTable">
+    <thead>
+        <tr>
+            <th>Plot ID</th>
+            <th>Structure ID</th>
+            <th>Structure Owner</th>
+            <th>Dk Account</th>
+            <th>Structure Name</th>
+            <th>Description</th>
+            <th>Type</th>
+            <th>Photo</th>
+            <th>Enumerator</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        <!-- Data rows will be inserted dynamically -->
+    </tbody>
+</table>
+
+<h2>Property e-Valuation Portal - Structure Details:</h2>
+<form id="plotDetailsForm">
+    <label for="plotID">1. Plot ID:</label>
+    <input type="text" id="plotID" name="plotID" readonly>
+
+    <label>2. Structure ID:</label>
+    <input type="text" id="sid" name="sid" readonly>
+
+    <label>3. Structure Owner:</label>
+    <input type="text" id="so" name="so" readonly>
+
+    <label>4. Dk Account:</label>
+    <input type="text" id="dk" name="dk" >
+
+    <label>5. contact:</label>
+    <input type="text" id="contact" name="contact" >
+
+    <label>6. Location:</label>
+    <input type="text" id="loc" name="loc" >
+
+    <label>7. Structure Name:</label>
+    <select id="structurename">
+        <option value="0">Select a Structure Name</option>
+        <option value="1">Residential</option>
+        <option value="2">Commercial</option>
+        <option value="3">Hotel & Resort</option>
+        <option value="4">Kitchen</option>
+        <option value="5">Washroom</option>
+        <option value="6">Office & Institutional</option>
+        <option value="7">Industrial</option>
+        <option value="8">Religious</option>
+        <option value="9">Agricultural</option>
+        <option value="10">Others</option>
+    </select>
+
+    <label>8. Structure Description:</label>
+    <input type="text" id="sdes" name="sdes">
+
+    <label>9. Structure Type:</label>
+    <select id="structuretype">
+        <option value="0">Select a Structure Type</option>
+        <option value="1">Permanent Structure-1</option>
+        <option value="2">Permanent Structure-2</option>
+        <option value="3">Semi-permanent structure</option>
+        <option value="4">Temporary</option>
+    </select>
+
+    <label for="photo">10. Photo:</label>
+    <input type="text" id="photo" name="photo">
+
+    <label>11. Enumerator:</label>
+    <input type="text" id="enu" name="enu">
+
+    <button type="button" id="updateBtn">Update Data</button>
+    <button type="button" id="submitBack">HOME</button>
+
+    <div id="response"></div>
+</form>
+
+<!-- Modal for Method selection -->
+<div id="methodModal">
+    <h2>Select Method</h2>
+    <form id="methodForm">
+        <label><input type="radio" name="method" value="QCG"> QCG</label>
+        <label><input type="radio" name="method" value="BoQ"> BoQ</label>
+        <br><br>
+        <button type="submit">Submit</button>
+        <button type="button" id="closeModal">Close</button>
+    </form>
+</div>
+
+<!-- Overlay for modal -->
+<div id="modalOverlay" style="display:none;"></div>
+
+<script>
+(async () => {
+    let API_URL;
+    let currentStructureId = null;
+    let currentStructureIdForCalculation = null;
+
+    // Fetch API base URL from config
+    try {
+        const configRes = await fetch('/config');
+        const configData = await configRes.json();
+        API_URL = configData.BASE_URL;
+        console.log('API URL:', API_URL);
+    } catch (err) {
+        alert('Failed to fetch API configuration.');
+        console.error(err);
+        return;
+    }
+
+    // Mappings
+    const structureNameMapping = {
+        1: "Residential",
+        2: "Commercial",
+        3: "Hotel & Resort",
+        4: "Kitchen",
+        5: "Washroom",
+        6: "Office & Institutional",
+        7: "Industrial",
+        8: "Religious",
+        9: "Agricultural",
+        10: "Others"
+    };
+    const structureTypeMapping = {
+        1: "Permanent Structure-1",
+        2: "Permanent Structure-2",
+        3: "Semi-permanent structure",
+        4: "Temporary"
+    };
+
+    // Fetch data on PlotID submit
+    document.getElementById('plotidForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const plotid = document.getElementById('plotid').value.trim();
+        if (!plotid) {
+            alert('Please enter PlotID');
+            return;
+        }
+
+        try {
+            const res = await fetch(`${API_URL}/fetch-data1`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ plotid })
+            });
+            const data = await res.json();
+            if (data.status !== 'success') {
+                alert('Error fetching data: ' + data.message);
+                return;
+            }
+            const structures = data.data;
+            const tbody = document.querySelector('#plotsTable tbody');
+            tbody.innerHTML = '';
+
+            if (structures && structures.length > 0) {
+                // Check existence for each structure
+                const checks = structures.map(s => checkStructureIdExists(s.structureId).then(exists => ({...s, exists})));
+                const results = await Promise.all(checks);
+                results.forEach(s => {
+                    const disabledAttr = s.exists ? 'disabled' : '';
+                    const row = `
+                        <tr>
+                            <td>${s.plotid}</td>
+                            <td>${s.structureId}</td>
+                            <td>${s.owner}</td>
+                            <td>${s.dkaccount}</td>
+                            <td>${structureNameMapping[s.structureNameId] || 'Unknown'}</td>
+                            <td>${s.structureDescription}</td>
+                            <td>${structureTypeMapping[s.structureTypeId] || 'Unknown'}</td>
+                            <td>
+                                <a href="${s.photopath || 'placeholder.jpg'}" target="_blank">
+                                    <img src="${s.photopath || 'placeholder.jpg'}" style="width:50px;height:50px;">
+                                </a>
+                            </td>
+                            <td>${s.enumerator}</td>
+                            <td>
+                                <button class="edit-btn">Edit</button>
+                                <button class="cal-btn" ${disabledAttr}>QCG/ BoQ</button>
+                                <button class="cal-btn1" ${disabledAttr}>Calculate Structure cost</button>
+                                <button class="delete-btn" data-id="${s.structureId}">Delete</button>
+                            </td>
+                        </tr>
+                    `;
+                    tbody.innerHTML += row;
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="10">No structures found for this Plot ID.</td></tr>';
+            }
+        } catch (err) {
+            console.error('Error:', err);
+            alert('Failed to fetch data.');
+        }
+    });
+
+    // Check if structureId exists
+    async function checkStructureIdExists(structureId) {
+        try {
+            const res = await fetch(`${API_URL}/check-specification/${structureId}`);
+            if (!res.ok) throw new Error('Network error');
+            const data = await res.json();
+            return data.exists;
+        } catch (err) {
+            console.error('Existence check error:', err);
+            return false;
+        }
+    }
+
+    // Event delegation for Edit, Delete, Calculate buttons
+    document.querySelector('#plotsTable tbody').addEventListener('click', (e) => {
+        console.log('Clicked element:', e.target);
+        if (e.target.classList.contains('edit-btn')) {
+            console.log('Edit button clicked');
+            const row = e.target.closest('tr');
+            // Verify that row exists
+            if (row) {
+                console.log('Row for editing:', row);
+                populateFormFromRow(row);
+            }
+        } else if (e.target.classList.contains('delete-btn')) {
+            const structureId = e.target.dataset.id;
+            if (confirm('Are you sure you want to delete?')) {
+                fetch(`${API_URL}/delete-structure/${structureId}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(resData => {
+                    alert(resData.message);
+                    // Refresh data
+                    document.getElementById('plotidForm').dispatchEvent(new Event('submit'));
+                })
+                .catch(err => {
+                    alert('Error deleting.');
+                    console.error(err);
+                });
+            }
+        } else if (e.target.classList.contains('cal-btn')) {
+            const row = e.target.closest('tr');
+            const structureId = row.children[1].innerText;
+            showMethodModal(structureId);
+        } else if (e.target.classList.contains('cal-btn1')) {
+            const row = e.target.closest('tr');
+            const structureId = row.children[1].innerText;
+            window.location.href = `qcgSpecification.html?structureId=${structureId}`;
+        }
+    });
+
+    function populateFormFromRow(row) {
+        // Populate form fields based on row data
+        document.getElementById('plotID').value = row.children[0].innerText;
+        document.getElementById('sid').value = row.children[1].innerText;
+        document.getElementById('so').value = row.children[2].innerText;
+        document.getElementById('dk').value = row.children[3].innerText;
+        document.getElementById('sdes').value = row.children[5].innerText;
+        // Convert structure name back to id
+        document.getElementById('structurename').value = getStructureNameId(row.children[4].innerText);
+        // Convert structure type back to id
+        document.getElementById('structuretype').value = getStructureTypeId(row.children[6].innerText);
+        document.getElementById('photo').value = row.children[7].querySelector('a').href;
+        document.getElementById('enu').value = row.children[8].innerText;
+        currentStructureId = row.children[1].innerText; // for update
+    }
+
+    function getStructureNameId(name) {
+        const map = {
+            "Residential": 1,
+            "Commercial": 2,
+            "Hotel & Resort": 3,
+            "Kitchen": 4,
+            "Washroom": 5,
+            "Office & Institutional": 6,
+            "Industrial": 7,
+            "Religious": 8,
+            "Agricultural": 9,
+            "Others": 10
+        };
+        return map[name] || 0;
+    }
+
+    function getStructureTypeId(type) {
+        const map = {
+            "Permanent Structure-1": 1,
+            "Permanent Structure-2": 2,
+            "Semi-permanent structure": 3,
+            "Temporary": 4
+        };
+        return map[type] || 0;
+    }
+
+    // Update button handler
+    document.getElementById('updateBtn').addEventListener('click', async () => {
+        if (!currentStructureId) {
+            alert('No structure selected for update.');
+            return;
+        }
+        const data = {
+            plotid: document.getElementById('plotID').value,
+            sid: document.getElementById('sid').value,
+            dk:document.getElementById('dk').value,
+            contact:document.getElementById('contact').value,
+            loc:document.getElementById('loc').value,
+            structurename: document.getElementById('structurename').value,
+            sdes: document.getElementById('sdes').value,
+            structuretype: document.getElementById('structuretype').value,
+            photo: document.getElementById('photo').value,
+            enu: document.getElementById('enu').value
+        };
+        try {
+            const res = await fetch(`${API_URL}/update-structure/${currentStructureId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const resJson = await res.json();
+            if (res.ok) {
+                alert('Update Successful!');
+                document.getElementById('plotidForm').dispatchEvent(new Event('submit'));
+            } else {
+                alert('Update failed: ' + resJson.message);
+            }
+        } catch (err) {
+            alert('Error updating: ' + err.message);
+        }
+    });
+
+    // Modal for method selection
+    function showMethodModal(structureId) {
+        currentStructureIdForCalculation = structureId;
+        document.getElementById('methodModal').style.display = 'block';
+        document.getElementById('modalOverlay').style.display = 'block';
+    }
+    document.getElementById('closeModal').addEventListener('click', () => {
+        document.getElementById('methodModal').style.display = 'none';
+        document.getElementById('modalOverlay').style.display = 'none';
+    });
+    document.getElementById('methodForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const selected = document.querySelector('input[name="method"]:checked');
+        if (selected) {
+            const method = selected.value;
+            window.location.href = `/${method}-form.html?structureId=${currentStructureIdForCalculation}`;
+        } else {
+            alert('Please select a method');
+        }
+    });
+
+    // HOME button
+    document.getElementById('submitBack').addEventListener('click', () => {
+        window.location.href = 'main.html';
+    });
+})();
+</script>
+</body>
+</html>

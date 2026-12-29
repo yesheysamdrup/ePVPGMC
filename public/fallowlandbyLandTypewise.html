@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fallow Summary</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script> <!-- Add Chart.js Data Labels Plugin -->
+    <style>
+        .chart-container {
+            position: relative;
+            height: 300px; /* Fixed height for better layout */
+        }
+    </style>
+</head>
+<body class="container mt-4">
+
+    <h2 class="text-center mb-4">Fallow Land by LandType</h2>
+
+    <div class="row">
+        <div class="col-lg-6 col-md-12 chart-container">
+            <h3 class="text-center">Overall Summary Chart</h3>
+            <canvas id="overallChart"></canvas>
+        </div>
+        <div class="col-lg-6 col-md-12">
+            <h3 class="text-center">Land Typewise</h3>
+            <table class="table table-bordered table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Land Type</th>
+                        <th>Total Plots (Nos.)</th>
+                        <th>Total Area (ac)</th>
+                    </tr>
+                </thead>
+                <tbody id="data-table-body">
+                    <!-- Data will be inserted here dynamically -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div class="text-center mt-3">
+        <button class="btn btn-success" onclick="exportData('csv')">Export as CSV</button>
+        <button class="btn btn-primary" onclick="exportData('excel')">Export as Excel</button>
+        <button class="btn btn-danger" onclick="exportData('pdf')">Export as PDF</button>
+    </div>    
+
+    <button type="button" id="submitBack" class="btn btn-secondary mt-3">HOME</button>
+    
+    <script>
+        // Fetch data from the server
+        fetch("/getFallowLandData")
+        .then(response => response.json())
+        .then(data => {
+            const tableBody = document.getElementById("data-table-body");
+
+            let totalPlots = 0;
+            let totalArea = 0;
+
+            // Prepare data for the chart
+            const landTypes = [];
+            const plotsData = [];
+            const areaData = [];
+
+            // Loop through the data and insert it into the table
+            data.forEach(row => {
+                const tableRow = document.createElement("tr");
+                tableRow.innerHTML = `
+                    <td>${row.LandType}</td>
+                    <td>${row.TotalPlots}</td>
+                    <td>${row.TotalArea.toFixed(3)}</td>
+                `;
+                tableBody.appendChild(tableRow);
+
+                // Accumulate totals
+                totalPlots += row.TotalPlots;
+                totalArea += row.TotalArea;
+
+                // Push data for chart
+                landTypes.push(row.LandType);
+                plotsData.push(row.TotalPlots);
+                areaData.push(row.TotalArea);
+            });
+
+            // Add total row at the end
+            const totalRow = document.createElement("tr");
+            totalRow.classList.add("fw-bold", "table-warning");
+            totalRow.innerHTML = `
+                <td class="text-center">Total</td>
+                <td>${totalPlots}</td>
+                <td>${totalArea.toFixed(3)}</td>
+            `;
+            tableBody.appendChild(totalRow);
+
+            // Create overall chart after data processing
+            const ctx = document.getElementById('overallChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: landTypes,
+                    datasets: [
+                        {
+                            label: 'Total Plots (Nos.)',
+                            data: plotsData,
+                            backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 1,
+                            barThickness: 'flex', // Ensures consistent bar width
+                        },
+                        {
+                            label: 'Total Area (ac)',
+                            data: areaData,
+                            backgroundColor: 'rgba(153, 102, 255, 0.6)',
+                            borderColor: 'rgba(153, 102, 255, 1)',
+                            borderWidth: 1,
+                            barThickness: 'flex', // Ensures consistent bar width
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Count / Area',
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Land Types',
+                            },
+                            ticks: {
+                                autoSkip: false // Show all x-axis labels
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += context.parsed.y; // Correctly access y value
+                                    return label;
+                                }
+                            }
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'end',
+                            formatter: (value) => {
+                                return Math.round(value * 100) / 100; // Round to 2 decimal places
+                            },
+                            color: 'black', // Color of labels
+                            font: {
+                                weight: 'bold',
+                            }
+                        }
+                    }
+                },
+                plugins: [ChartDataLabels] // Register plugin
+            });
+        })
+        .catch(error => console.error("Error fetching data:", error));
+
+        // Download option    
+        function exportData(format) {
+            window.location.href = `/exportfallow/${format}`; // Calls the backend export route
+        }    
+        
+        // Home button
+        document.getElementById('submitBack').addEventListener('click', function() {
+            window.location.href = 'main.html'; // Replace with your actual target URL
+        });
+    </script>
+
+</body>
+</html>

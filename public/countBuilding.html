@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>KML Upload Test</title>
+</head>
+<body>
+<h2>Select a KML file to upload</h2>
+<input type="file" id="kmlFileInput" accept=".kml" />
+<button id="processButton">Process KML</button>
+<div id="status"></div>
+
+<script>
+document.getElementById('processButton').addEventListener('click', () => {
+  const input = document.getElementById('kmlFileInput');
+  if (input.files.length === 0) {
+    alert('Please select a KML file.');
+    return;
+  }
+  const file = input.files[0];
+  console.log('Selected file name:', file.name);
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    const content = e.target.result;
+    document.getElementById('status').innerText = 'File loaded successfully.';
+    console.log(content.substring(0, 200)); // Show first 200 chars
+  };
+
+  reader.onerror = function() {
+    alert('Error reading file');
+  };
+
+  reader.readAsText(file);
+});
+</script>
+</body>
+</html>

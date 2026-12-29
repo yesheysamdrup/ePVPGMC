@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Crop Data Report</title>
+  <style>
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+    #loading {
+      display: none;
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<h1>Crop Data Report (Phase I)</h1>
+<button id="loadDataBtn">Load Crop Data</button>
+<button id="downloadBtn" style="margin-left:10px; display:none;">Download Excel</button>
+<div id="loading">Loading...</div>
+<div id="totalContainer" style="margin-top: 10px; font-weight: bold; font-size: 1.2em; color: red;"></div>
+<div id="tableContainer" style="margin-top: 10px;"></div>
+<button type="button" id="submitBack">HOME</button>
+
+<script>
+  let currentTableHTML = ''; // Will store generated table HTML for export
+
+  function formatNumberWithCommas(number) {
+    return number.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // Function to convert table data to CSV format
+  function tableToCSV() {
+    const table = document.querySelector('#tableContainer table');
+    if (!table) return '';
+
+    const rows = Array.from(table.querySelectorAll('tr'));
+    const csv = rows.map(row => {
+      const cols = Array.from(row.querySelectorAll('th, td'));
+      return cols.map(col => `"${col.innerText.replace(/"/g, '""')}"`).join(',');
+    }).join('\n');
+
+    return csv;
+  }
+
+  document.getElementById('loadDataBtn').addEventListener('click', () => {
+    const container = document.getElementById('tableContainer');
+    const loading = document.getElementById('loading');
+    const totalDiv = document.getElementById('totalContainer'); 
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    totalDiv.innerHTML = '';
+    downloadBtn.style.display = 'none'; // Hide download button initially
+    currentTableHTML = ''; // Reset stored table HTML
+
+    loading.style.display = 'block';
+    container.innerHTML = '';
+
+    fetch('/fetch-compensationlandedproperties')
+      .then(response => response.json())
+      .then(data => {
+        loading.style.display = 'none';
+
+        if (data.crops && data.crops.length > 0) {
+          const groups = {};
+          data.crops.forEach(crop => {
+            const ownerKey = crop.owner_cid || crop.ownerName;
+            if (!groups[ownerKey]) {
+              groups[ownerKey] = [];
+            }
+            groups[ownerKey].push(crop);
+          });
+
+          const table = document.createElement('table');
+          const thead = document.createElement('thead');
+          const tbody = document.createElement('tbody');
+
+          const headers = ['Owner CID', 'Owner Name', 'Plot ID', 'Crop Type', 'Crop Area', 'Land Type', 'Crops Owner', 'Contact', 'DK Account', 'Crop Cost'];
+          const headerRow = document.createElement('tr');
+          headers.forEach(headerText => {
+            const th = document.createElement('th');
+            th.textContent = headerText;
+            headerRow.appendChild(th);
+          });
+          thead.appendChild(headerRow);
+          table.appendChild(thead);
+
+          let grandTotalArea = 0;
+          let grandTotalCost = 0;
+
+          for (const ownerKey in groups) {
+            const crops = groups[ownerKey];
+
+            let totalCropArea = 0;
+            let totalCropCost = 0;
+
+            crops.forEach(crop => {
+              const row = document.createElement('tr');
+
+              const ownerCid = crop.owner_cid || '';
+              const ownerName = crop.ownerName || '';
+              const plotId = crop.crop_plotid || '';
+              const cropType = crop.cropType || '';
+
+              const area = parseFloat(crop.cropArea) || 0;
+              totalCropArea += area;
+              grandTotalArea += area;
+
+              const cost = parseFloat(crop.crop_cost) || 0;
+              totalCropCost += cost;
+              grandTotalCost += cost;
+
+              // Populate cells
+              const cellsData = [
+                ownerCid,
+                ownerName,
+                plotId,
+                cropType,
+                formatNumberWithCommas(area),
+                crop.landType || '',
+                crop.cropTenantCID || '',
+                crop.contact || '',
+                crop.dkaccount || '',
+                formatNumberWithCommas(cost)
+              ];
+
+              cellsData.forEach(data => {
+                const td = document.createElement('td');
+                td.textContent = data;
+                row.appendChild(td);
+              });
+
+              tbody.appendChild(row);
+            });
+
+            // Owner subtotal row
+            const subtotalRow = document.createElement('tr');
+            subtotalRow.innerHTML = `
+              <td colspan="2"><strong>Subtotal for ${ownerKey}</strong></td>
+              <td></td>
+              <td></td>
+              <td><strong>${formatNumberWithCommas(totalCropArea)}</strong></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td><strong>${formatNumberWithCommas(totalCropCost)}</strong></td>
+            `;
+            tbody.appendChild(subtotalRow);
+          }
+
+          table.appendChild(tbody);
+          container.appendChild(table);
+
+          // Store the table HTML for export
+          currentTableHTML = table.outerHTML;
+
+          // Show the download button
+          document.getElementById('downloadBtn').style.display = 'inline-block';
+
+          totalDiv.innerHTML = `
+            <strong>Grand Total Crop Area:</strong> ${formatNumberWithCommas(grandTotalArea)}   
+            <strong>Grand Total Crop Cost:</strong> ${formatNumberWithCommas(grandTotalCost)}
+          `;
+        } else {
+          container.innerHTML = 'No crop data found.';
+        }
+      })
+      .catch(error => {
+        loading.style.display = 'none';
+        container.innerHTML = 'Error fetching data.';
+        console.error('Error:', error);
+      });
+  });
+
+  // Download button handler
+  // Replace the previous 'downloadBtn' event listener with:
+document.getElementById('downloadBtn').addEventListener('click', () => {
+  if (!currentTableHTML) {
+    alert('No data to export.');
+    return;
+  }
+
+  const table = document.querySelector('#tableContainer table');
+  const wb = XLSX.utils.book_new();
+
+  // Convert table to worksheet
+  const ws = XLSX.utils.table_to_sheet(table);
+
+  // Check if ws['!ref'] exists
+  if (ws['!ref']) {
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    for (let R = range.s.r; R <= range.e.r; ++R) {
+      for (let C = range.s.c; C <= range.e.c; ++C) {
+        const cell_address = { c: C, r: R };
+        const cell_ref = XLSX.utils.encode_cell(cell_address);
+        const cell = ws[cell_ref];
+
+        if (cell) {
+          // Suppose columns 0 (Owner CID), 7 (Contact), 8 (DK Account) should be text
+          if (C === 0 || C === 7 || C === 8) {
+            cell.t = 's'; // set cell type to string
+            // Ensure value is string
+            if (cell.v !== undefined) {
+              cell.v = String(cell.v);
+            }
+          }
+          // For large numbers, prevent exponential display
+          // For example, if you want to format the number as text:
+          // cell.t = 's'; cell.v = String(cell.v);
+        }
+      }
+    }
+  }
+
+  // Append worksheet to workbook
+  XLSX.utils.book_append_sheet(wb, ws, 'Crop Data');
+
+  // Write workbook and trigger download
+  const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([wbout], { type: 'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'crop_data_report.xlsx'; // filename
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+});
+
+ document.getElementById('submitBack').addEventListener('click', function() {
+            // Redirect to another page (you can replace 'your-page.html' with the desired URL)
+            window.location.href = 'main.html'; // Replace with your actual target URL
+            });
+</script>
+</body>
+</html>

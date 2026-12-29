@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Structure Data Report</title>
+  <style>
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px;
+    }
+    th {
+      background-color: #f2f2f2;
+    }
+    #loading {
+      display: none;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+<h1>Structure Data Report (Phase I)</h1>
+<button id="loadDataBtn">Load Structure Data</button>
+<button id="downloadBtn" style="margin-left:10px; display:none;">Download Excel</button>
+<div id="loading">Loading...</div>
+<div id="totalContainer" style="margin-top: 10px; font-weight: bold; font-size: 1.2em; color: red;"></div>
+<div id="tableContainer" style="margin-top: 10px;"></div>
+<button type="button" id="submitBack">HOME</button>
+
+<script>
+  let currentTableHTML = ''; // Store generated table HTML for export
+  let grandTotalCost = 0; // Global total
+
+  function formatNumberWithCommas(number) {
+    return number.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  document.getElementById('loadDataBtn').addEventListener('click', () => {
+    grandTotalCost = 0;
+
+    const container = document.getElementById('tableContainer');
+    const loading = document.getElementById('loading');
+    const totalDiv = document.getElementById('totalContainer'); 
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    totalDiv.innerHTML = '';
+    downloadBtn.style.display = 'none';
+    currentTableHTML = '';
+
+    loading.style.display = 'block';
+    container.innerHTML = '';
+
+    fetch('/fetch-compensationlandedproperties')
+      .then(response => response.json())
+      .then(data => {
+        console.log('Fetched data:', data); // Debug log
+
+        loading.style.display = 'none';
+
+        // Use 'data.structures' instead of 'data.structure'
+        if (data.structures && data.structures.length > 0) {
+          // Group by owner_name or owner_cid
+          const groups = {};
+          data.structures.forEach(structure => {
+            const ownerKey = structure.ownerName || structure.CID || 'Unknown Owner';
+            if (!groups[ownerKey]) {
+              groups[ownerKey] = [];
+            }
+            groups[ownerKey].push(structure);
+          });
+
+          const table = document.createElement('table');
+          const thead = document.createElement('thead');
+          const tbody = document.createElement('tbody');
+
+          const headers = ['Owner CID', 'Owner Name', 'Plot ID', 'Structure Type', 'Land Type', 'Structure Owner', 'Contact', 'DK Account', 'Structure Cost'];
+          const headerRow = document.createElement('tr');
+          headers.forEach(h => {
+            const th = document.createElement('th');
+            th.textContent = h;
+            headerRow.appendChild(th);
+          });
+          thead.appendChild(headerRow);
+          table.appendChild(thead);
+
+          grandTotalCost = 0;
+
+          for (const ownerKey in groups) {
+            const structures = groups[ownerKey];
+
+            let totalStructureCost = 0;
+
+            structures.forEach(structure => {
+              const row = document.createElement('tr');
+
+              // Use exact property names from your SQL query
+              const ownerCid = structure.cid || '';
+              const ownerName = structure.ownerName || '';
+              const plotId = structure.plotid || '';
+              const structureType = structure.struct_sub_type || '';
+              // landType is not selected in SQL, so leave empty or remove
+              const landType = ''; 
+              const structureOwnerCid = structure.structureownercid || '';
+              const contact = structure.structureownercontact || '';
+              const dkAccount = structure.structuredkacc || '';
+              const cost = parseFloat(structure.structure_cost) || 0;
+
+              totalStructureCost += cost;
+              grandTotalCost += cost;
+
+              const cellsData = [
+                ownerCid,
+                ownerName,
+                plotId,
+                structureType,
+                landType,
+                structureOwnerCid,
+                contact,
+                dkAccount,
+                formatNumberWithCommas(cost)
+              ];
+
+              cellsData.forEach(d => {
+                const td = document.createElement('td');
+                td.textContent = d;
+                row.appendChild(td);
+              });
+              tbody.appendChild(row);
+            });
+
+            // Owner subtotal row
+            const subtotalRow = document.createElement('tr');
+            subtotalRow.innerHTML = `
+              <td colspan="2"><strong>Subtotal for ${ownerKey}</strong></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td></td>
+              <td><strong>${formatNumberWithCommas(totalStructureCost)}</strong></td>
+            `;
+            tbody.appendChild(subtotalRow);
+          }
+
+          table.appendChild(tbody);
+          document.getElementById('tableContainer').innerHTML = '';
+          document.getElementById('tableContainer').appendChild(table);
+
+          // Save table HTML for export
+          currentTableHTML = table.outerHTML;
+
+          // Show download button
+          document.getElementById('downloadBtn').style.display = 'inline-block';
+
+          // Show total
+          document.getElementById('totalContainer').innerHTML = `
+            <strong>Grand Total Structure Cost:</strong> ${formatNumberWithCommas(grandTotalCost)}
+          `;
+        } else {
+          alert('No structure data found.');
+        }
+      })
+      .catch(error => {
+        loading.style.display = 'none';
+        document.getElementById('tableContainer').innerHTML = 'Error fetching data.';
+        console.error('Error:', error);
+      });
+  });
+
+  document.getElementById('downloadBtn').addEventListener('click', () => {
+    if (!currentTableHTML) {
+      alert('No data to export.');
+      return;
+    }
+    const table = document.querySelector('#tableContainer table');
+
+    // Append grand total row
+    const grandTotalRow = document.createElement('tr');
+    grandTotalRow.innerHTML = `
+      <td colspan="8"><strong>Grand Total Structure Cost</strong></td>
+      <td><strong>${formatNumberWithCommas(grandTotalCost)}</strong></td>
+    `;
+    table.appendChild(grandTotalRow);
+
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.table_to_sheet(table);
+
+    // Force columns to text to prevent number formatting issues
+   // Inside your downloadBtn event listener, after creating the sheet:
+if (ws['!ref']) {
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let R = range.s.r; R <= range.e.r; ++R) {
+    for (let C = range.s.c; C <= range.e.c; ++C) {
+      const cellRef = XLSX.utils.encode_cell({ c: C, r: R });
+      const cell = ws[cellRef];
+      if (cell) {
+        // For Owner CID, Contact, DK Account columns (assumed columns 0, 6, 7)
+        if (C === 0 || C === 6 || C === 7) {
+          // Convert number to string with apostrophe to prevent scientific notation
+          if (cell.t === 'n') {
+            cell.t = 's';
+            cell.v = "'" + cell.v.toString();
+          } else if (cell.t === 'f') {
+            // If it's a formula, get the result and convert
+            const value = cell.v;
+            cell.t = 's';
+            cell.v = "'" + value.toString();
+          }
+        }
+      }
+    }
+  }
+}
+    XLSX.utils.book_append_sheet(wb, ws, 'Structures');
+
+    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([wbout], { type: 'application/octet-stream' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'structure_data.xlsx';
+    a.click();
+  });
+
+  document.getElementById('submitBack').addEventListener('click', () => {
+    window.location.href = 'main.html'; // or your home URL
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IAS Land</title>
+    <style>
+        /* Basic reset */
+        body, h1, h2, form, table {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* Body styling */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 30px;
+            color: #34495e;
+        }
+
+        /* Form Styling */
+        form {
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        input[type="text"],
+        select,
+        input[type="radio"] {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0 20px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        input[type="radio"] {
+            width: auto;
+            display: inline-block;
+        }
+
+        .radio-label {
+            margin-right: 15px;
+        }
+        .radio-group {
+            display: flex; /* Use flexbox for horizontal alignment */
+            align-items: center; /* Center items vertically */
+            margin: 10px 0; /* Space out the groups vertically */
+            margin-bottom: 20px; /* Add space between radio groups and buttons */
+            }
+
+            .radio-group input[type="radio"] {
+                margin-right: 10px; /* Space between the radio button and label */
+            }
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 12px 20px;
+            font-size: 1em;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* Table styling */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: center;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #2c3e50;
+            color: white;
+        }
+
+        td {
+            background-color: #ecf0f1;
+        }
+
+        /* Response message styling */
+        #response {
+            margin-top: 20px;
+            padding: 10px;
+            font-weight: bold;
+            color: #27ae60;
+        }
+
+        /* This class is used to hide the CID input */
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Enter CID of Plot owner to Fetch Thram Details</h1>
+    <form id="cidForm">
+        <label for="cid">CID:</label>
+        <input type="text" id="cid" name="cid" required>
+        <button type="submit">Fetch Data</button>
+    </form>
+
+    <h2>Thram Details (Click on Plot you want to capture the survey for Land):</h2>
+    <table id="plotsTable">
+        <thead>
+            <tr>
+                <th>CID</th>
+                <th>Owner Name</th>
+                <th>Plot ID</th>
+                <th>Land Type</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Integrated Assessment Survey - Land:</h2>
+    <form id="plotDetailsForm">
+        <label for="plotID">1. Plot ID:</label>
+        <input type="text" id="plotID" name="plotID" readonly>
+
+        <label>2. Is it Fallow:</label>
+        <div class="radio-group">
+            <input type="radio" id="fallowYes" name="fallow" value="Yes" required>
+            <label for="fallowYes">Yes</label>
+            <input type="radio" id="fallowNo" name="fallow" value="No" required>
+            <label for="fallowNo">No</label>
+        </div>
+        
+        <label for="road">3. Road Distance (KM):</label>
+        <input type="text" id="road" name="road">
+
+        <label>4. Water Access:</label>
+        <div class="radio-group">
+            <input type="radio" id="waterYes" name="water" value="Yes" required>
+            <label for="waterYes">Yes</label>
+            <input type="radio" id="waterNo" name="water" value="No" required>
+            <label for="waterNo">No</label>
+        </div>
+
+        <label>5. Soil Stability:</label>
+        <div class="radio-group">
+            <input type="radio" id="soilYes" name="soil" value="Yes" required>
+            <label for="soilYes">Yes</label>
+            <input type="radio" id="soilNo" name="soil" value="No" required>
+            <label for="soilNo">No</label>
+        </div>
+        
+        <label>6. Topography:</label>
+        <select id="topo" name="topo">
+            <option value="3">None</option>
+            <option value="1">Below 45</option>
+            <option value="2">Above 45</option>
+        </select>
+        
+        <label>7. Cultural/ Historical value?</label>
+        <div class="radio-group">
+            <input type="radio" id="valueYes" name="value" value="Yes">
+            <label for="valueYes">Yes</label>
+            <input type="radio" id="valueNo" name="value" value="No">
+            <label for="valueNo">No</label>
+        </div>
+        
+        <label>8. Business Activity?</label>
+        <div class="radio-group">
+            <input type="radio" id="busiYes" name="busi" value="Yes">
+            <label for="busiYes">Yes</label>
+            <input type="radio" id="busiNo" name="busi" value="No">
+            <label for="busiNo">No</label>
+        </div>
+        
+        <label>9. Land Activity?</label>
+        <div class="radio-group">
+            <input type="radio" id="landactYes" name="landact" value="Yes">
+            <label for="landactYes">Yes</label>
+            <input type="radio" id="landactNo" name="landact" value="No">
+            <label for="landactNo">No</label>
+        </div>
+        
+        <label for="othercrops">10. Nature of Business:</label>
+        <input type="text" id="nb" name="nb" style="display:none;">
+
+        <div id="businessFields" style="display: none;">
+           <label>11. Activity Year?</label>
+           <input type="text" id="year" name="year">
+
+           <label>12. Employee Count</label>
+           <input type="text" id="emp" name="emp">
+            
+           <label for="busiin">13. Business Income:</label>
+           <input type="text" id="busiin" name="busiin" required>
+
+           <label>14. Business Owner or Tenant:</label>
+           <select id="owntenant" name="owntenant">
+               <option value="1">Owner</option>
+               <option value="2">Tenant</option>
+           </select>
+       
+           <label id="cidLabel" for="cid" class="hidden">15. CID:</label>
+           <input type="text" id="cidTenant" name="cidTenant" class="hidden" required>
+        </div> 
+
+        <label>16. Survey Team:</label>
+        <select id="team">
+            <option value="1">Team 1</option>
+            <option value="2">Team 2</option>
+            <option value="3">Team 3</option>
+            <option value="4">Team 4</option>
+        </select>
+        
+        <button type="button" id="submitBtn">Submit Data</button>
+        <button type="button" id="submitBack">HOME</button>
+
+        <div id="response"></div>
+    </form>
+
+    <script>
+        // Define URL for APP Link
+        // const API_URL = "https://926f-2405-d000-b10b-e93a-70ea-2091-a463-98a3.ngrok-free.app";
+        let API_URL;
+        async function fetchConfig() {
+            try {
+                const response = await fetch('/config');
+                const data = await response.json();
+                API_URL = data.BASE_URL; // Set the global API_URL variable
+                console.log(`API URL set to: ${API_URL}`); // Log for debugging
+            } catch (error) {
+                console.error("Failed to fetch API config:", error);
+                alert("Failed to initialize API URL.");
+            }
+        }
+
+        // Fetch Data
+        fetchConfig().then(() => {
+            // Fetch Plot Data by CID
+            document.getElementById("cidForm").addEventListener("submit", async function (event) {
+                event.preventDefault();
+                const cid = document.getElementById("cid").value.trim();
+                if (!cid) {
+                    alert("Please enter a CID.");
+                    return;
+                }
+                try {
+                    const response = await fetch(`${API_URL}/fetch-data`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ cid }),
+                    });
+
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        const tableBody = document.getElementById('plotsTable').getElementsByTagName('tbody')[0];
+                        tableBody.innerHTML = '';
+                        data.data.plots.forEach(plot => {
+                            const row = tableBody.insertRow();
+                            row.insertCell(0).textContent = data.data.cid;
+                            row.insertCell(1).textContent = data.data.name;
+                            row.insertCell(2).textContent = plot.plotID;
+                            row.insertCell(3).textContent = plot.landType;
+                            row.addEventListener('click', function () {
+                                document.getElementById('plotID').value = plot.plotID;
+                            });
+                        });
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                } catch (error) {
+                    console.error("Error fetching data:", error);
+                    alert("Failed to fetch data.");
+                }
+            });
+        });
+
+        // Show/hide CID input based on Business Owner or Tenant selection
+        document.getElementById('owntenant').addEventListener('change', function() {
+            const selectedValue = this.value;
+            const cidInput = document.getElementById('cidTenant');
+            const cidLabel = document.getElementById('cidLabel');
+
+            if (selectedValue === "2") { // Tenant selected
+                cidInput.classList.remove('hidden');
+                cidLabel.classList.remove('hidden');
+            } else { // Owner selected
+                cidInput.classList.add('hidden');
+                cidLabel.classList.add('hidden');
+            }
+        });
+
+        // Submit Data from Plot Details Form
+        document.getElementById("submitBtn").addEventListener("click", async function (event) {
+            event.preventDefault();
+            const formData = {
+                plotID: getValue('plotID'),
+                fallow: getCheckedValue('fallow'),
+                road: getValue('road'),
+                water: getCheckedValue('water'),
+                soil: getCheckedValue('soil'),
+                topo: getValue('topo'),
+                value: getCheckedValue('value'),
+                busi: getCheckedValue('busi'),
+                landact: getCheckedValue('landact'),
+                othercrops: getValue('othercrops'),
+                year: getValue('year'),
+                emp: getValue('emp'),
+                busiin: getValue('busiin'),
+                cid: getValue('cidTenant'), // Get the value from cidTenant
+                team: getValue('team')
+            };
+
+            // Validate required fields
+            if (!formData.plotID) {
+                alert("Plot ID is required. Please Click one above");
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/submit-pbland`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(formData),
+                });
+
+                const result = await response.json();
+
+                document.getElementById("response").innerHTML = `<p style="color: ${result.status === "success" ? "green" : "red"};">${result.message}</p>`;
+                if (result.status === "success") {
+                    document.getElementById("plotDetailsForm").reset();
+                }
+            } catch (error) {
+                console.error("Error submitting data:", error);
+                alert("Failed to submit data. Please try again later.");
+            }
+        });
+
+        // Helper functions for getting values
+        const getValue = (id) => {
+            const element = document.getElementById(id);
+            return element ? element.value.trim() : '';
+        };
+
+        const getCheckedValue = (name) => {
+            const element = document.querySelector(`input[name="${name}"]:checked`);
+            return element ? element.value.trim() : '';
+        };
+
+        // Function to toggle the visibility of business fields
+        function toggleBusinessFields() {
+            const businessFields = document.getElementById('businessFields');
+            const isBusinessYes = document.getElementById('busiYes').checked;
+
+            if (isBusinessYes) {
+                businessFields.style.display = 'block'; // Show fields
+            } else {
+                businessFields.style.display = 'none'; // Hide fields
+            }
+        }
+
+        //toggle business nature
+        // Toggle "Nature of Business" input based on Land Activity selection
+        document.querySelectorAll('input[name="landact"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            const value = document.querySelector('input[name="landact"]:checked').value;
+            document.getElementById('nb').style.display = (value === 'Yes') ? 'block' : 'none';
+        });
+        });
+
+        // Initialize on page load
+        const checkedRadio = document.querySelector('input[name="landact"]:checked');
+        if (checkedRadio) {
+        const value = checkedRadio.value;
+        document.getElementById('nb').style.display = (value === 'Yes') ? 'block' : 'none';
+        }
+
+        // Add event listener to Business Activity radio buttons
+        document.querySelectorAll('input[name="busi"]').forEach(radio => {
+            radio.addEventListener('change', toggleBusinessFields);
+        });
+
+        // Call the function on page load to set the initial state
+        toggleBusinessFields();
+
+        document.getElementById('submitBack').addEventListener('click', function() {
+            window.location.href = 'main.html'; // Replace with your actual target URL
+        });
+
+    </script>
+</body>
+</html>
