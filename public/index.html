@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Login Page</title>
+
   <style>
-    /* Reset some default styles */
     * {
       box-sizing: border-box;
       margin: 0;
@@ -13,12 +13,13 @@
     }
 
     body {
-      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
       background: #f4f6f8;
       display: flex;
       justify-content: center;
       align-items: center;
-      height: 100vh;
+      min-height: 100vh;
+      padding: 20px;
     }
 
     .login-container {
@@ -58,6 +59,11 @@
       outline: none;
     }
 
+    input[type="text"]:hover,
+    input[type="password"]:hover {
+      border-color: #999;
+    }
+
     button {
       padding: 14px;
       background-color: #0066ff;
@@ -73,13 +79,18 @@
       background-color: #0052cc;
     }
 
-    /* Add subtle hover effect for inputs */
-    input[type="text"]:hover,
-    input[type="password"]:hover {
-      border-color: #999;
+    button:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
     }
 
-    /* Responsive adjustments */
+    #loginMessage {
+      margin-top: 14px;
+      color: #b00020;
+      text-align: center;
+      min-height: 1.2em;
+    }
+
     @media (max-width: 500px) {
       .login-container {
         padding: 30px 20px;
@@ -87,83 +98,167 @@
     }
   </style>
 </head>
+
 <body>
   <div class="login-container">
     <h2>Welcome Back</h2>
-    <form id="loginForm" autocomplete="off">
-      <input type="text" name="user" placeholder="Username" required />
-      <input type="password" name="password" placeholder="Password" required />
-      <button type="submit">Login</button>
+
+    <form id="loginForm" autocomplete="on">
+      <input
+        type="text"
+        name="user"
+        placeholder="Username"
+        autocomplete="username"
+        required
+      />
+
+      <input
+        type="password"
+        name="password"
+        placeholder="Password"
+        autocomplete="current-password"
+        required
+      />
+
+      <button id="loginButton" type="submit">Login</button>
+      <p id="loginMessage" role="alert" aria-live="polite"></p>
     </form>
   </div>
 
   <script>
-   // const API_URL = "https://epropertyvaluation.gmc.bt"; 
+    // Use the port your server is actually listening on.
     const API_URL = "http://localhost:3000";
 
-    document.getElementById('loginForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const formData = new FormData(e.target);
-      const data = {
-        user: formData.get('user'),
-        password: formData.get('password'),
-        userlevel: formData.get('userlevel'),
-      };
+    const loginForm = document.getElementById("loginForm");
+    const loginButton = document.getElementById("loginButton");
+    const loginMessage = document.getElementById("loginMessage");
 
-      // Log user and password for debugging
-      console.log('User:', data.user);
-      console.log('Password:', data.password);
-      console.log('userlevel:', data.userlevel);
+    loginForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      loginMessage.textContent = "";
+      loginButton.disabled = true;
+      loginButton.textContent = "Logging in...";
+
+      const formData = new FormData(loginForm);
+      const user = String(formData.get("user") || "").trim();
+      const password = String(formData.get("password") || "");
 
       try {
         const response = await fetch(`${API_URL}/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
-          credentials: 'include' // Important: send cookies with request
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          // "user" preserves your existing form's field name.
+          // "username" supports the backend example that expects username.
+          body: JSON.stringify({
+            user,
+            username: user,
+            password
+          })
         });
 
-       if (response.ok) {
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('application/json')) {
-          const result = await response.json();
-          if (result.success) {
-            // Save user level
-            localStorage.setItem('userlevel', result.userlevel);
-            console.log("userlevel:", result.userlevel);
-            // Redirect based on user level
-            if (result.userlevel === 1) {
-              window.location.href = 'main.html';
-            } else if (result.userlevel === 2) {
-              window.location.href = 'mainu2.html';
-            } else if (result.userlevel === 3) {
-              window.location.href = 'mainu3.html';  
-            } else if (result.userlevel === 4) {
-              window.location.href = 'mainu4.html';  
-            }else if (result.userlevel === 5) {
-              window.location.href = 'mainu5.html';  
-            }
-             else {
-              window.location.href = 'main.html';
-            }
-          } else {
-            alert(result.message || 'Login failed');
-          }
-        } else {
-          const text = await response.text();
-          console.error('Expected JSON but got:', text);
-          alert('Unexpected server response.');
+        const result = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          throw new Error(
+            (result && result.message) || "Invalid login credentials or server error."
+          );
         }
-      } else {
-        const errorText = await response.text();
-        console.error('Error response:', errorText);
-        alert('Invalid login credentials or server error.');
-      }
+
+        if (!result || typeof result !== "object") {
+          throw new Error("Unexpected server response.");
+        }
+
+        /*
+         * The JWT backend example returns:
+         * { status: "success", token: "..." }
+         *
+         * This also accepts { success: true, token: "..." } in case your
+         * existing backend uses the success property.
+         */
+        const token = result.token;
+
+        if (!token) {
+          throw new Error(
+            result.message ||
+            "Login succeeded, but the server did not return a token. Check the /login response."
+          );
+        }
+
+        // Save the JWT for authenticated API requests.
+        localStorage.setItem("token", token);
+
+        // Preserve your existing user-level behavior.
+        const userlevel = result.userlevel;
+
+        if (userlevel !== undefined && userlevel !== null) {
+          localStorage.setItem("userlevel", String(userlevel));
+        }
+
+        // Keep the existing redirects.
+        if (Number(userlevel) === 1) {
+          window.location.href = "main.html";
+        } else if (Number(userlevel) === 2) {
+          window.location.href = "mainu2.html";
+        } else if (Number(userlevel) === 3) {
+          window.location.href = "mainu3.html";
+        } else if (Number(userlevel) === 4) {
+          window.location.href = "mainu4.html";
+        } else if (Number(userlevel) === 5) {
+          window.location.href = "mainu5.html";
+        } else {
+          // Preserve the original fallback.
+          window.location.href = "main.html";
+        }
       } catch (error) {
-        console.error('Error during login:', error);
-        alert('Failed to connect to server. Please check your internet connection.');
+        console.error("Login error:", error);
+        loginMessage.textContent =
+          error.message || "Failed to connect to the server.";
+      } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "Login";
       }
-    };
+    });
+
+    /*
+     * Call this function from a page that needs the report.
+     * Example:
+     *   const reportData = await fetchReportAll();
+     */
+    async function fetchReportAll() {
+      const token = localStorage.getItem("token");
+
+      if (!token) {
+        throw new Error("You are not logged in. Please log in first.");
+      }
+
+      const response = await fetch(`${API_URL}/fetch-report-all`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        }
+      });
+
+      const reportData = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.removeItem("token");
+        }
+
+        throw new Error(
+          (reportData && reportData.message) || "Failed to fetch report."
+        );
+      }
+
+      return reportData;
+    }
+
+    // Make it available to scripts on your other pages if needed.
+    window.fetchReportAll = fetchReportAll;
   </script>
 </body>
 </html>
