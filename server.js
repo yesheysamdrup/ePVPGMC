@@ -7871,16 +7871,17 @@ app.get('/api/gmclandtransactions', (req, res) => {
 });
 
 // Fetch data from LandVerification table
-app.get('/api/landverification', (req, res) => {
+app.get('/api/landverification', authenticate, (req, res) => {
   pool.query('SELECT * FROM LandVerification', (err, results) => {
     if (err) {
       console.error('Error fetching data:', err);
-      res.status(500).json({ error: 'Database error' });
-    } else {
-      res.json(results);
+      return res.status(500).json({ error: 'Database error' });
     }
+
+    res.json(results);
   });
 });
+
 
 // Handle GMC Tree issue form submission
 // Handle GMC Tree issue form submission
