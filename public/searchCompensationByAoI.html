@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Claimants Data</title>
+
   <style>
     body {
       font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -18,7 +19,6 @@
       color: #2c3e50;
     }
 
-    /* Container for controls */
     .controls {
       display: flex;
       align-items: center;
@@ -55,15 +55,14 @@
       background-color: #2980b9;
     }
 
-    /* Download button styling */
     #downloadBtn {
       background-color: #27ae60;
     }
+
     #downloadBtn:hover {
       background-color: #1e8449;
     }
 
-    /* Table styles */
     table {
       width: 100%;
       border-collapse: collapse;
@@ -93,13 +92,11 @@
       background-color: #f2f2f2;
     }
 
-    /* Footer styling for grand total */
     tfoot {
       background-color: #ecf0f1;
       font-weight: 700;
     }
 
-    /* Responsive adjustments */
     @media(max-width: 768px) {
       .controls {
         flex-direction: column;
@@ -114,10 +111,11 @@
     }
   </style>
 </head>
+
 <body>
   <h1>Claimants Data</h1>
+
   <div class="controls">
-    <!-- Existing form components -->
     <div>
       <label for="aoi">Select AoI:</label>
       <select id="aoi" name="aoi">
@@ -134,18 +132,18 @@
         <option value="10">Dewachen Gi Zhinkoe</option>
         <option value="11">Druk Yoga Mindfulness Centre</option>
         <option value="12">Kathok Zhithro Kilkhor</option>
-        <option value="13">Jampel Gyalpai Dangden</option>    
-        <option value="14">EastWest Highway</option>    
-        <option value="15">Jigmeling GolfCourse</option>     
-        <option value="16">Public Housing</option>      
-        <option value="17">Intrim Housing</option>   
-        <option value="18">Worker Domitory</option>  
-         <option value="19">Pema Ko</option>  
-
+        <option value="13">Jampel Gyalpai Dangden</option>
+        <option value="14">EastWest Highway</option>
+        <option value="15">Jigmeling GolfCourse</option>
+        <option value="16">Public Housing</option>
+        <option value="17">Intrim Housing</option>
+        <option value="18">Worker Domitory</option>
+        <option value="19">Pema Ko</option>
       </select>
     </div>
-    <button id="loadBtn">Load Data</button>
-    <button id="downloadBtn">Download Excel</button>
+
+    <button type="button" id="loadBtn">Load Data</button>
+    <button type="button" id="downloadBtn">Download Excel</button>
     <button type="button" id="submitBack">HOME</button>
   </div>
 
@@ -162,23 +160,30 @@
         <th>AoI</th>
       </tr>
     </thead>
+
     <tbody></tbody>
+
     <tfoot>
       <tr>
         <td colspan="3"><strong>Grand Total</strong></td>
-        <td id="totalFruitsCost"></td>
-        <td id="totalFodderCost"></td>
-        <td id="totalTreesCost"></td>
-        <td id="totalStructureCost"></td>
-        <!-- You can add a total for AoI if needed -->
+        <td id="totalFruitsCost">0.00</td>
+        <td id="totalFodderCost">0.00</td>
+        <td id="totalTreesCost">0.00</td>
+        <td id="totalStructureCost">0.00</td>
+        <td></td>
       </tr>
     </tfoot>
   </table>
 
-  <!-- Include SheetJS library from CDN for exporting to Excel -->
   <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
 
   <script>
+    // API server address
+    const API_BASE_URL = 'http://localhost:3000';
+
+    // Change this if your login code stores the token under another key.
+    const TOKEN_STORAGE_KEY = 'token';
+
     const aoiSelect = document.getElementById('aoi');
     const loadBtn = document.getElementById('loadBtn');
     const downloadBtn = document.getElementById('downloadBtn');
@@ -186,30 +191,79 @@
 
     let currentData = [];
 
-    loadBtn.addEventListener('click', () => {
+    function getAuthToken() {
+      return localStorage.getItem(TOKEN_STORAGE_KEY);
+    }
+
+    function formatAmount(value) {
+      const amount = Number.parseFloat(value);
+      return Number.isFinite(amount) ? amount : 0;
+    }
+
+    loadBtn.addEventListener('click', async () => {
       const aoiValue = aoiSelect.value;
-      
+
       if (!aoiValue) {
         alert('Please select an AoI.');
         return;
       }
-      
-      // Determine API endpoint based on AoI
-      //const apiUrl = aoiValue === '4' ? `/api/claimants2?aoi=${encodeURIComponent(aoiValue)}` : `/api/claimants1?aoi=${encodeURIComponent(aoiValue)}`;
-      let apiUrl;
-      if (['4', '5', '6','7','8','9','10','11','12','13'].includes(aoiValue)) {
-        apiUrl = `/api/claimants2?aoi=${encodeURIComponent(aoiValue)}`;
-      } else {
-        apiUrl = `/api/claimants1?aoi=${encodeURIComponent(aoiValue)}`;
+
+      const endpoint = ['4', '5', '6', '7', '8', '9', '10', '11', '12', '13']
+        .includes(aoiValue)
+        ? '/api/claimants2'
+        : '/api/claimants1';
+
+      const apiUrl =
+        `${API_BASE_URL}${endpoint}?aoi=${encodeURIComponent(aoiValue)}`;
+
+      const token = getAuthToken();
+
+      if (!token) {
+        alert('Authentication token not found. Please log in again.');
+        return;
       }
-      
-      fetch(apiUrl)
-        .then(res => res.json())
-        .then(data => {
-          currentData = data;
-          populateTable(data);
-        })
-        .catch(err => alert('Error fetching data'));
+
+      loadBtn.disabled = true;
+      loadBtn.textContent = 'Loading...';
+
+      try {
+        const response = await fetch(apiUrl, {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': `Bearer ${token}`
+          }
+        });
+
+        let responseData;
+
+        try {
+          responseData = await response.json();
+        } catch {
+          throw new Error('The server returned an invalid response.');
+        }
+
+        if (response.status === 401 || response.status === 403) {
+          throw new Error('Authentication failed or your session expired. Please log in again.');
+        }
+
+        if (!response.ok) {
+          throw new Error(responseData.error || `Request failed (${response.status}).`);
+        }
+
+        if (!Array.isArray(responseData)) {
+          throw new Error(responseData.error || 'Unexpected data returned by the server.');
+        }
+
+        currentData = responseData;
+        populateTable(currentData);
+      } catch (error) {
+        console.error('Error fetching claimant data:', error);
+        alert(error.message || 'Error fetching data.');
+      } finally {
+        loadBtn.disabled = false;
+        loadBtn.textContent = 'Load Data';
+      }
     });
 
     function populateTable(data) {
@@ -222,84 +276,88 @@
       let totalStructureCost = 0;
 
       data.forEach(row => {
+        const fruitsCost = formatAmount(row.total_fruits_cost);
+        const fodderCost = formatAmount(row.total_fodder_cost);
+        const treesCost = formatAmount(row.total_trees_cost);
+        const structureCost = formatAmount(row.total_structure_cost);
+
         const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${row.cid}</td>
-          <td>${row.claimant || ''}</td>
-          <td>${row.dk || ''}</td>
-          <td>${parseFloat(row.total_fruits_cost).toFixed(2)}</td>
-          <td>${parseFloat(row.total_fodder_cost).toFixed(2)}</td>
-          <td>${parseFloat(row.total_trees_cost).toFixed(2)}</td>
-          <td>${parseFloat(row.total_structure_cost).toFixed(2)}</td>
-          <td>${row.AoI}</td>
-        `;
+
+        // Use textContent rather than inserting database values as HTML.
+        const values = [
+          row.cid ?? '',
+          row.claimant ?? '',
+          row.dk ?? '',
+          fruitsCost.toFixed(2),
+          fodderCost.toFixed(2),
+          treesCost.toFixed(2),
+          structureCost.toFixed(2),
+          row.AoI ?? ''
+        ];
+
+        values.forEach(value => {
+          const td = document.createElement('td');
+          td.textContent = String(value);
+          tr.appendChild(td);
+        });
+
         tbody.appendChild(tr);
 
-        totalFruitsCost += parseFloat(row.total_fruits_cost) || 0;
-        totalFodderCost += parseFloat(row.total_fodder_cost) || 0;
-        totalTreesCost += parseFloat(row.total_trees_cost) || 0;
-        totalStructureCost += parseFloat(row.total_structure_cost) || 0;
+        totalFruitsCost += fruitsCost;
+        totalFodderCost += fodderCost;
+        totalTreesCost += treesCost;
+        totalStructureCost += structureCost;
       });
 
-      // Update totals
-      document.getElementById('totalFruitsCost').textContent = totalFruitsCost.toFixed(2);
-      document.getElementById('totalFodderCost').textContent = totalFodderCost.toFixed(2);
-      document.getElementById('totalTreesCost').textContent = totalTreesCost.toFixed(2);
-      document.getElementById('totalStructureCost').textContent = totalStructureCost.toFixed(2);
+      document.getElementById('totalFruitsCost').textContent =
+        totalFruitsCost.toFixed(2);
+      document.getElementById('totalFodderCost').textContent =
+        totalFodderCost.toFixed(2);
+      document.getElementById('totalTreesCost').textContent =
+        totalTreesCost.toFixed(2);
+      document.getElementById('totalStructureCost').textContent =
+        totalStructureCost.toFixed(2);
     }
 
-    // Download current data as Excel
-    document.getElementById('downloadBtn').addEventListener('click', () => {
+    downloadBtn.addEventListener('click', () => {
       if (currentData.length === 0) {
         alert('No data to export. Please load data first.');
         return;
       }
 
+      if (typeof XLSX === 'undefined') {
+        alert('Excel export library did not load. Check your internet connection and try again.');
+        return;
+      }
+
       const aoiText = aoiSelect.options[aoiSelect.selectedIndex].text;
-      const wsData = [];
+      const wsData = [
+        ['CID', 'Claimant', 'DK', 'Fruits Cost', 'Fodder Cost',
+          'Trees Cost', 'Structure Cost', 'AoI']
+      ];
 
-      // Add headers
-      wsData.push(['CID', 'Claimant', 'DK' ,'Fruits Cost', 'Fodder Cost', 'Trees Cost', 'Structure Cost', 'AoI']);
+      currentData.forEach(row => {
+        wsData.push([
+          row.cid ?? '',
+          row.claimant ?? '',
+          row.dk ?? '',
+          formatAmount(row.total_fruits_cost),
+          formatAmount(row.total_fodder_cost),
+          formatAmount(row.total_trees_cost),
+          formatAmount(row.total_structure_cost),
+          row.AoI ?? ''
+        ]);
+      });
 
-      // // Add data rows
-      // currentData.forEach(row => {
-      //   wsData.push([
-      //     row.cid,
-      //     row.claimant || '',
-      //     row.dk || '',
-      //     parseFloat(row.total_fruits_cost).toFixed(2),
-      //     parseFloat(row.total_fodder_cost).toFixed(2),
-      //     parseFloat(row.total_trees_cost).toFixed(2),
-      //     parseFloat(row.total_structure_cost).toFixed(2),
-      //     row.AoI
-      //   ]);
-      // });
-      // Add data rows
-currentData.forEach(row => {
-  wsData.push([
-    row.cid,
-    row.claimant || '',
-    row.dk || '',
-    parseFloat(row.total_fruits_cost),
-    parseFloat(row.total_fodder_cost),
-    parseFloat(row.total_trees_cost),
-    parseFloat(row.total_structure_cost),
-    row.AoI
-  ]);
-});
-
-      // Create worksheet and workbook
       const ws = XLSX.utils.aoa_to_sheet(wsData);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Claimants Data');
 
-      // Save file
       XLSX.writeFile(wb, `${aoiText} - Claimants Data.xlsx`);
     });
 
-    // Handle HOME button (navigate back)
     submitBackBtn.addEventListener('click', () => {
-      window.location.href = 'main.html'; // Change to your actual home page URL
+      window.location.href = 'main.html';
     });
   </script>
 </body>
