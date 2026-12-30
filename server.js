@@ -417,7 +417,7 @@ app.post('/registeruser', async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const [result] = await pool.execute(
-      'INSERT INTO users (`user`, `password`, `contact`, `email`) VALUES (?, ?, ?, ?)',
+      'INSERT INTO userT (`user`, `password`, `contact`, `email`) VALUES (?, ?, ?, ?)',
       [
         username.trim(),
         hashedPassword,
@@ -493,7 +493,7 @@ app.post('/login', (req, res) => {
       return res.status(500).json({ success: false, message: 'Database connection error' });
     }
     // Query the user
-    conn.query('SELECT * FROM user WHERE user = ?', [user], async (err, results) => {
+    conn.query('SELECT * FROM userT WHERE user = ?', [user], async (err, results) => {
       conn.release();
 
       if (err) {
