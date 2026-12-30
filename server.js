@@ -5895,69 +5895,84 @@ const [rows] = await pool.query.query(
     }
 });
 
-app.post('/fetch-report-owner', async (req, res) => {
+//Api fetch report owner
+app.post('/fetch-report-owner', authenticate, async (req, res) => {
     const { cid } = req.body;
 
     if (!cid) {
-        return res.status(400).json({ error: 'CID is required' });
+        return res.status(400).json({
+            status: 'error',
+            message: 'CID is required.'
+        });
     }
+
+    const sql = `
+        SELECT DISTINCT
+            od.plotid,
+            od.cid,
+            od.name AS owner_name,
+            od.contact,
+            od.location,
+            od.numberosStructures,
+            od.groupNo,
+            sn.name AS structure_name,
+            sd.structureId,
+            st.StructureType,
+            sd.structureDescription,
+            sd.photopath,
+            mq.areaNo,
+            mq.length,
+            mq.\`no\` AS area_no,
+            mq.width,
+            mq.calculatedarea,
+            specq.costadjusted,
+            boqadj.finalvaluestructure
+        FROM structureowner od
+        LEFT JOIN structure sd
+            ON od.plotid = sd.plotid
+        LEFT JOIN structurename sn
+            ON sd.structureNameId = sn.id
+        LEFT JOIN structuretype st
+            ON sd.structureTypeId = st.id
+        LEFT JOIN (
+            SELECT mq1.*
+            FROM methodqcgarea mq1
+            INNER JOIN (
+                SELECT structureId, MAX(areaNo) AS maxAreaNo
+                FROM methodqcgarea
+                GROUP BY structureId
+            ) mq2
+                ON mq1.structureId = mq2.structureId
+               AND mq1.areaNo = mq2.maxAreaNo
+        ) mq
+            ON sd.structureId = mq.structureId
+        LEFT JOIN specificationqcg specq
+            ON sd.structureId = specq.structureId
+        LEFT JOIN boqadjustment boqadj
+            ON sd.structureId = boqadj.structureId
+        WHERE od.cid = ?
+    `;
 
     try {
-// ... (previous code)
+        const [rows] = await pool.query(sql, [cid]);
 
-const [rows] = await connection.promise().query(
-    `SELECT DISTINCT
-        od.plotid,
-        od.cid,
-        od.name AS owner_name,
-        od.contact,
-        od.location,
-        od.numberosStructures,
-        od.groupNo,
-        sn.name,
-        sd.structureId,
-        st.StructureType,
-        sd.structureDescription,
-        sd.photopath,
-        -- Data from methodqcgarea (e.g., for areaNo, length, width, calculatedarea)
-        mq.areaNo,
-        mq.length,
-        mq.\`no\`, -- Assuming 'no' is a column in methodqcgarea
-        mq.width,
-        mq.calculatedarea,
-        -- Data from specificationqcg
-        specq.costadjusted,
-        -- Data from boqadjustment
-        boqadj.finalvaluestructure
-    FROM structureowner od
-    LEFT JOIN structure sd ON od.plotid = sd.plotid
-    LEFT JOIN structurename sn ON sd.structureNameId = sn.id
-    LEFT JOIN structuretype st ON sd.structureTypeId = st.id
-    LEFT JOIN (
-        SELECT
-            mq1.*
-        FROM methodqcgarea mq1
-        INNER JOIN (
-            SELECT structureId, MAX(areaNo) AS maxAreaNo
-            FROM methodqcgarea
-            GROUP BY structureId
-        ) mq2 ON mq1.structureId = mq2.structureId AND mq1.areaNo = mq2.maxAreaNo
-    ) mq ON sd.structureId = mq.structureId
-    LEFT JOIN specificationqcg specq ON sd.structureId = specq.structureId
-    LEFT JOIN boqadjustment boqadj ON sd.structureId = boqadj.structureId
-    WHERE od.cid = ?;`, [cid] // Use the parameterized approach
-);
-
-// ... (rest of the code)
         if (rows.length === 0) {
-            return res.json({ status: 'error', message: 'No report data found with cost adjusted information.' });
+            return res.status(404).json({
+                status: 'error',
+                message: 'No report data found for this CID.'
+            });
         }
-        res.json({ status: 'success', data: rows });
+
+        return res.json({ status: 'success', data: rows });
     } catch (err) {
         console.error('Database error:', err);
-        res.json({ status: 'error', message: 'Database error' });
+        return res.status(500).json({
+            status: 'error',
+            message: 'Database error while fetching the report.'
+        });
     }
 });
+
 //************************************************************************************/
 // Endpoint to fetch structure data based on CID for Individual Building Report QCG
 //************************************************************************************/
