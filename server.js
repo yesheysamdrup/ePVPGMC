@@ -17,13 +17,12 @@ const basicAuth = require('basic-auth');
 //const sharp = require('sharp');
 require('dotenv').config();
 const crypto = require('crypto');
+const app = express();
+const PORT = 3001;
 app.use(express.json()); // to parse JSON request bodies
 app.use(express.urlencoded({ extended: true }));
 const session = require('express-session');
 const jwt = require("jsonwebtoken");
-
-const app = express();
-const PORT = 3000;
 
 app.use(session({
   secret: process.env.SESSION_SECRET, // set this in your environment
