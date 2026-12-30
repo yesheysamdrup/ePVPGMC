@@ -5731,7 +5731,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.post("/fetch-report-all", authenticate, async (req, res) => {
   try {
-    const [rows] = await pool.promise().query(`
+    const [rows] = await pool.query(`
       SELECT DISTINCT
         od.plotid,
         od.cid,
