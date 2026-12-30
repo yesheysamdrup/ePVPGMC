@@ -17,13 +17,21 @@ const multer = require('multer');
 const basicAuth = require('basic-auth');
 //const sharp = require('sharp');
 
-const crypto = require('crypto');
-const app = express();
-//const PORT = 3000;
-app.use(express.json()); // to parse JSON request bodies
 app.use(express.urlencoded({ extended: true }));
 const session = require('express-session');
 const jwt = require("jsonwebtoken");
+
+const crypto = require('crypto');
+const app = express();
+
+app.use((req, res, next) => {
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
+  next();
+});
+//const PORT = 3000;
+app.use(express.json()); // to parse JSON request bodies
+
+
 require('dotenv').config();
 
 const requiredEnv = [
@@ -621,6 +629,7 @@ app.post('/registeruser', async (req, res) => {
 // Login route
 app.post("/login", async (req, res) => {
   try {
+    console.log("Login body keys:", Object.keys(req.body || {}));
     const username = String(req.body?.username || req.body?.user || "").trim();
     const password = String(req.body?.password || "");
 
