@@ -621,61 +621,15 @@ app.post("/registeruser", async (req, res) => {
   }
 });
 
-// Your login route
-// app.post('/login', (req, res) => {
-//   const { user, password, userlevel } = req.body;
-//   console.log('Received login:', user, password, userlevel);
-  
-//   // Get a connection from the pool
-//   connection.getConnection((err, conn) => {
-//     if (err) {
-//       console.error('Error getting connection:', err);
-//       return res.status(500).json({ success: false, message: 'Database connection error' });
-//     }
-//     // Query the user
-//     conn.query('SELECT * FROM userT WHERE user = ?', [user], async (err, results) => {
-//       conn.release();
-
-//       if (err) {
-//         console.error('Query error:', err);
-//         return res.status(500).json({ success: false, message: 'Query error' });
-//       }
-
-//       if (results.length === 0) {
-//         return res.status(401).json({ success: false, message: 'Invalid username or password' });
-//       }
-
-//       const userRecord = results[0];
-
-//       try {
-//         const match = await bcrypt.compare(password, userRecord.password);
-//         if (match) {
-//           req.session.user = { username: userRecord.user };
-//           // Send JSON with user level, no redirect
-//           // Assuming your user table has a 'userLevel' field
-//           return res.json({ success: true, userlevel: userRecord.userlevel });
-//         } else {
-//           return res.status(401).json({ success: false, message: 'Invalid username or password' });
-//         }
-//       } catch (bcryptErr) {
-//         console.error('Error comparing passwords:', bcryptErr);
-//         return res.status(500).json({ success: false, message: 'Server error' });
-//       }
-//     });
-//   });
-// });
-// Login: verifies credentials and returns a JWT
-
-
 
 // Example protected route showing how to use the JWT middleware.
 // Keep your existing route implementation if you already have this endpoint.
-app.post("/fetch-report-all", authenticate, async (req, res) => {
-  return res.status(501).json({
-    status: "error",
-    message: "Add your existing fetch-report-all implementation here."
-  });
-});
+// app.post("/fetch-report-all", authenticate, async (req, res) => {
+//   return res.status(501).json({
+//     status: "error",
+//     message: "Add your existing fetch-report-all implementation here."
+//   });
+// });
 
 // General error handler, including rejected CORS origins.
 app.use((error, req, res, next) => {
