@@ -140,23 +140,6 @@ const connection = mysql.createPool({
 });
 
 
-// // Wrap pool with promise API
-// const promisePool = connection.promise();
-
-
-// // // Test database connection on startup
-// connection.getConnection((err, conn) => {
-//     if (err) {
-//         console.error('Database Connection Error:', err.stack);
-//         // Depending on severity, you might want to exit the process here
-//         // process.exit(1);
-//         return;
-//     }
-//     console.log('✅ Connected to the MySQL database (using pool)');
-//     conn.release(); // Release the connection
-// });
-
-
 // Check database connection at startup
 pool.getConnection()
   .then((connection) => {
@@ -512,44 +495,6 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// app.post('/registeruser', async (req, res) => {
-//   const { username, password, contact, email } = req.body;
-
-//   if (
-//     typeof username !== 'string' ||
-//     typeof password !== 'string' ||
-//     !username.trim() ||
-//     !password
-//   ) {
-//     return res.status(400).send('Username and password are required.');
-//   }
-
-//   try {
-//     const hashedPassword = await bcrypt.hash(password, 10);
-
-//     const [result] = await pool.execute(
-//       'INSERT INTO userT (`user`, `password`, `contact`, `email`) VALUES (?, ?, ?, ?)',
-//       [
-//         username.trim(),
-//         hashedPassword,
-//         contact?.trim() || null,
-//         email?.trim() || null
-//       ]
-//     );
-
-//     console.log('Inserted user ID:', result.insertId);
-//     return res.status(201).send('User registered successfully!');
-//   } catch (err) {
-//     console.error('Registration insert failed:', err);
-
-//     if (err.code === 'ER_DUP_ENTRY') {
-//       return res.status(409).send('Username or email already exists.');
-//     }
-
-//     return res.status(500).send('Error registering user.');
-//   }
-// });
-
 // Login route
 app.post("/login", async (req, res) => {
   try {
@@ -643,34 +588,36 @@ app.post("/login", async (req, res) => {
   }
 });
 
-// Inside your route handler:
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+//Api for register user
+app.post("/registeruser", async (req, res) => {
+  const username = String(req.body.username || "").trim();
+  const password = String(req.body.password || "");
+  const contact = String(req.body.contact || "").trim();
+  const email = String(req.body.email || "").trim();
 
-app.post('/registeruser', async (req, res) => {
-  const { username, password, contact, email } = req.body;
-
-  if (!username || !password) {
-    return res.status(400).send('Username and password are required.');
+  if (!username || !password || !contact || !email) {
+    return res.status(400).send("All fields are required.");
   }
 
   try {
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Matches userT columns: user, password, contact, email.
+    // userlevel is omitted, so it must have a default or allow NULL.
     await pool.execute(
-      'INSERT INTO userT (user, password, contact, email) VALUES (?, ?, ?, ?)',
+      "INSERT INTO userT (`user`, `password`, contact, email) VALUES (?, ?, ?, ?)",
       [username, hashedPassword, contact, email]
     );
 
-    res.send('User registered successfully!');
+    return res.status(201).send("User registered successfully!");
   } catch (err) {
-    console.error(err);
+    console.error("Registration error:", err);
 
-    if (err.code === 'ER_DUP_ENTRY') {
-      res.status(409).send('Username already exists.');
-    } else {
-      res.status(500).send('Error registering user.');
+    if (err.code === "ER_DUP_ENTRY") {
+      return res.status(409).send("Username or email already exists.");
     }
+
+    return res.status(500).send("Error registering user.");
   }
 });
 

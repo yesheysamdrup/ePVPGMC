@@ -1,160 +1,198 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>User Registration</title>
-<style>
-  /* Reset some default styles */
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Registration</title>
 
-  body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-    background: #f4f6f8;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-  }
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-  .register-container {
-    background: #fff;
-    padding: 40px 30px;
-    border-radius: 10px;
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
-    max-width: 400px;
-    width: 100%;
-  }
+    body {
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      background: #f4f6f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
 
-  .register-container h2 {
-    margin-bottom: 20px;
-    font-size: 1.8em;
-    color: #333;
-    text-align: center;
-  }
-
-  form {
-    display: flex;
-    flex-direction: column;
-  }
-
-  label {
-    margin-bottom: 6px;
-    font-weight: 600;
-    color: #555;
-  }
-
-  input[type="text"],
-  input[type="password"] {
-    padding: 12px 15px;
-    margin-bottom: 15px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    font-size: 1em;
-    transition: border-color 0.3s ease;
-  }
-
-  input[type="text"]:focus,
-  input[type="password"]:focus {
-    border-color: #0066ff;
-    outline: none;
-  }
-
-  button {
-    padding: 14px;
-    background-color: #0066ff;
-    color: #fff;
-    border: none;
-    border-radius: 4px;
-    font-size: 1em;
-    cursor: pointer;
-    transition: background-color 0.3s ease;
-  }
-
-  button:hover {
-    background-color: #0052cc;
-  }
-  /* Link styles */
-  .login-link {
-    margin-top: 15px;
-    text-align: center;
-    font-size: 0.95em;
-  }
-
-  .login-link a {
-    color: #0066ff;
-    text-decoration: none;
-    font-weight: 600;
-  }
-
-  .login-link a:hover {
-    text-decoration: underline;
-  }
-
-  /* Responsive adjustments */
-  @media (max-width: 500px) {
     .register-container {
-      padding: 30px 20px;
+      background: #fff;
+      padding: 40px 30px;
+      border-radius: 10px;
+      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+      max-width: 400px;
+      width: 100%;
     }
-  }
-</style>
-</head>
-<body>
-<div class="register-container">
-  <h2>Create an Account</h2>
-  <form id="registerForm" action="/registeruser" method="POST" autocomplete="off">
-    <label for="username">Username:</label>
-    <input type="text" id="username" name="username" placeholder="Enter your username" required />
 
-    <label for="password">Password:</label>
-    <input type="password" id="password" name="password" placeholder="Enter your password" required />
+    .register-container h2 {
+      margin-bottom: 20px;
+      font-size: 1.8em;
+      color: #333;
+      text-align: center;
+    }
 
-    <label for="contact">Contact:</label>
-    <input type="text" id="contact" name="contact" placeholder="Your contact details" required />
+    form {
+      display: flex;
+      flex-direction: column;
+    }
 
-    <label for="email">Email:</label>
-    <input type="text" id="email" name="email" placeholder="Your email address" required />
+    label {
+      margin-bottom: 6px;
+      font-weight: 600;
+      color: #555;
+    }
 
-    <button type="submit">Register</button>
-  </form>
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      padding: 12px 15px;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 1em;
+      transition: border-color 0.3s ease;
+    }
 
-  <div class="login-link">
-    Already have an account? <a href="/index.html">Login here</a>
-  </div>
-</div>
+    input:focus {
+      border-color: #0066ff;
+      outline: none;
+    }
 
-<script>
-document.getElementById('registerForm').addEventListener('submit', async function (e) {
-    e.preventDefault();
+    button {
+      padding: 14px;
+      background-color: #0066ff;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 1em;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
 
-    const username = document.getElementById('username').value;
-    const password = document.getElementById('password').value;
-    const contact = document.getElementById('contact').value;
-    const email = document.getElementById('email').value;
+    button:hover {
+      background-color: #0052cc;
+    }
 
-    try {
-      const response = await fetch('/registeruser', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password, contact, email }),
-      });
+    button:disabled {
+      opacity: 0.7;
+      cursor: wait;
+    }
 
-      const result = await response.text();
+    .login-link {
+      margin-top: 15px;
+      text-align: center;
+      font-size: 0.95em;
+    }
 
-      if (!response.ok) {
-        throw new Error(result || `Request failed (${response.status})`);
+    .login-link a {
+      color: #0066ff;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .login-link a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 500px) {
+      .register-container {
+        padding: 30px 20px;
       }
-
-      alert(result);
-    } catch (error) {
-      console.error('Registration error:', error);
-      alert(error.message || 'An error occurred. Please try again.');
     }
-  });
-</script>
+  </style>
+</head>
+
+<body>
+  <div class="register-container">
+    <h2>Create an Account</h2>
+
+    <form id="registerForm" action="/registeruser" method="POST" autocomplete="off">
+      <label for="username">Username:</label>
+      <input
+        type="text"
+        id="username"
+        name="username"
+        placeholder="Enter your username"
+        required
+      />
+
+      <label for="password">Password:</label>
+      <input
+        type="password"
+        id="password"
+        name="password"
+        placeholder="Enter your password"
+        required
+      />
+
+      <label for="contact">Contact:</label>
+      <input
+        type="text"
+        id="contact"
+        name="contact"
+        placeholder="Your contact details"
+        required
+      />
+
+      <label for="email">Email:</label>
+      <input
+        type="email"
+        id="email"
+        name="email"
+        placeholder="Your email address"
+        required
+      />
+
+      <button id="registerButton" type="submit">Register</button>
+    </form>
+
+    <div class="login-link">
+      Already have an account? <a href="/index.html">Login here</a>
+    </div>
+  </div>
+
+  <script>
+    document
+      .getElementById("registerForm")
+      .addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const button = document.getElementById("registerButton");
+        const username = document.getElementById("username").value.trim();
+        const password = document.getElementById("password").value;
+        const contact = document.getElementById("contact").value.trim();
+        const email = document.getElementById("email").value.trim();
+
+        button.disabled = true;
+
+        try {
+          const response = await fetch("/registeruser", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password, contact, email })
+          });
+
+          const result = await response.text();
+
+          if (!response.ok) {
+            throw new Error(result || `Request failed (${response.status})`);
+          }
+
+          alert(result);
+          document.getElementById("registerForm").reset();
+        } catch (error) {
+          console.error("Registration error:", error);
+          alert(error.message || "An error occurred. Please try again.");
+        } finally {
+          button.disabled = false;
+        }
+      });
+  </script>
 </body>
 </html>
