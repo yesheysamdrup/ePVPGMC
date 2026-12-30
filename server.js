@@ -17,9 +17,10 @@ const basicAuth = require('basic-auth');
 //const sharp = require('sharp');
 require('dotenv').config();
 const crypto = require('crypto');
-//app.use(express.json()); // to parse JSON request bodies
-
+app.use(express.json()); // to parse JSON request bodies
+app.use(express.urlencoded({ extended: true }));
 const session = require('express-session');
+const jwt = require("jsonwebtoken");
 
 const app = express();
 const PORT = 3000;
@@ -551,7 +552,8 @@ app.post('/registeruser', async (req, res) => {
 // Login: verifies credentials and returns a JWT
 app.post("/login", async (req, res) => {
   try {
-    const { username, password } = req.body;
+    const username = String(req.body?.username || req.body?.user || "").trim();
+    const password = String(req.body?.password || "");
 
     if (!username || !password) {
       return res.status(400).json({
@@ -560,8 +562,9 @@ app.post("/login", async (req, res) => {
       });
     }
 
-    const [users] = await pool.promise().query(
-      `SELECT id, username, password_hash
+    // Change `userlevel` here if your database uses a different column name.
+    const [users] = await pool.execute(
+      `SELECT id, username, password_hash, userlevel
        FROM userT
        WHERE username = ?
        LIMIT 1`,
@@ -576,6 +579,15 @@ app.post("/login", async (req, res) => {
     }
 
     const user = users[0];
+
+    if (!user.password_hash) {
+      console.error("Login error: password_hash is empty for user:", username);
+      return res.status(500).json({
+        status: "error",
+        message: "Account password is not configured correctly"
+      });
+    }
+
     const passwordMatches = await bcrypt.compare(password, user.password_hash);
 
     if (!passwordMatches) {
@@ -586,20 +598,34 @@ app.post("/login", async (req, res) => {
     }
 
     const token = jwt.sign(
-      { userId: user.id, username: user.username },
+      {
+        userId: user.id,
+        username: user.username
+      },
       process.env.JWT_SECRET,
       { expiresIn: "8h" }
     );
 
+    // Keep the existing session-based functionality too.
+    req.session.user = {
+      id: user.id,
+      username: user.username,
+      userlevel: user.userlevel
+    };
+
     return res.json({
       status: "success",
-      token
+      success: true,
+      token,
+      userlevel: user.userlevel
     });
   } catch (err) {
+    // Log the real error in the server terminal, not in the browser response.
     console.error("Login error:", err);
+
     return res.status(500).json({
       status: "error",
-      message: "Login failed"
+      message: "Login failed. Check the server terminal for the underlying error."
     });
   }
 });
