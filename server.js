@@ -35,19 +35,6 @@ app.use(session({
   } // set to true if using HTTPS
 }));
 
-// const bcrypt = require('bcrypt');
-// const { console } = require('inspector');
-
-// const pool = mysql.createPool({
-//   host: process.env.DB_HOST,
-//   user: process.env.DB_USER,
-//   password: process.env.DB_PASSWORD,
-//   database: process.env.DB_NAME,
-//   waitForConnections: true,
-//   connectionLimit: 10,
-//   queueLimit: 0
-// });
-
 
 // Middleware to set security headers
 app.use((req, res, next) => {
@@ -65,11 +52,6 @@ const BASE_URL = "http://localhost:3000"
 //https://be41-157-10-143-2.ngrok-free.app
 //**********************************************
 
-// // External server URLs
-// const FETCH_SERVER_URL = 'https://172.30.85.154:3306/4b3e-157-10-143-2.ngrok-free.app/api/fetch-data'; // Replace PORT and endpoint
-// const SUBMIT_SERVER_URL = 'http://157.10.136.152:PORT/api/submit-data'; // Replace PORT and endpoint
-// //157.10.136.152
-//-------------------
 //Database connection
 // Use mysql2/promise for easier async/await
 //-------------------
@@ -112,17 +94,6 @@ connection.getConnection((err, conn) => {
     conn.release(); // Release the connection
 });
 
-// (async () => {
-//   try {
-//     const conn = await pool.getConnection();
-//     console.log('✅ Connected to the MySQL database (using pool)');
-//     conn.release();
-//   } catch (err) {
-//     console.error('Database Connection Error:', err);
-//   }
-// })();
-
-
 
 // Middleware - Order matters!
 // CORS middleware should be among the first to handle preflight requests
@@ -132,9 +103,6 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization'] // Allowed headers
 }));
 
-//const cors = require('cors');
-
-//app.use(cors()); // Enable CORS for all routes
 
 app.use(cors({
     origin: 'https://epropertyvaluation.gmc.bt', // or '*' to allow all origins (not recommended for production)
@@ -449,7 +417,7 @@ app.post('/registeruser', async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const [result] = await pool.execute(
-      'INSERT INTO userT (`user`, `password`, `contact`, `email`) VALUES (?, ?, ?, ?)',
+      'INSERT INTO users (`user`, `password`, `contact`, `email`) VALUES (?, ?, ?, ?)',
       [
         username.trim(),
         hashedPassword,
@@ -2322,71 +2290,71 @@ const uploadPath = 'uploads/crops/';
 fs.mkdirSync(uploadPath, { recursive: true });
 
 // Configure multer storage
-const storage1 = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadPath);
-  },
-  filename: (req, file, cb) => {
-    const cid = req.body.cid;
-    const ext = path.extname(file.originalname);
-    let filename = '';
+// const storage1 = multer.diskStorage({
+//   destination: (req, file, cb) => {
+//     cb(null, uploadPath);
+//   },
+//   filename: (req, file, cb) => {
+//     const cid = req.body.cid;
+//     const ext = path.extname(file.originalname);
+//     let filename = '';
 
-    // if (file.fieldname === 'scannedDoc1') {
-    //   filename = `${cid}_auth_letter${ext}`;
-    // } else if (file.fieldname === 'scannedDoc2') {
-    //   filename = `${cid}_affidavit${ext}`;
-    // } else {
-    //   filename = `${cid}_unknown${ext}`;
-    // }
+//     // if (file.fieldname === 'scannedDoc1') {
+//     //   filename = `${cid}_auth_letter${ext}`;
+//     // } else if (file.fieldname === 'scannedDoc2') {
+//     //   filename = `${cid}_affidavit${ext}`;
+//     // } else {
+//     //   filename = `${cid}_unknown${ext}`;
+//     // }
 
-    cb(null, filename);
-  }
-});
+//     cb(null, filename);
+//   }
+// });
 
-// Initialize multer upload before route
-const upload1 = multer({ storage: storage1 });
+// // Initialize multer upload before route
+// const upload1 = multer({ storage: storage1 });
 
-// Your route to handle updating crop CID with file uploads
-app.post('/update-crop-cid', upload1.fields([
-  { name: 'scannedDoc1', maxCount: 1 },
-  { name: 'scannedDoc2', maxCount: 1 }
-]), (req, res) => {
-  const { cid, CropsTenantCID, CropsTenantContact, CropsTenantDkacc } = req.body;
-  const files = req.files;
+// // Your route to handle updating crop CID with file uploads
+// app.post('/update-crop-cid', upload1.fields([
+//   { name: 'scannedDoc1', maxCount: 1 },
+//   { name: 'scannedDoc2', maxCount: 1 }
+// ]), (req, res) => {
+//   const { cid, CropsTenantCID, CropsTenantContact, CropsTenantDkacc } = req.body;
+//   const files = req.files;
 
-  const filePaths = {};
-  if (files['scannedDoc1']) {
-    filePaths.authLetter = files['scannedDoc1'][0].path;
-  }
-  if (files['scannedDoc2']) {
-    filePaths.affidavit = files['scannedDoc2'][0].path;
-  }
+//   const filePaths = {};
+//   if (files['scannedDoc1']) {
+//     filePaths.authLetter = files['scannedDoc1'][0].path;
+//   }
+//   if (files['scannedDoc2']) {
+//     filePaths.affidavit = files['scannedDoc2'][0].path;
+//   }
 
-  const sql = `
-    UPDATE 1phasecrops
-    SET CropTenantCID=?, contact=?, dkaccount=?, scannedfileauthletter=?, scannedfileAff=?
-    WHERE cid=?
-  `;
-  const params = [
-    CropsTenantCID,
-    CropsTenantContact,
-    CropsTenantDkacc,
-    filePaths.authLetter || null,
-    filePaths.affidavit || null,
-    cid
-  ];
+//   const sql = `
+//     UPDATE 1phasecrops
+//     SET CropTenantCID=?, contact=?, dkaccount=?, scannedfileauthletter=?, scannedfileAff=?
+//     WHERE cid=?
+//   `;
+//   const params = [
+//     CropsTenantCID,
+//     CropsTenantContact,
+//     CropsTenantDkacc,
+//     filePaths.authLetter || null,
+//     filePaths.affidavit || null,
+//     cid
+//   ];
 
-  connection.query(sql, params, (err, results) => {
-    if (err) {
-      console.error('DB error:', err);
-      return res.status(500).json({ error: 'Database error' });
-    }
-    if (results.affectedRows === 0) {
-      return res.status(404).json({ error: 'CID not found' });
-    }
-    res.json({ message: 'Record updated successfully' });
-  });
-});
+//   connection.query(sql, params, (err, results) => {
+//     if (err) {
+//       console.error('DB error:', err);
+//       return res.status(500).json({ error: 'Database error' });
+//     }
+//     if (results.affectedRows === 0) {
+//       return res.status(404).json({ error: 'CID not found' });
+//     }
+//     res.json({ message: 'Record updated successfully' });
+//   });
+// });
 
 
 
@@ -2417,86 +2385,87 @@ app.post('/update-crop-cid', upload1.fields([
 //         res.json({ message: 'Record updated successfully' });
 //     });
 // });
-const uploadPath2 = 'uploads/fruits/';
-fs.mkdirSync(uploadPath2, { recursive: true });
 
-// Configure multer storage
-const storage3 = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadPath1);
-  },
-  filename: (req, file, cb) => {
-    const cid = req.body.cid;
-    const ext = path.extname(file.originalname);
-    let filename = '';
+// const uploadPath2 = 'uploads/fruits/';
+// fs.mkdirSync(uploadPath2, { recursive: true });
 
-    // if (file.fieldname === 'scannedDoc1') {
-    //   filename = `${cid}_auth_letter${ext}`;
-    // } else if (file.fieldname === 'scannedDoc2') {
-    //   filename = `${cid}_affidavit${ext}`;
-    // } else {
-    //   filename = `${cid}_unknown${ext}`;
-    // }
+// // Configure multer storage
+// const storage3 = multer.diskStorage({
+//   destination: (req, file, cb) => {
+//     cb(null, uploadPath1);
+//   },
+//   filename: (req, file, cb) => {
+//     const cid = req.body.cid;
+//     const ext = path.extname(file.originalname);
+//     let filename = '';
 
-    cb(null, filename);
-  }
-});
+//     // if (file.fieldname === 'scannedDoc1') {
+//     //   filename = `${cid}_auth_letter${ext}`;
+//     // } else if (file.fieldname === 'scannedDoc2') {
+//     //   filename = `${cid}_affidavit${ext}`;
+//     // } else {
+//     //   filename = `${cid}_unknown${ext}`;
+//     // }
 
-// Initialize multer upload before route
-const upload3 = multer({ storage: storage3 });
-//const multer = require('multer');
-//const upload3 = multer({ dest: 'uploads/' }); // configure storage as needed
+//     cb(null, filename);
+//   }
+// });
 
-app.post('/update-fruits-cid', upload3.fields([
-  { name: 'scannedDoc1', maxCount: 1 },
-  { name: 'scannedDoc2', maxCount: 1 }
-]), (req, res) => {
-  console.log('req.files:', req.files); // debug
-  console.log('req.body:', req.body);   // debug
+// // Initialize multer upload before route
+// const upload3 = multer({ storage: storage3 });
+// //const multer = require('multer');
+// //const upload3 = multer({ dest: 'uploads/' }); // configure storage as needed
 
-  const { 
-    cid, 
-    FruitTenantCID, 
-    FruitTenantContact, 
-    FruitTenantDkacc 
-  } = req.body;
+// app.post('/update-fruits-cid', upload3.fields([
+//   { name: 'scannedDoc1', maxCount: 1 },
+//   { name: 'scannedDoc2', maxCount: 1 }
+// ]), (req, res) => {
+//   console.log('req.files:', req.files); // debug
+//   console.log('req.body:', req.body);   // debug
 
-  const files = req.files;
+//   const { 
+//     cid, 
+//     FruitTenantCID, 
+//     FruitTenantContact, 
+//     FruitTenantDkacc 
+//   } = req.body;
 
-  const filePaths = {};
-  if (files['scannedDoc1']) {
-    // Save the file path
-    filePaths.authLetter = files['scannedDoc1'][0].path;
-  }
-  if (files['scannedDoc2']) {
-    filePaths.affidavit = files['scannedDoc2'][0].path;
-  }
+//   const files = req.files;
 
-  const sql = `
-    UPDATE 1phasefruits
-    SET fruitTenantcid=?, fruitTenantcontact=?, fruitTenantdkacc=?, scannedfileauthletter=?, scannedfileAff=?
-    WHERE cid=?
-  `;
-  const params = [
-    FruitTenantCID,
-    FruitTenantContact,
-    FruitTenantDkacc,
-    filePaths.authLetter || null,
-    filePaths.affidavit || null,
-    cid
-  ];
+//   const filePaths = {};
+//   if (files['scannedDoc1']) {
+//     // Save the file path
+//     filePaths.authLetter = files['scannedDoc1'][0].path;
+//   }
+//   if (files['scannedDoc2']) {
+//     filePaths.affidavit = files['scannedDoc2'][0].path;
+//   }
 
-  connection.query(sql, params, (err, results) => {
-    if (err) {
-      console.error('DB error:', err);
-      return res.status(500).json({ error: 'Database error' });
-    }
-    if (results.affectedRows === 0) {
-      return res.status(404).json({ error: 'CID not found' });
-    }
-    res.json({ message: 'Record updated successfully' });
-  });
-});
+//   const sql = `
+//     UPDATE 1phasefruits
+//     SET fruitTenantcid=?, fruitTenantcontact=?, fruitTenantdkacc=?, scannedfileauthletter=?, scannedfileAff=?
+//     WHERE cid=?
+//   `;
+//   const params = [
+//     FruitTenantCID,
+//     FruitTenantContact,
+//     FruitTenantDkacc,
+//     filePaths.authLetter || null,
+//     filePaths.affidavit || null,
+//     cid
+//   ];
+
+//   connection.query(sql, params, (err, results) => {
+//     if (err) {
+//       console.error('DB error:', err);
+//       return res.status(500).json({ error: 'Database error' });
+//     }
+//     if (results.affectedRows === 0) {
+//       return res.status(404).json({ error: 'CID not found' });
+//     }
+//     res.json({ message: 'Record updated successfully' });
+//   });
+// });
 
 
 
@@ -2652,254 +2621,8 @@ app.post('/submit-pbfruitsnew', async (req, res) => {
 
   return res.status(200).json({ status: 'success', message: 'Data inserted successfully' });
 });
-// app.post('/submit-pbfruits', async (req, res) => {
-//     console.log('Received Data:', req.body);
-
-//     const { mainData, fruits } = req.body;
-
-//     // Validate input
-//     if (!fruits || !Array.isArray(fruits) || fruits.length === 0) {
-//         return res.status(400).json({ status: 'error', message: 'No fruit data provided' });
-//     }
-//     if (!mainData || !mainData.plotID) {
-//         return res.status(400).json({ status: 'error', message: 'Missing plotID in mainData' });
-//     }
-
-//     const connectionPromise = connection.promise();
-
-//     try {
-//         // Loop through each fruit object and insert into database
-//         for (const fruit of fruits) {
-//             const {
-//                 fruitName,
-//                 age,
-//                 rate,
-//                 amount,
-//                 claimant
-//             } = fruit;
-
-//             const query = `INSERT INTO fruits (
-//                 plotid, fruitType, fruitOther, totcountFruit, initSupportFruits, fruitYear,
-//                 fruitbearingCount, fruitIncome, friutOwnerTenant, fruitTenantCID, claimant,
-//                 fruitTenantcontact, fruitOwnerDkAcct, fruitTenantDkAcct, Rate, Amount ,enumerator, enumcontact, GroupNO
-//             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
-
-//             const values = [
-//                 mainData.plotID,          // plotID
-//                 fruitName,                // fruitType
-//                 '',                       // fruitOther (if any)
-//                 '',                       // totcountFruit
-//                 '',                       // initSupportFruits
-//                 age,                      // fruitYear
-//                 '',                       // fruitbearingCount
-//                 '',                       // fruitIncome
-//                 '',                       // owner/tenant
-//                 mainData.tcid || '',      // CID (from mainData)
-//                 claimant || '',           // claimant
-//                 mainData.tcontact || '', // contact
-//                 mainData.tdkacc || '',   // owner/tenant DK account
-//                 '',                       // tenant DK account
-//                 rate,                     // Rate
-//                 amount,                   // Amount
-//                 mainData.enumerator || '', // enumerator
-//                 mainData.enumeratorC || '', // enumerator contact
-//                 mainData.team || ''        // GroupNO
-//             ];
-
-//             await connectionPromise.query(query, values);
-//         }
-
-//         res.status(200).json({ status: 'success', message: 'All fruit entries inserted successfully' });
-//     } catch (err) {
-//         console.error('DB Insert error:', err);
-//         res.status(500).json({ status: 'error', message: 'Database insert error', error: err.message });
-//     }
-// });
 
 
-
-//---------------------------------------------------------------
-// Route to submit data for Livestock Info parcelbased
-//---------------------------------------------------------------
-app.post('/submit-pblivestock', async (req, res) => {
-    console.log("Received Data:", req.body); // Log the request payload
-    const { plotID, livestockt, g, ccount, mcount, stcount, ncount, acount, tcount, annualincome, ot, tcid,tcontact,tdkacc, rate, amt1, amt2, amt3, amt4, amt5, gamt, team } = req.body;
-    console.log("Parsed Values:", plotID, livestockt, g, ccount, mcount, stcount, ncount, acount, tcount, annualincome, ot, tcid,tcontact,tdkacc, rate, amt1, amt2, amt3, amt4, amt5, gamt, team);
-
-    const query = `INSERT INTO livestock (plotid, livestockType,initSupportLivestock, cafecount, milchdrycount, sterilebullcount, newborncount, adultcount,livestockCount, livestockIncome, livestockOwnerTenant,livestockTenantCID,livestockTenantContact,livestockTenantdkacc, Rate, cafeamt, milchdramt, sterilebullamt,newbornamt,adultamt,gamount, GroupNO
-    ) VALUES (?,?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?,?,?,?, ?,?,?,?,?,?,?)`;
-
-    const values = [plotID, livestockt, g, ccount, mcount, stcount, ncount, acount, tcount, annualincome, ot,tcid,tcontact,tdkacc, rate, amt1, amt2, amt3, amt4, amt5, gamt, team];
-
-    console.log("Executing Query with Values:", values); // Log values being inserted
-
-    try {
-        const [results] = await connection.promise().query(query, values);
-        res.status(200).json({ status: 'success', message: 'Data inserted successfully' });
-    } catch (err) {
-        console.error("Database Insert Error:", err);
-        return res.status(500).json({ status: 'error', message: 'Database insert error', error: err.message });
-    }
-});
-
-
-//***********************************************************/
-//1 Phase livestock Modules
-//***********************************************************/
-// Endpoint to get livestock details for a specific CID
-app.get('/fetch-livestockdetails/:cid', async (req, res) => {
-    const cid = req.params.cid;
-
-    const queries = {
-        //crops: 'SELECT owner_cid,ownerName,crop_plotid,cropType,cropArea,crop_cost,landType, CropTenantCID, contact, dkaccount FROM `1phasecrops` WHERE CID = ?',
-        //fodder: 'SELECT owner_cid,ownerName,fodder_plotid,fodderType,fodderCount,fodder_cost,landType ,benificiary FROM `1phasefodder` WHERE CID = ?',
-        //fruits: 'SELECT owner_cid,ownerName,fruit_plotid,fruitType,countFruit,fruitYear,fruit_cost, friutOwnerTenant, fruitTenantCID, fruitTenantContact, fruitTenantDkacc FROM `1phasefruits` WHERE owner_cid = ?',
-        livestock: 'Select owner_cid,ownerName,livstock_plotid,livestockType,livestockCount,landType, livestockTenantCID, livestockcontact, livestockdkacc FROM `1phaselivestock` WHERE owner_cid = ?',
-        //structures: 'SELECT CID, ownerName, plotid, struct_sub_type, structure_cost, benificiary FROM `1phasestructure` WHERE CID = ?',
-        //trees: 'SELECT CID, ownerName, tree_plotid,TreeCount,tree_cost,benificiary FROM `1phasetrees` WHERE CID = ?'
-    };
-
-    const results = {};
-
-    const promiseArray = Object.keys(queries).map(async key => {
-        try {
-            const [result] = await connection.promise().query(queries[key], [cid]);
-            results[key] = result;
-        } catch (error) {
-            console.error(`Error executing query for ${key}:`, error); // Log error details
-            throw error; // Re-throw the error to be caught by Promise.all's catch
-        }
-    });
-
-    try {
-        await Promise.all(promiseArray);
-        res.json(results);
-    } catch (error) {
-        // Log full error for debugging
-        console.error("Error fetching 1Phase data:", error);
-        res.status(500).json({ status: 'error', message: "An error occurred while fetching data" });
-    }
-});
-
-//update Livestock
-// app.post('/update-livestock-cid', (req, res) => {
-//     let { cid, livestockTenantCID, livestockTenantContact, livestockTenantDkacc } = req.body;
-
-//     if (!cid) {
-//         return res.status(400).json({ error: 'CID is required' });
-//     }
-
-//     // Convert empty strings to null
-//     livestockTenantCID = livestockTenantCID === '' ? null : livestockTenantCID;
-//     livestockTenantContact = livestockTenantContact === '' ? null : livestockTenantContact;
-//     livestockTenantDkacc = livestockTenantDkacc === '' ? null : livestockTenantDkacc;
-
-//     // console.log('Updating record:', {
-//     //     cid,
-//     //     livestockTenantCID,
-//     //     livestockTenantContact,
-//     //     livestockTenantDkacc
-//     // });
-
-//     const sql = `
-//         UPDATE 1phaselivestock
-//         SET livestockTenantCID=?, livestockcontact=?, livestockdkacc=?
-//         WHERE cid=?
-//     `;
-
-//     connection.query(sql, [livestockTenantCID, livestockTenantContact, livestockTenantDkacc, cid], (err, results) => {
-//         if (err) {
-//             console.error('Database error:', err);
-//             return res.status(500).json({ error: 'Database error' });
-//         }
-
-//         console.log('Update results:', results);
-//         if (results.affectedRows === 0) {
-//             return res.status(404).json({ error: 'CID not found or no change' });
-//         }
-
-//         res.json({ message: 'Record updated successfully' });
-//     });
-// });
-
-const uploadPath3 = 'uploads/livestock/';
-fs.mkdirSync(uploadPath3, { recursive: true });
-
-// Configure multer storage
-const storage4 = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadPath3);
-  },
-  filename: (req, file, cb) => {
-    const cid = req.body.cid;
-    const ext = path.extname(file.originalname);
-    let filename = '';
-
-    // if (file.fieldname === 'scannedDoc1') {
-    //   filename = `${cid}_auth_letter${ext}`;
-    // } else if (file.fieldname === 'scannedDoc2') {
-    //   filename = `${cid}_affidavit${ext}`;
-    // } else {
-    //   filename = `${cid}_unknown${ext}`;
-    // }
-
-    cb(null, filename);
-  }
-});
-const upload4 = multer({ storage: storage4 });
-//const multer = require('multer');
-//const upload3 = multer({ dest: 'uploads/' }); // configure storage as needed
-
-app.post('/update-livestock-cid', upload4.fields([
-  { name: 'scannedDoc1', maxCount: 1 },
-  { name: 'scannedDoc2', maxCount: 1 }
-]), (req, res) => {
-  console.log('req.files:', req.files); // debug
-  console.log('req.body:', req.body);   // debug
-
-  const { 
-    cid, 
-    livestockTenantCID, 
-    livestockTenantContact, 
-    livestockTenantDkacc 
-  } = req.body;
-
-  const files = req.files;
-
-  const filePaths = {};
-  if (files['scannedDoc1']) {
-    // Save the file path
-    filePaths.authLetter = files['scannedDoc1'][0].path;
-  }
-  if (files['scannedDoc2']) {
-    filePaths.affidavit = files['scannedDoc2'][0].path;
-  }
-
-  const sql = `
-    UPDATE 1phaselivestock
-    SET livestockTenantCID=?, livestockcontact=?, livestockdkacc=?, scannedfileauthletter=?, scannedfileAff=?
-    WHERE cid=?
-  `;
-  const params = [
-    livestockTenantCID,
-    livestockTenantContact,
-    livestockTenantDkacc,
-    filePaths.authLetter || null,
-    filePaths.affidavit || null,
-    cid
-  ];
-
-  connection.query(sql, params, (err, results) => {
-    if (err) {
-      console.error('DB error:', err);
-      return res.status(500).json({ error: 'Database error' });
-    }
-    if (results.affectedRows === 0) {
-      return res.status(404).json({ error: 'CID not found' });
-    }
-    res.json({ message: 'Record updated successfully' });
-  });
-});
 
 // Define your common name mapping above the endpoints
 const commonNameMapping = {
@@ -2921,33 +2644,6 @@ const commonNameMapping = {
     // Add additional mappings as required
 };
 
-// Your route for getting the scientific name
-// app.post('/get-scientific-name', async (req, res) => {
-//     const { commonNameId } = req.body;
-
-//     if (!commonNameId || !commonNameMapping[commonNameId]) {
-//         return res.status(400).json({ status: 'error', message: 'Valid common name ID is required' });
-//     }
-
-//     const commonName = commonNameMapping[commonNameId];
-//     const query = 'SELECT treeScientific FROM treetype WHERE treesLocalCommon = ?';
-
-//     try {
-//         const [results] = await connection.promise().query(query, [commonName]);
-
-//         if (results.length === 0) {
-//             return res.status(404).json({ status: 'error', message: 'Scientific name not found' });
-//         }
-
-//         res.json({
-//             status: 'success',
-//             scientific_name: results[0].treeScientific
-//         });
-//     } catch (err) {
-//         console.error("Database query error:", err);
-//         return res.status(500).json({ status: 'error', message: 'Database query error' });
-//     }
-// });
 app.post('/get-scientific-name', async (req, res) => {
   const { commonNameId } = req.body;
 
@@ -3011,7 +2707,6 @@ app.post('/submit-pbtrees', async (req, res) => {
     // Handle multiple timber categories
     const timbercateStr = Array.isArray(timbercat) ? timbercat.join(',') : timbercat;
   
-
 const values = [
   plotID,
   treet,
@@ -3201,82 +2896,82 @@ app.get('/fetch-treedetails/:cid', async (req, res) => {
     }
 });
 
-//update tree
-const uploadPath5 = 'uploads/tree/';
-fs.mkdirSync(uploadPath5, { recursive: true });
+// //update tree
+// const uploadPath5 = 'uploads/tree/';
+// fs.mkdirSync(uploadPath5, { recursive: true });
 
-// Configure multer storage
-const storage6 = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadPath5);
-  },
-  filename: (req, file, cb) => {
-    const cid = req.body.cid;
-    const ext = path.extname(file.originalname);
-    let filename = '';
+// // Configure multer storage
+// const storage6 = multer.diskStorage({
+//   destination: (req, file, cb) => {
+//     cb(null, uploadPath5);
+//   },
+//   filename: (req, file, cb) => {
+//     const cid = req.body.cid;
+//     const ext = path.extname(file.originalname);
+//     let filename = '';
 
-    // if (file.fieldname === 'scannedDoc1') {
-    //   filename = `${cid}_auth_letter${ext}`;
-    // } else if (file.fieldname === 'scannedDoc2') {
-    //   filename = `${cid}_affidavit${ext}`;
-    // } else {
-    //   filename = `${cid}_unknown${ext}`;
-    // }
+//     // if (file.fieldname === 'scannedDoc1') {
+//     //   filename = `${cid}_auth_letter${ext}`;
+//     // } else if (file.fieldname === 'scannedDoc2') {
+//     //   filename = `${cid}_affidavit${ext}`;
+//     // } else {
+//     //   filename = `${cid}_unknown${ext}`;
+//     // }
 
-    cb(null, filename);
-  }
-});
-const upload6 = multer({ storage: storage6 });
+//     cb(null, filename);
+//   }
+// });
+// const upload6 = multer({ storage: storage6 });
 
-app.post('/update-tree-cid', upload6.fields([
-    { name: 'scannedDoc1', maxCount: 1 },
-    { name: 'scannedDoc2', maxCount: 1 }
-  ]), (req, res) => {
-    console.log('req.files:', req.files); // debug
-    console.log('req.body:', req.body);   // debug
+// app.post('/update-tree-cid', upload6.fields([
+//     { name: 'scannedDoc1', maxCount: 1 },
+//     { name: 'scannedDoc2', maxCount: 1 }
+//   ]), (req, res) => {
+//     console.log('req.files:', req.files); // debug
+//     console.log('req.body:', req.body);   // debug
   
-    const { 
-      cid, 
-      TreeTenantCID, 
-      TreeTenantContact, 
-      TreeTenantDkacc  
-    } = req.body;
+//     const { 
+//       cid, 
+//       TreeTenantCID, 
+//       TreeTenantContact, 
+//       TreeTenantDkacc  
+//     } = req.body;
   
-    const files = req.files;
+//     const files = req.files;
   
-    const filePaths = {};
-    if (files['scannedDoc1']) {
-      filePaths.authLetter = files['scannedDoc1'][0].path;
-    }
-    if (files['scannedDoc2']) {
-      filePaths.affidavit = files['scannedDoc2'][0].path;
-    }
+//     const filePaths = {};
+//     if (files['scannedDoc1']) {
+//       filePaths.authLetter = files['scannedDoc1'][0].path;
+//     }
+//     if (files['scannedDoc2']) {
+//       filePaths.affidavit = files['scannedDoc2'][0].path;
+//     }
   
-    const sql = `
-      UPDATE 1phasetrees
-      SET treeTenantcid=?, treeTenantcontact=?, treeTenantdkacc=?, scannedfileauthletter=?, scannedfileAff=?
-      WHERE cid=?
-    `;
-    const params = [
-      TreeTenantCID,
-      TreeTenantContact,
-      TreeTenantDkacc,
-      filePaths.authLetter || null,
-      filePaths.affidavit || null,
-      cid
-    ];
+//     const sql = `
+//       UPDATE 1phasetrees
+//       SET treeTenantcid=?, treeTenantcontact=?, treeTenantdkacc=?, scannedfileauthletter=?, scannedfileAff=?
+//       WHERE cid=?
+//     `;
+//     const params = [
+//       TreeTenantCID,
+//       TreeTenantContact,
+//       TreeTenantDkacc,
+//       filePaths.authLetter || null,
+//       filePaths.affidavit || null,
+//       cid
+//     ];
   
-    connection.query(sql, params, (err, results) => {
-      if (err) {
-        console.error('DB error:', err);
-        return res.status(500).json({ error: 'Database error' });
-      }
-      if (results.affectedRows === 0) {
-        return res.status(404).json({ error: 'CID not found' });
-      }
-      res.json({ message: 'Record updated successfully' });
-    });
-  });
+//     connection.query(sql, params, (err, results) => {
+//       if (err) {
+//         console.error('DB error:', err);
+//         return res.status(500).json({ error: 'Database error' });
+//       }
+//       if (results.affectedRows === 0) {
+//         return res.status(404).json({ error: 'CID not found' });
+//       }
+//       res.json({ message: 'Record updated successfully' });
+//     });
+//   });
 
 
 //---------------------------------------------------------------
@@ -3365,125 +3060,84 @@ app.get('/fetch-fodderdetails/:cid', async (req, res) => {
     }
 });
 
-//update fodder
-// app.post('/update-fodder-cid', (req, res) => {
-//     let { cid, fodderTenantCID, fodderTenantContact, fodderTenantDkacc } = req.body;
+//Update and Upload fooder
+// const uploadPath1 = 'uploads/fodder/';
+// fs.mkdirSync(uploadPath1, { recursive: true });
 
-//     if (!cid) {
-//         return res.status(400).json({ error: 'CID is required' });
-//     }
+// // Configure multer storage
+// const storage2 = multer.diskStorage({
+//   destination: (req, file, cb) => {
+//     cb(null, uploadPath1);
+//   },
+//   filename: (req, file, cb) => {
+//     const cid = req.body.cid;
+//     const ext = path.extname(file.originalname);
+//     let filename = '';
 
-//     // Convert empty strings to null
-//     fodderTenantCID = fodderTenantCID === '' ? null : fodderTenantCID;
-//     fodderTenantContact = fodderTenantContact === '' ? null : fodderTenantContact;
-//     fodderTenantDkacc = fodderTenantDkacc === '' ? null : fodderTenantDkacc;
+//     // if (file.fieldname === 'scannedDoc1') {
+//     //   filename = `${cid}_auth_letter${ext}`;
+//     // } else if (file.fieldname === 'scannedDoc2') {
+//     //   filename = `${cid}_affidavit${ext}`;
+//     // } else {
+//     //   filename = `${cid}_unknown${ext}`;
+//     // }
 
-//      console.log('Updating record:', {
-//         cid,
-//         fodderTenantCID,
-//         fodderTenantContact,
-//         fodderTenantDkacc
-//     });
-
-//     const sql = `
-//         UPDATE 1phasefodder
-//         SET fodderTenantCID=?, fodderTenantcontact=?, fodderTenantdkacc=?
-//         WHERE cid=?
-//     `;
-
-//     connection.query(sql, [fodderTenantCID, fodderTenantContact, fodderTenantDkacc, cid], (err, results) => {
-//         if (err) {
-//             console.error('Database error:', err);
-//             return res.status(500).json({ error: 'Database error' });
-//         }
-
-//         console.log('Update results:', results);
-//         if (results.affectedRows === 0) {
-//             return res.status(404).json({ error: 'CID not found' });
-//         }
-
-//         res.json({ message: 'Record updated successfully' });
-//     });
+//     cb(null, filename);
+//   }
 // });
 
-//Update and Upload fooder
-const uploadPath1 = 'uploads/fodder/';
-fs.mkdirSync(uploadPath1, { recursive: true });
+// // Initialize multer upload before route
+// const upload2 = multer({ storage: storage2 });
+// app.post('/update-fodder-cid', upload2.fields([
+//   { name: 'scannedDoc1', maxCount: 1 },
+//   { name: 'scannedDoc2', maxCount: 1 }
+// ]), (req, res) => {
+//   console.log('req.files:', req.files); // debug
+//   console.log('req.body:', req.body);   // debug
 
-// Configure multer storage
-const storage2 = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadPath1);
-  },
-  filename: (req, file, cb) => {
-    const cid = req.body.cid;
-    const ext = path.extname(file.originalname);
-    let filename = '';
+//   // Use exact keys from req.body
+//   const { 
+//     cid, 
+//     FodderTenantCID, 
+//     FodderTenantContact, 
+//     FodderTenantDkacc 
+//   } = req.body;
 
-    // if (file.fieldname === 'scannedDoc1') {
-    //   filename = `${cid}_auth_letter${ext}`;
-    // } else if (file.fieldname === 'scannedDoc2') {
-    //   filename = `${cid}_affidavit${ext}`;
-    // } else {
-    //   filename = `${cid}_unknown${ext}`;
-    // }
+//   const files = req.files;
 
-    cb(null, filename);
-  }
-});
+//   const filePaths = {};
+//   if (files['scannedDoc1']) {
+//     filePaths.authLetter = files['scannedDoc1'][0].path;
+//   }
+//   if (files['scannedDoc2']) {
+//     filePaths.affidavit = files['scannedDoc2'][0].path;
+//   }
 
-// Initialize multer upload before route
-const upload2 = multer({ storage: storage2 });
-app.post('/update-fodder-cid', upload2.fields([
-  { name: 'scannedDoc1', maxCount: 1 },
-  { name: 'scannedDoc2', maxCount: 1 }
-]), (req, res) => {
-  console.log('req.files:', req.files); // debug
-  console.log('req.body:', req.body);   // debug
+//   const sql = `
+//     UPDATE 1phasefodder
+//     SET fodderTenantcid=?, fodderTenantcontact=?, fodderTenantdkacc=?, scannedfileauthletter=?, scannedfileAff=?
+//     WHERE cid=?
+//   `;
+//   const params = [
+//     FodderTenantCID,
+//     FodderTenantContact,
+//     FodderTenantDkacc,
+//     filePaths.authLetter || null,
+//     filePaths.affidavit || null,
+//     cid
+//   ];
 
-  // Use exact keys from req.body
-  const { 
-    cid, 
-    FodderTenantCID, 
-    FodderTenantContact, 
-    FodderTenantDkacc 
-  } = req.body;
-
-  const files = req.files;
-
-  const filePaths = {};
-  if (files['scannedDoc1']) {
-    filePaths.authLetter = files['scannedDoc1'][0].path;
-  }
-  if (files['scannedDoc2']) {
-    filePaths.affidavit = files['scannedDoc2'][0].path;
-  }
-
-  const sql = `
-    UPDATE 1phasefodder
-    SET fodderTenantcid=?, fodderTenantcontact=?, fodderTenantdkacc=?, scannedfileauthletter=?, scannedfileAff=?
-    WHERE cid=?
-  `;
-  const params = [
-    FodderTenantCID,
-    FodderTenantContact,
-    FodderTenantDkacc,
-    filePaths.authLetter || null,
-    filePaths.affidavit || null,
-    cid
-  ];
-
-  connection.query(sql, params, (err, results) => {
-    if (err) {
-      console.error('DB error:', err);
-      return res.status(500).json({ error: 'Database error' });
-    }
-    if (results.affectedRows === 0) {
-      return res.status(404).json({ error: 'CID not found' });
-    }
-    res.json({ message: 'Record updated successfully' });
-  });
-});
+//   connection.query(sql, params, (err, results) => {
+//     if (err) {
+//       console.error('DB error:', err);
+//       return res.status(500).json({ error: 'Database error' });
+//     }
+//     if (results.affectedRows === 0) {
+//       return res.status(404).json({ error: 'CID not found' });
+//     }
+//     res.json({ message: 'Record updated successfully' });
+//   });
+// });
 
 //---------------------------------------------------------------
 // Route to submit data for Structure Owner Info parcelbased
@@ -3713,30 +3367,6 @@ app.post('/submit-structureDetails', upload.single('uploadphoto'), async (req, r
     }
 });
 
-// Route to handle replacement of existing photo
-// app.post('/uploadReplacePhoto', upload.single('photo'), async (req, res) => {
-//     try {
-//         const { structureId, filename } = req.body;
-//         const file = req.file;
-
-//         if (!structureId || !filename || !file) {
-//             return res.status(400).json({ success: false, message: 'Missing required data' });
-//         }
-
-//         const filePath = path.join(uploadDir, filename);
-
-//         // Overwrite the existing file
-//         await fs.writeFile(filePath, file.buffer);
-
-//         // Optionally, update database record with new photo path here
-
-//         const photoPath = `/uploads/${filename}`;
-//         res.json({ success: true, photoPath: photoPath });
-//     } catch (err) {
-//         console.error('Error in /uploadReplacePhoto:', err);
-//         res.status(500).json({ success: false, message: 'Server error during photo upload' });
-//     }
-// });
 
 const uploadDir = path.join(__dirname, 'uploads');
 //await fs.mkdir(uploadDir, { recursive: true });
