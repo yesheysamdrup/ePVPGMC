@@ -453,7 +453,7 @@ app.post('/registeruser', async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     await pool.execute(
-      'INSERT INTO users (user, password, contact, email) VALUES (?, ?, ?, ?)',
+      'INSERT INTO userT (user, password, contact, email) VALUES (?, ?, ?, ?)',
       [username, hashedPassword, contact, email]
     );
 
