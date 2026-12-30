@@ -5457,75 +5457,145 @@ WHERE specq.structureId IS NOT NULL OR boqadj.structureId IS NOT NULL;`
     }
 });
 
-app.post('/fetch-report-all', async (req, res) => {
-    try {
-        const [rows] = await connection.promise().query(
-    `SELECT DISTINCT
-    od.plotid,
-    od.cid,
-    od.name AS owner_name,
-    so.cid as scid,
-    so.owner,
-    od.contact,
-    so.dkaccount,
-    so.AoI,
-    od.location,
-    od.numberosStructures,
-    od.groupNo,
-    sn.name structure_name,
-    sd.structureId,
-    st.StructureType,
-    sd.structureDescription,
-    sd.photopath,
-    specq.costadjusted AS spec_costadjusted,
-    specq.nooffloors,
-    specq.foundationplinth,
-    specq.superstructure,
-    specq.partitiowallfinish,
-    specq.doorframesshutter,
-    specq.windowsframesshutter,
-    specq.flooringfinish,
-    specq.ceilingfinish,
-    specq.cornices,
-    specq.roofingtruss,
-    specq.electricalwiringfitting,
-    specq.plumbingsanitaryfitting,
-    specq.ratethetypefinishingprovided,
-    specq.drainageplinthprotection,
-    specq.height,
-    specq.roomNo,
-    specq.ageofStructure,
-    specq.yearofconstruction,
-    specq.economiclifespan,
-    specq.itemCode AS spec_itemCode,
-    specq.baseRate,
-    specq.costindex,
-    specq.deduction,
-    specq.reasonfordeduction,
-    specq.avRoomsize,
-    specq.avroomsizefactor,
-    specq.costadjusted,
-    boqadj.finalvaluestructure
-FROM structureowner od
-LEFT JOIN structure so on od.plotid= so.plotid 
-INNER JOIN structure sd ON od.plotid = sd.plotid
-INNER JOIN structurename sn ON sd.structureNameId = sn.id
-INNER JOIN structuretype st ON sd.structureTypeId = st.id
-LEFT JOIN specificationqcg specq ON sd.structureId = specq.structureId
-LEFT JOIN boqadjustment boqadj ON sd.structureId = boqadj.structureId
-WHERE specq.structureId IS NOT NULL OR boqadj.structureId IS NOT NULL
-group by structureId
-order by so.plotid;`
-        );
+// app.post('/fetch-report-all', async (req, res) => {
+//     try {
+//         const [rows] = await connection.promise().query(
+//     `SELECT DISTINCT
+//     od.plotid,
+//     od.cid,
+//     od.name AS owner_name,
+//     so.cid as scid,
+//     so.owner,
+//     od.contact,
+//     so.dkaccount,
+//     so.AoI,
+//     od.location,
+//     od.numberosStructures,
+//     od.groupNo,
+//     sn.name structure_name,
+//     sd.structureId,
+//     st.StructureType,
+//     sd.structureDescription,
+//     sd.photopath,
+//     specq.costadjusted AS spec_costadjusted,
+//     specq.nooffloors,
+//     specq.foundationplinth,
+//     specq.superstructure,
+//     specq.partitiowallfinish,
+//     specq.doorframesshutter,
+//     specq.windowsframesshutter,
+//     specq.flooringfinish,
+//     specq.ceilingfinish,
+//     specq.cornices,
+//     specq.roofingtruss,
+//     specq.electricalwiringfitting,
+//     specq.plumbingsanitaryfitting,
+//     specq.ratethetypefinishingprovided,
+//     specq.drainageplinthprotection,
+//     specq.height,
+//     specq.roomNo,
+//     specq.ageofStructure,
+//     specq.yearofconstruction,
+//     specq.economiclifespan,
+//     specq.itemCode AS spec_itemCode,
+//     specq.baseRate,
+//     specq.costindex,
+//     specq.deduction,
+//     specq.reasonfordeduction,
+//     specq.avRoomsize,
+//     specq.avroomsizefactor,
+//     specq.costadjusted,
+//     boqadj.finalvaluestructure
+// FROM structureowner od
+// LEFT JOIN structure so on od.plotid= so.plotid 
+// INNER JOIN structure sd ON od.plotid = sd.plotid
+// INNER JOIN structurename sn ON sd.structureNameId = sn.id
+// INNER JOIN structuretype st ON sd.structureTypeId = st.id
+// LEFT JOIN specificationqcg specq ON sd.structureId = specq.structureId
+// LEFT JOIN boqadjustment boqadj ON sd.structureId = boqadj.structureId
+// WHERE specq.structureId IS NOT NULL OR boqadj.structureId IS NOT NULL
+// group by structureId
+// order by so.plotid;`
+//         );
 
-        if (rows.length === 0) {
-            return res.json({ status: 'error', message: 'No report data found with cost adjusted information.' });
-        }
-        res.json({ status: 'success', data: rows });
-    } catch (err) {
-        console.error('Database error:', err);
-        res.json({ status: 'error', message: 'Database error' });
+//         if (rows.length === 0) {
+//             return res.json({ status: 'error', message: 'No report data found with cost adjusted information.' });
+//         }
+//         res.json({ status: 'success', data: rows });
+//     } catch (err) {
+//         console.error('Database error:', err);
+//         res.json({ status: 'error', message: 'Database error' });
+//     }
+// });
+const jwt = require("jsonwebtoken");
+
+function authenticate(req, res, next) {
+  const authHeader = req.headers.authorization;
+  const token = authHeader?.startsWith("Bearer ")
+    ? authHeader.slice(7)
+    : null;
+
+  if (!token) {
+    return res.status(401).json({
+      status: "error",
+      message: "Authentication required"
+    });
+  }
+
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    return res.status(401).json({
+      status: "error",
+      message: "Invalid or expired login"
+    });
+  }
+}
+
+app.post("/fetch-report-all", authenticate, async (req, res) => {
+  try {
+    const [rows] = await connection.promise().query(
+      `SELECT DISTINCT
+        od.plotid, od.cid, od.name AS owner_name, so.cid AS scid, so.owner,
+        od.contact, so.dkaccount, so.AoI, od.location, od.numberosStructures,
+        od.groupNo, sn.name AS structure_name, sd.structureId,
+        st.StructureType, sd.structureDescription, sd.photopath,
+        specq.costadjusted AS spec_costadjusted, specq.nooffloors,
+        specq.foundationplinth, specq.superstructure, specq.partitiowallfinish,
+        specq.doorframesshutter, specq.windowsframesshutter, specq.flooringfinish,
+        specq.ceilingfinish, specq.cornices, specq.roofingtruss,
+        specq.electricalwiringfitting, specq.plumbingsanitaryfitting,
+        specq.ratethetypefinishingprovided, specq.drainageplinthprotection,
+        specq.height, specq.roomNo, specq.ageofStructure,
+        specq.yearofconstruction, specq.economiclifespan,
+        specq.itemCode AS spec_itemCode, specq.baseRate, specq.costindex,
+        specq.deduction, specq.reasonfordeduction, specq.avRoomsize,
+        specq.avroomsizefactor, specq.costadjusted, boqadj.finalvaluestructure
+       FROM structureowner od
+       LEFT JOIN structure so ON od.plotid = so.plotid
+       INNER JOIN structure sd ON od.plotid = sd.plotid
+       INNER JOIN structurename sn ON sd.structureNameId = sn.id
+       INNER JOIN structuretype st ON sd.structureTypeId = st.id
+       LEFT JOIN specificationqcg specq ON sd.structureId = specq.structureId
+       LEFT JOIN boqadjustment boqadj ON sd.structureId = boqadj.structureId
+       WHERE specq.structureId IS NOT NULL OR boqadj.structureId IS NOT NULL
+       GROUP BY structureId
+       ORDER BY so.plotid`
+    );
+
+    if (rows.length === 0) {
+      return res.json({
+        status: "error",
+        message: "No report data found with cost adjusted information."
+      });
     }
+
+    return res.json({ status: "success", data: rows });
+  } catch (err) {
+    console.error("Database error:", err);
+    return res.status(500).json({ status: "error", message: "Database error" });
+  }
 });
 
 //**********************************************************************************/
