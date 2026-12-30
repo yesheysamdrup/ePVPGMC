@@ -564,7 +564,7 @@ app.post("/login", async (req, res) => {
     // Change `userlevel` here if your database uses a different column name.
     const [users] = await pool.execute(
       `SELECT id, username, password_hash, userlevel
-       FROM userT
+       FROM users
        WHERE username = ?
        LIMIT 1`,
       [username]
