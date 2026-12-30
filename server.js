@@ -18,7 +18,7 @@ const basicAuth = require('basic-auth');
 require('dotenv').config();
 const crypto = require('crypto');
 const app = express();
-const PORT = 3000;
+//const PORT = 3000;
 app.use(express.json()); // to parse JSON request bodies
 app.use(express.urlencoded({ extended: true }));
 const session = require('express-session');
@@ -46,7 +46,7 @@ app.use((req, res, next) => {
 // ********************************************
 // Define your base URL (adjust as needed)
 // Use the ngrok URL if you are using ngrok for external access
-const BASE_URL = "http://localhost:3001"
+const BASE_URL = "http://localhost:3000"
 //const BASE_URL = "http://172.30.84.124:3000"
 //const BASE_URL = "https://epropertyvaluation.gmc.bt"
 //https://be41-157-10-143-2.ngrok-free.app
