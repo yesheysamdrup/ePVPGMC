@@ -554,7 +554,11 @@ app.use(express.urlencoded({ extended: true }));
 app.post("/login", async (req, res) => {
   try {
     console.log("Login body keys:", Object.keys(req.body || {}));
-    const username = String(req.body?.username || req.body?.user || "").trim();
+
+    // Your table columns are `user`, `password`, and `userlevel`.
+    const username = String(
+      req.body?.username || req.body?.user || ""
+    ).trim();
     const password = String(req.body?.password || "");
 
     if (!username || !password) {
@@ -564,11 +568,10 @@ app.post("/login", async (req, res) => {
       });
     }
 
-    // Make sure these table and column names match your database.
     const [users] = await pool.execute(
-      `SELECT id, username, password_hash, userlevel
+      `SELECT id, \`user\`, \`password\`, userlevel
        FROM userT
-       WHERE username = ?
+       WHERE \`user\` = ?
        LIMIT 1`,
       [username]
     );
@@ -582,18 +585,15 @@ app.post("/login", async (req, res) => {
 
     const user = users[0];
 
-    if (!user.password_hash) {
-      console.error("Login failed: password_hash is empty for account:", username);
+    if (!user.password) {
+      console.error("Login failed: password is empty for account:", username);
       return res.status(500).json({
         status: "error",
         message: "This account does not have a configured password."
       });
     }
 
-    const passwordMatches = await bcrypt.compare(
-      password,
-      user.password_hash
-    );
+    const passwordMatches = await bcrypt.compare(password, user.password);
 
     if (!passwordMatches) {
       return res.status(401).json({
@@ -605,20 +605,19 @@ app.post("/login", async (req, res) => {
     const token = jwt.sign(
       {
         userId: user.id,
-        username: user.username
+        username: user.user
       },
       process.env.JWT_SECRET,
       { expiresIn: "8h" }
     );
 
-    // Preserve session-based functionality.
+    // Preserve existing session-based functionality.
     req.session.user = {
       id: user.id,
-      username: user.username,
+      username: user.user,
       userlevel: user.userlevel
     };
 
-    // Wait for the session to be saved before responding.
     req.session.save((sessionError) => {
       if (sessionError) {
         console.error("Session save failed:", sessionError);
@@ -636,12 +635,12 @@ app.post("/login", async (req, res) => {
       });
     });
   } catch (err) {
-  console.error("Login error:", err.stack || err);
-  res.status(500).json({
-    status: "error",
-    message: "Login failed. Check the server terminal for the underlying error."
-  });
-}
+    console.error("Login error:", err.stack || err);
+    return res.status(500).json({
+      status: "error",
+      message: "Login failed. Check the server terminal for the underlying error."
+    });
+  }
 });
 
 // Inside your route handler:
