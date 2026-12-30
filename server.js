@@ -19,7 +19,7 @@ const basicAuth = require('basic-auth');
 
 const crypto = require('crypto');
 const app = express();
-const PORT = 3000;
+//const PORT = 3000;
 app.use(express.json()); // to parse JSON request bodies
 app.use(express.urlencoded({ extended: true }));
 const session = require('express-session');
@@ -736,8 +736,8 @@ app.use((error, req, res, next) => {
   });
 });
 
-const server = app.listen(PORT, () => {
-  console.log(`Server listening at http://localhost:${PORT}`);
+const server = app.listen( () => {
+  console.log(`Server listening at http://localhost`);
 });
 
 // Graceful shutdown
