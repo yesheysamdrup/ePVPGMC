@@ -5646,6 +5646,89 @@ WHERE specq.structureId IS NOT NULL OR boqadj.structureId IS NOT NULL;`
 // });
 
 // Protected report route
+// app.post("/fetch-report-all", authenticate, async (req, res) => {
+//   try {
+//     const [rows] = await pool.promise().query(`
+//       SELECT DISTINCT
+//         od.plotid,
+//         od.cid,
+//         od.name AS owner_name,
+//         so.cid AS scid,
+//         so.owner,
+//         od.contact,
+//         so.dkaccount,
+//         so.AoI,
+//         od.location,
+//         od.numberosStructures,
+//         od.groupNo,
+//         sn.name AS structure_name,
+//         sd.structureId,
+//         st.StructureType,
+//         sd.structureDescription,
+//         sd.photopath,
+//         specq.costadjusted AS spec_costadjusted,
+//         specq.nooffloors,
+//         specq.foundationplinth,
+//         specq.superstructure,
+//         specq.partitiowallfinish,
+//         specq.doorframesshutter,
+//         specq.windowsframesshutter,
+//         specq.flooringfinish,
+//         specq.ceilingfinish,
+//         specq.cornices,
+//         specq.roofingtruss,
+//         specq.electricalwiringfitting,
+//         specq.plumbingsanitaryfitting,
+//         specq.ratethetypefinishingprovided,
+//         specq.drainageplinthprotection,
+//         specq.height,
+//         specq.roomNo,
+//         specq.ageofStructure,
+//         specq.yearofconstruction,
+//         specq.economiclifespan,
+//         specq.itemCode AS spec_itemCode,
+//         specq.baseRate,
+//         specq.costindex,
+//         specq.deduction,
+//         specq.reasonfordeduction,
+//         specq.avRoomsize,
+//         specq.avroomsizefactor,
+//         specq.costadjusted,
+//         boqadj.finalvaluestructure
+//       FROM structureowner od
+//       LEFT JOIN structure so ON od.plotid = so.plotid
+//       INNER JOIN structure sd ON od.plotid = sd.plotid
+//       INNER JOIN structurename sn ON sd.structureNameId = sn.id
+//       INNER JOIN structuretype st ON sd.structureTypeId = st.id
+//       LEFT JOIN specificationqcg specq
+//         ON sd.structureId = specq.structureId
+//       LEFT JOIN boqadjustment boqadj
+//         ON sd.structureId = boqadj.structureId
+//       WHERE specq.structureId IS NOT NULL
+//          OR boqadj.structureId IS NOT NULL
+//       GROUP BY sd.structureId
+//       ORDER BY so.plotid
+//     `);
+
+//     if (rows.length === 0) {
+//       return res.json({
+//         status: "error",
+//         message: "No report data found with cost adjusted information."
+//       });
+//     }
+
+//     return res.json({ status: "success", data: rows });
+//   } catch (err) {
+//     console.error("Database error:", err);
+//     return res.status(500).json({
+//       status: "error",
+//       message: "Database error"
+//     });
+//   }
+// });
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
 app.post("/fetch-report-all", authenticate, async (req, res) => {
   try {
     const [rows] = await pool.promise().query(`
@@ -5696,41 +5779,47 @@ app.post("/fetch-report-all", authenticate, async (req, res) => {
         specq.costadjusted,
         boqadj.finalvaluestructure
       FROM structureowner od
-      LEFT JOIN structure so ON od.plotid = so.plotid
-      INNER JOIN structure sd ON od.plotid = sd.plotid
-      INNER JOIN structurename sn ON sd.structureNameId = sn.id
-      INNER JOIN structuretype st ON sd.structureTypeId = st.id
+      LEFT JOIN structure so
+        ON od.plotid = so.plotid
+      INNER JOIN structure sd
+        ON od.plotid = sd.plotid
+      INNER JOIN structurename sn
+        ON sd.structureNameId = sn.id
+      INNER JOIN structuretype st
+        ON sd.structureTypeId = st.id
       LEFT JOIN specificationqcg specq
         ON sd.structureId = specq.structureId
       LEFT JOIN boqadjustment boqadj
         ON sd.structureId = boqadj.structureId
       WHERE specq.structureId IS NOT NULL
          OR boqadj.structureId IS NOT NULL
-      GROUP BY sd.structureId
-      ORDER BY so.plotid
+      ORDER BY od.plotid, sd.structureId
     `);
 
     if (rows.length === 0) {
       return res.json({
-        status: "error",
+        status: "success",
+        data: [],
         message: "No report data found with cost adjusted information."
       });
     }
 
     return res.json({ status: "success", data: rows });
   } catch (err) {
-    console.error("Database error:", err);
+    console.error("Database error in /fetch-report-all:", err);
+
     return res.status(500).json({
       status: "error",
-      message: "Database error"
+      message: "Database error while fetching the report."
     });
   }
 });
 
-const port = process.env.PORT || 3000;
-app.listen(port, () => {
-  console.log(`Server listening on port ${port}`);
-});
+// const port = process.env.PORT || 3000;
+// app.listen(port, () => {
+//   console.log(`Server listening on port ${port}`);
+// });
+
 //**********************************************************************************/
 // Report section
 //**********************************************************************************/

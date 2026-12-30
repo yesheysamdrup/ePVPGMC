@@ -1,112 +1,128 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Structure Data Report</title>
-<style>
-/* Basic reset */
-body, h1, h2, table {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-/* Body styling */
-body {
-    font-family: Arial, sans-serif;
-    background-color: #f4f4f9;
-    color: #333;
-    padding: 20px;
-}
-h1 {
-    text-align: center;
-    font-size: 2.5em;
-    margin-bottom: 20px;
-    color: #2c3e50;
-}
-h2 {
-    text-align: center;
-    margin-top: 30px;
-    color: #34495e;
-}
-button {
-    background-color: #3498db;
-    color: white;
-    padding: 12px 20px;
-    font-size: 1em;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    transition: background-color 0.3s;
-}
-button:hover {
-    background-color: #2980b9;
-}
-button:disabled {
-    background-color: #cccccc;
-    cursor: not-allowed;
-}
-/* Table styling */
-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 20px;
-}
-th, td {
-    padding: 12px;
-    text-align: center;
-    border: 1px solid #ddd;
-}
-th {
-    background-color: #2c3e50;
-    color: white;
-}
-td {
-    background-color: #ecf0f1;
-}
-/* Response message styling */
-#response {
-    margin-top: 20px;
-    padding: 10px;
-    font-weight: bold;
-}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Structure Data Report</title>
 
-/* Print-specific styles */
-@media print {
+  <style>
+    body, h1, h2, table {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
     body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f9;
+      color: #333;
+      padding: 20px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2.5em;
+      margin-bottom: 20px;
+      color: #2c3e50;
+    }
+
+    h2 {
+      text-align: center;
+      margin-top: 30px;
+      color: #34495e;
+    }
+
+    button {
+      background-color: #3498db;
+      color: white;
+      padding: 12px 20px;
+      font-size: 1em;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    button:hover {
+      background-color: #2980b9;
+    }
+
+    button:disabled {
+      background-color: #cccccc;
+      cursor: not-allowed;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border: 1px solid #ddd;
+    }
+
+    th {
+      background-color: #2c3e50;
+      color: white;
+    }
+
+    td {
+      background-color: #ecf0f1;
+    }
+
+    #response {
+      margin-top: 20px;
+      padding: 10px;
+      font-weight: bold;
+    }
+
+    @media print {
+      body {
         padding: 0;
         background-color: #fff;
         color: #000;
-    }
-    h1, h2 {
-        color: #000;
-    }
-    button {
-        display: none;
-    }
-    #reportTable {
-        display: table !important;
-    }
-    thead {
-        display: table-header-group;
-    }
-    tfoot {
-        display: table-footer-group;
-    }
-    tr {
-        page-break-inside: avoid;
-    }
-    td, th {
-        word-wrap: break-word;
-    }
-}
-</style>
-</head>
-<body>
-<h1>All QCG Report</h1>
+      }
 
-<!-- AoI Selection -->
-<div style="margin-bottom: 15px;">
+      h1, h2 {
+        color: #000;
+      }
+
+      button,
+      #aoi,
+      label {
+        display: none !important;
+      }
+
+      #reportTable {
+        display: table !important;
+      }
+
+      thead {
+        display: table-header-group;
+      }
+
+      tfoot {
+        display: table-footer-group;
+      }
+
+      tr {
+        page-break-inside: avoid;
+      }
+
+      td, th {
+        word-wrap: break-word;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <h1>All QCG Report</h1>
+
+  <div style="margin-bottom: 15px;">
     <label for="aoi">Select AoI for Respective Report:</label>
     <select id="aoi" name="aoi">
       <option value="0">Select an AoI</option>
@@ -116,317 +132,388 @@ td {
       <option value="4">Kangyur Labyrinth</option>
       <option value="5">Airport</option>
       <option value="6">Kurkulee</option>
-        <option value="7">Barshong GC</option>
-        <option value="8">108 Jangchub Chorten</option>
-        <option value="9">Dheyma</option>
-        <option value="10">Dewachen Gi Zhinkoe</option>
-        <option value="11">Druk Yoga Mindfulness Centre</option>
-        <option value="12">Kathok Zhithro Kilkhor</option>
-        <option value="13">Jampel Gyalpai Dangden</option>    
-        <option value="14">EastWest Highway</option>   
-        <option value="15">Jigmeling GolfCourse</option> 
-        <option value="16">Intrim Housing</option>  
+      <option value="7">Barshong GC</option>
+      <option value="8">108 Jangchub Chorten</option>
+      <option value="9">Dheyma</option>
+      <option value="10">Dewachen Gi Zhinkoe</option>
+      <option value="11">Druk Yoga Mindfulness Centre</option>
+      <option value="12">Kathok Zhithro Kilkhor</option>
+      <option value="13">Jampel Gyalpai Dangden</option>
+      <option value="14">EastWest Highway</option>
+      <option value="15">Jigmeling GolfCourse</option>
+      <option value="16">Intrim Housing</option>
     </select>
-</div>
+  </div>
 
-<h2>Generated Report:</h2>
-<div id="reportSection" style="margin-top:20px;">
-  <table id="reportTable" style="width:100%; border-collapse: collapse; display:none;">
-    <thead>
-      <tr>
-        <th>Plot ID</th>
-        <th>Land owner CID</th>
-        <th>Land Owner Name</th>
-        <th>Structure owner CID</th>
-        <th>Structure Owner</th>
-        <th>Contact</th>
-        <th>DK Account</th>
-        <th>Structure Name</th>
-        <th>Structure Type</th>
-        <th>Description</th>
-        <th>Cost Estimate Amount/Value (Nu.) - QCG</th>
-        <th>Detailed Estimate (Nu.) - BoQ</th>
-        <th>Total Cost (Nu.)</th> <!-- Added new column for total -->
-        <th>Group</th>
-        <th>AoI</th>
-      </tr>
-    </thead>
-    <tbody>
-      <!-- Report rows will be added here -->
-    </tbody>
-    <tfoot>
-      <!-- Totals will be inserted here dynamically -->
-    </tfoot>
-  </table>
-  <button id="downloadExcelBtn" style="display:none; margin-top:10px;" disabled>Download Excel</button>
-  <button id="printReportBtn" style="display:none; margin-top:10px;" disabled>Print Report</button>
-  <button id="home">Home</button>
-</div>
+  <h2>Generated Report:</h2>
 
-<!-- Include xlsx library -->
-<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
-<script>
-let API_URL;
-let fullReportData = []; // Store all data fetched for filtering
+  <div id="reportSection" style="margin-top:20px;">
+    <table id="reportTable" style="width:100%; border-collapse:collapse; display:none;">
+      <thead>
+        <tr>
+          <th>Plot ID</th>
+          <th>Land owner CID</th>
+          <th>Land Owner Name</th>
+          <th>Structure owner CID</th>
+          <th>Structure Owner</th>
+          <th>Contact</th>
+          <th>DK Account</th>
+          <th>Structure Name</th>
+          <th>Structure Type</th>
+          <th>Description</th>
+          <th>Cost Estimate Amount/Value (Nu.) - QCG</th>
+          <th>Detailed Estimate (Nu.) - BoQ</th>
+          <th>Total Cost (Nu.)</th>
+          <th>Group</th>
+          <th>AoI</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+      <tfoot></tfoot>
+    </table>
 
-// Function to disable download/print buttons
-function disableActionButtons() {
-    document.getElementById('downloadExcelBtn').disabled = true;
-    document.getElementById('printReportBtn').disabled = true;
-}
+    <div id="response" role="status" aria-live="polite"></div>
 
-// Function to enable download/print buttons
-function enableActionButtons() {
-    document.getElementById('downloadExcelBtn').disabled = false;
-    document.getElementById('printReportBtn').disabled = false;
-}
+    <button id="downloadExcelBtn" style="display:none; margin-top:10px;" disabled>
+      Download Excel
+    </button>
 
-async function fetchConfig() {
-    try {
-        const response = await fetch('/config');
-        const data = await response.json();
-        API_URL = data.BASE_URL;
-    } catch (error) {
-        console.error("Failed to initialize API URL:", error);
-        alert("Failed to initialize API URL. Check console for details.");
+    <button id="printReportBtn" style="display:none; margin-top:10px;" disabled>
+      Print Report
+    </button>
+
+    <button id="home">Home</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+  <script>
+    let API_URL = "";
+    let fullReportData = [];
+
+    function disableActionButtons() {
+      document.getElementById("downloadExcelBtn").disabled = true;
+      document.getElementById("printReportBtn").disabled = true;
     }
-}
 
-// Function to generate report
-async function generateReport() {
-    disableActionButtons();
+    function enableActionButtons() {
+      document.getElementById("downloadExcelBtn").disabled = false;
+      document.getElementById("printReportBtn").disabled = false;
+    }
 
-    try {
+    async function fetchConfig() {
+      try {
+        const response = await fetch("/config", {
+          credentials: "include"
+        });
+
+        if (!response.ok) {
+          throw new Error(`Config request failed (${response.status})`);
+        }
+
+        const data = await response.json();
+
+        // Use the configured API base URL, or same-origin if the API is served here.
+        API_URL = String(data.BASE_URL || "").replace(/\/+$/, "");
+      } catch (error) {
+        console.error("Failed to initialize API URL:", error);
+        API_URL = "";
+      }
+    }
+
+    function showMessage(message, isError = false) {
+      const element = document.getElementById("response");
+      element.textContent = message;
+      element.style.color = isError ? "red" : "#333";
+    }
+
+    function getStoredToken() {
+      // Change "token" if your login code stores the JWT under another key.
+      return localStorage.getItem("token");
+    }
+
+    async function generateReport() {
+      disableActionButtons();
+      showMessage("Loading report...");
+
+      const table = document.getElementById("reportTable");
+      const tbody = table.querySelector("tbody");
+      tbody.innerHTML = "";
+
+      try {
+        const token = getStoredToken();
+        const headers = {
+          "Content-Type": "application/json"
+        };
+
+        // Include this only if your authenticate middleware accepts Bearer JWTs.
+        if (token) {
+          headers.Authorization = `Bearer ${token}`;
+        }
+
         const response = await fetch(`${API_URL}/fetch-report-all`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
-        });
-        const result = await response.json();
-        fullReportData = result.data || []; // Save full data
-
-        // Assign 'aoi' property based on your data
-        // Replace 'aoi_code' with your actual property name from backend
-        fullReportData.forEach(row => {
-            row.aoi = row.aoi_code || null; // <-- Change 'aoi_code' accordingly
+          method: "POST",
+          headers,
+          credentials: "include"
         });
 
-        // Get selected AoI
-        const selectedAoI = document.getElementById('aoi').value;
-        const filteredData = selectedAoI === '0' ? fullReportData : fullReportData.filter(row => row.aoi === selectedAoI);
+        const responseText = await response.text();
+        let result;
+
+        try {
+          result = responseText ? JSON.parse(responseText) : {};
+        } catch {
+          result = { message: responseText };
+        }
+
+        if (response.status === 401) {
+          throw new Error(
+            result.message ||
+            "You are not authenticated. Please log in again, then reload this report."
+          );
+        }
+
+        if (!response.ok) {
+          throw new Error(
+            result.message || `Report request failed (${response.status})`
+          );
+        }
+
+        if (result.status === "error") {
+          throw new Error(result.message || "The server could not fetch the report.");
+        }
+
+        fullReportData = Array.isArray(result.data) ? result.data : [];
+
+        const selectedAoI = document.getElementById("aoi").value;
+        const filteredData = filterByAoI(selectedAoI);
 
         populateTable(filteredData);
-        document.getElementById('reportTable').style.display = 'table';
-        document.getElementById('downloadExcelBtn').style.display = 'inline-block';
-        document.getElementById('printReportBtn').style.display = 'inline-block';
+        table.style.display = "table";
+        document.getElementById("downloadExcelBtn").style.display = "inline-block";
+        document.getElementById("printReportBtn").style.display = "inline-block";
 
         if (filteredData.length > 0) {
-            enableActionButtons();
+          enableActionButtons();
+          showMessage("");
         } else {
-            disableActionButtons();
+          disableActionButtons();
+          showMessage(result.message || "No report data found.");
         }
-    } catch (err) {
-        console.error('Failed to generate report:', err);
-        const tbody = document.querySelector('#reportTable tbody');
-        tbody.innerHTML = '';
+      } catch (error) {
+        console.error("Failed to generate report:", error);
+
+        fullReportData = [];
+        table.style.display = "table";
+        tbody.innerHTML = "";
+
         const errorRow = tbody.insertRow();
         const errorCell = errorRow.insertCell();
-        errorCell.colSpan = 14;
-        errorCell.style.color = 'red';
-        errorCell.innerText = `An error occurred while generating report: ${err.message}`;
-        document.getElementById('reportTable').style.display = 'table';
+        errorCell.colSpan = 15;
+        errorCell.style.color = "red";
+        errorCell.textContent = error.message || "An error occurred while generating the report.";
+
+        showMessage(
+          error.message || "An error occurred while generating the report.",
+          true
+        );
         disableActionButtons();
-    }
-}
-
-// Function to populate table with data
-function populateTable(data) {
-    const tbody = document.querySelector('#reportTable tbody');
-    tbody.innerHTML = '';
-
-    // Initialize totals for columns
-    let totalQCG = 0;
-    let totalBoQ = 0;
-    let totalCombinedCost = 0;
-
-    if (data.length > 0) {
-        data.forEach(row => {
-            const tr = tbody.insertRow();
-            tr.insertCell().innerText = row.plotid || '';
-            tr.insertCell().innerText = row.cid || '';
-            tr.insertCell().innerText = row.owner_name || '';
-            tr.insertCell().innerText = row.scid || '';
-            tr.insertCell().innerText = row.owner || '';
-            tr.insertCell().innerText = row.contact || '';
-            tr.insertCell().innerText = row.dkaccount || '';
-            tr.insertCell().innerText = row.structure_name || '';
-            tr.insertCell().innerText = row.StructureType || '';
-            tr.insertCell().innerText = row.structureDescription || '';
-
-            // Get costs
-            const qcgCost = row.costadjusted !== null && row.costadjusted !== undefined && !isNaN(parseFloat(row.costadjusted)) ? parseFloat(row.costadjusted) : 0;
-            const boqCost = row.finalvaluestructure !== null && row.finalvaluestructure !== undefined && !isNaN(parseFloat(row.finalvaluestructure)) ? parseFloat(row.finalvaluestructure) : 0;
-
-            // Display costs
-            tr.insertCell().innerText = (row.costadjusted !== null && row.costadjusted !== undefined) ? qcgCost.toFixed(2) : 'N/A';
-            tr.insertCell().innerText = (row.finalvaluestructure !== null && row.finalvaluestructure !== undefined) ? boqCost.toFixed(2) : 'N/A';
-
-            // Calculate total per row
-            let combinedCostForRow = 0;
-            if (qcgCost > 0 || boqCost > 0) {
-                combinedCostForRow = qcgCost + boqCost;
-                totalCombinedCost += combinedCostForRow;
-            }
-
-            // Display total for row
-            tr.insertCell().innerText = (qcgCost > 0 || boqCost > 0) ? combinedCostForRow.toFixed(2) : 'N/A';
-
-            // Group
-            tr.insertCell().innerText = row.groupNo || '';
-            // AoI for filtering
-            tr.insertCell().innerText = row.AoI || '';
-
-            // Accumulate totals for respective columns
-            if (qcgCost > 0) totalQCG += qcgCost;
-            if (boqCost > 0) totalBoQ += boqCost;
-
-            // Attach 'aoi' property for filtering
-            row.aoi = row.AoI || null;
-        });
-
-        // Add footer row for totals of QCG and BoQ
-        const tfoot = document.querySelector('#reportTable tfoot');
-        tfoot.innerHTML = ''; // Clear previous footer if any
-        const footerRow = tfoot.insertRow();
-
-        // Cell for label spanning first 11 columns
-        const labelCell = footerRow.insertCell();
-        labelCell.colSpan = 11;
-        labelCell.style.textAlign = 'right';
-        labelCell.style.fontWeight = 'bold';
-        labelCell.innerText = 'Total for Cost Estimate Amount/Value (Nu.) - QCG:';
-
-        // Cell for QCG total
-        const qcgTotalCell = footerRow.insertCell();
-        qcgTotalCell.style.fontWeight = 'bold';
-        qcgTotalCell.innerText = totalQCG.toFixed(2);
-
-        // Next cell for label spanning 1 column for BoQ total
-        const labelBoQCell = footerRow.insertCell();
-        labelBoQCell.colSpan = 1;
-        labelBoQCell.style.textAlign = 'right';
-        labelBoQCell.style.fontWeight = 'bold';
-        labelBoQCell.innerText = 'Total for Detailed Estimate (Nu.) - BoQ:';
-
-        // Cell for BoQ total
-        const boqTotalCell = footerRow.insertCell();
-        boqTotalCell.style.fontWeight = 'bold';
-        boqTotalCell.innerText = totalBoQ.toFixed(2);
-
-        // Empty cell for Total Cost (Nu.) column
-        footerRow.insertCell();
-
-    } else {
-        // No data message
-        const noDataRow = tbody.insertRow();
-        const noDataCell = noDataRow.insertCell();
-        noDataCell.colSpan = 14;
-        noDataCell.innerText = 'No report data found.';
-    }
-}
-
-// Event listener for AoI dropdown change
-document.getElementById('aoi').addEventListener('change', () => {
-    const selectedAoI = document.getElementById('aoi').value;
-    const filteredData = selectedAoI === '0' ? fullReportData : fullReportData.filter(row => row.aoi === selectedAoI);
-    populateTable(filteredData);
-});
-
-// DOM Content Loaded
-document.addEventListener('DOMContentLoaded', () => {
-    fetchConfig().then(() => {
-        disableActionButtons();
-        generateReport();
-
-        // Download Excel
-        document.getElementById('downloadExcelBtn').addEventListener('click', () => {
-            const data = getTableDataForDownload();
-            if (!data || data.length === 0) {
-                alert("No data in the report table to download.");
-                return;
-            }
-            const filename = 'IAS_All_Data_Report.xlsx';
-
-            const headers = [
-                'Plot ID', 
-                'Land owner CID', 
-                'Land Owner Name', 
-                'Structure owner CID', 
-                'Structure Owner', 
-                'Contact', 
-                'DK Account', 
-                'Structure Name', 
-                'Structure Type', 
-                'Description', 
-                'Cost Estimate Amount/Value (Nu.) - QCG', 
-                'Detailed Estimate (Nu.) - BoQ', 
-                'Total Cost (Nu.)', 
-                'Group',
-                'AoI'    
-            ];
-
-            const wsData = [headers, ...data];
-            const ws = XLSX.utils.aoa_to_sheet(wsData);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Report');
-            XLSX.writeFile(wb, filename);
-        });
-
-        // Print report
-        document.getElementById('printReportBtn').addEventListener('click', () => {
-            window.print();
-        });
-
-        document.getElementById('home').addEventListener('click', () => {
-            window.location.href = 'main.html';
-        });
-    });
-});
-
-// Helper function to get data for download
-function getTableDataForDownload() {
-    const table = document.getElementById('reportTable');
-    const rows = table.tBodies[0].rows;
-    const data = [];
-    const numRows = rows.length;
-
-    if (
-        numRows === 0 ||
-        (numRows === 1 && (rows[0].cells[0].innerText.includes('No report data found') || rows[0].cells[0].innerText.includes('An error occurred')))
-    ) {
-        console.log("getTableDataForDownload: No data rows found.");
-        return [];
+      }
     }
 
-    let dataRowsCount = numRows;
-    if (numRows > 0 && rows[numRows - 1].cells.length < 14) {
-        dataRowsCount = numRows - 1;
+    function normalizeAoI(value) {
+      if (value === null || value === undefined) {
+        return "";
+      }
+      return String(value).trim();
     }
 
-    for (let i = 0; i < dataRowsCount; i++) {
-        const cells = rows[i].cells;
-        const rowData = [];
-        for (let j = 0; j < 14; j++) {
-            if (cells[j]) {
-                rowData.push(cells[j].innerText);
-            } else {
-                rowData.push('');
-            }
+    function filterByAoI(selectedAoI) {
+      if (selectedAoI === "0") {
+        return fullReportData;
+      }
+
+      return fullReportData.filter(row =>
+        normalizeAoI(row.AoI) === normalizeAoI(selectedAoI)
+      );
+    }
+
+    function toNumber(value) {
+      if (value === null || value === undefined || value === "") {
+        return null;
+      }
+
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function populateTable(data) {
+      const tbody = document.querySelector("#reportTable tbody");
+      const tfoot = document.querySelector("#reportTable tfoot");
+
+      tbody.innerHTML = "";
+      tfoot.innerHTML = "";
+
+      let totalQCG = 0;
+      let totalBoQ = 0;
+      let totalCombinedCost = 0;
+
+      if (!data.length) {
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 15;
+        cell.textContent = "No report data found.";
+        return;
+      }
+
+      data.forEach(row => {
+        const tr = tbody.insertRow();
+
+        tr.insertCell().textContent = row.plotid ?? "";
+        tr.insertCell().textContent = row.cid ?? "";
+        tr.insertCell().textContent = row.owner_name ?? "";
+        tr.insertCell().textContent = row.scid ?? "";
+        tr.insertCell().textContent = row.owner ?? "";
+        tr.insertCell().textContent = row.contact ?? "";
+        tr.insertCell().textContent = row.dkaccount ?? "";
+        tr.insertCell().textContent = row.structure_name ?? "";
+        tr.insertCell().textContent = row.StructureType ?? "";
+        tr.insertCell().textContent = row.structureDescription ?? "";
+
+        // Use the same costadjusted field that the original table displayed.
+        const qcgCost = toNumber(row.costadjusted);
+        const boqCost = toNumber(row.finalvaluestructure);
+
+        tr.insertCell().textContent =
+          qcgCost === null ? "N/A" : qcgCost.toFixed(2);
+
+        tr.insertCell().textContent =
+          boqCost === null ? "N/A" : boqCost.toFixed(2);
+
+        const combinedCost = (qcgCost || 0) + (boqCost || 0);
+
+        tr.insertCell().textContent =
+          qcgCost === null && boqCost === null
+            ? "N/A"
+            : combinedCost.toFixed(2);
+
+        tr.insertCell().textContent = row.groupNo ?? "";
+        tr.insertCell().textContent = row.AoI ?? "";
+
+        if (qcgCost !== null) totalQCG += qcgCost;
+        if (boqCost !== null) totalBoQ += boqCost;
+        totalCombinedCost += combinedCost;
+      });
+
+      // Footer has 15 columns, matching the report table.
+      const footerRow = tfoot.insertRow();
+
+      const totalLabel = footerRow.insertCell();
+      totalLabel.colSpan = 10;
+      totalLabel.style.textAlign = "right";
+      totalLabel.style.fontWeight = "bold";
+      totalLabel.textContent = "Totals:";
+
+      const qcgCell = footerRow.insertCell();
+      qcgCell.style.fontWeight = "bold";
+      qcgCell.textContent = totalQCG.toFixed(2);
+
+      const boqCell = footerRow.insertCell();
+      boqCell.style.fontWeight = "bold";
+      boqCell.textContent = totalBoQ.toFixed(2);
+
+      const combinedCell = footerRow.insertCell();
+      combinedCell.style.fontWeight = "bold";
+      combinedCell.textContent = totalCombinedCost.toFixed(2);
+
+      footerRow.insertCell();
+      footerRow.insertCell();
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      await fetchConfig();
+      await generateReport();
+
+      document.getElementById("aoi").addEventListener("change", () => {
+        const filteredData = filterByAoI(
+          document.getElementById("aoi").value
+        );
+
+        populateTable(filteredData);
+
+        if (filteredData.length > 0) {
+          enableActionButtons();
+          showMessage("");
+        } else {
+          disableActionButtons();
+          showMessage("No report data found for the selected AoI.");
         }
-        data.push(rowData);
+      });
+
+      document.getElementById("downloadExcelBtn").addEventListener("click", () => {
+        const data = getTableDataForDownload();
+
+        if (!data.length) {
+          alert("No data in the report table to download.");
+          return;
+        }
+
+        if (typeof XLSX === "undefined") {
+          alert("Excel export library did not load. Check your internet connection.");
+          return;
+        }
+
+        const headers = [
+          "Plot ID",
+          "Land owner CID",
+          "Land Owner Name",
+          "Structure owner CID",
+          "Structure Owner",
+          "Contact",
+          "DK Account",
+          "Structure Name",
+          "Structure Type",
+          "Description",
+          "Cost Estimate Amount/Value (Nu.) - QCG",
+          "Detailed Estimate (Nu.) - BoQ",
+          "Total Cost (Nu.)",
+          "Group",
+          "AoI"
+        ];
+
+        const worksheet = XLSX.utils.aoa_to_sheet([headers, ...data]);
+        const workbook = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Report");
+        XLSX.writeFile(workbook, "IAS_All_Data_Report.xlsx");
+      });
+
+      document.getElementById("printReportBtn").addEventListener("click", () => {
+        window.print();
+      });
+
+      document.getElementById("home").addEventListener("click", () => {
+        window.location.href = "main.html";
+      });
+    });
+
+    function getTableDataForDownload() {
+      const rows = document.querySelector("#reportTable tbody").rows;
+      const data = [];
+
+      for (const row of rows) {
+        // Skip the one-cell no-data/error message rows.
+        if (row.cells.length !== 15) {
+          continue;
+        }
+
+        data.push(
+          Array.from(row.cells, cell => cell.textContent)
+        );
+      }
+
+      return data;
     }
-    console.log("Data for download:", data);
-    return data;
-}
-</script>
+  </script>
 </body>
 </html>
