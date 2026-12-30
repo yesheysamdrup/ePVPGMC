@@ -115,8 +115,8 @@ app.use(cors({
 
 
 app.use(cors({
-   //origin: 'https://epropertyvaluation.gmc.bt', // or '*' to allow all origins (not recommended for production)
-    origin: 'http://localhost:3000',
+   origin: 'https://epropertyvaluation.gmc.bt', // or '*' to allow all origins (not recommended for production)
+    //origin: 'http://localhost:3000',
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"]
    
