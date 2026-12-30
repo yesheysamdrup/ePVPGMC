@@ -16,7 +16,7 @@ const turf = require('@turf/turf');
 const multer = require('multer');
 const basicAuth = require('basic-auth');
 //const sharp = require('sharp');
-require('dotenv').config();
+
 const crypto = require('crypto');
 const app = express();
 const PORT = 3000;
@@ -24,6 +24,21 @@ app.use(express.json()); // to parse JSON request bodies
 app.use(express.urlencoded({ extended: true }));
 const session = require('express-session');
 const jwt = require("jsonwebtoken");
+require('dotenv').config();
+
+const requiredEnv = [
+  "DB_HOST",
+  "DB_USER",
+  "DB_NAME",
+  "JWT_SECRET",
+  "SESSION_SECRET"
+];
+
+for (const key of requiredEnv) {
+  if (!process.env[key]) {
+    throw new Error(`Missing required environment variable: ${key}`);
+  }
+}
 
 const allowedOrigins = (process.env.FRONTEND_ORIGINS ||
   "http://localhost:3000,http://localhost:5500,http://127.0.0.1:5500")
@@ -31,11 +46,6 @@ const allowedOrigins = (process.env.FRONTEND_ORIGINS ||
   .map((origin) => origin.trim())
   .filter(Boolean);
 
- for (const key of requiredEnv) {
-  if (!process.env[key]) {
-    throw new Error(`Missing required environment variable: ${key}`);
-  }
-}
 
 // If deployed behind a reverse proxy and using secure cookies, enable this.
 if (process.env.NODE_ENV === "production") {
@@ -86,13 +96,13 @@ const BASE_URL = "http://localhost:3000"
 //https://be41-157-10-143-2.ngrok-free.app
 //**********************************************
 
-///JWT token
-const requiredEnv = ["DB_HOST", "DB_USER", "DB_NAME", "JWT_SECRET"];
-for (const key of requiredEnv) {
-  if (!process.env[key]) {
-    throw new Error(`Missing required environment variable: ${key}`);
-  }
-}
+// ///JWT token
+// const requiredEnv = ["DB_HOST", "DB_USER", "DB_NAME", "JWT_SECRET"];
+// for (const key of requiredEnv) {
+//   if (!process.env[key]) {
+//     throw new Error(`Missing required environment variable: ${key}`);
+//   }
+// }
 
 //Database connection
 // Use mysql2/promise for easier async/await
