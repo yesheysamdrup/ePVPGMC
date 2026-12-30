@@ -18,7 +18,7 @@ const basicAuth = require('basic-auth');
 require('dotenv').config();
 const crypto = require('crypto');
 const app = express();
-const PORT = 3000;
+//const PORT = 3000;
 app.use(express.json()); // to parse JSON request bodies
 app.use(express.urlencoded({ extended: true }));
 const session = require('express-session');
