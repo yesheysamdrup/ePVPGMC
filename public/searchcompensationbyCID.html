@@ -175,7 +175,8 @@ function parseCost(value) {
     return isNaN(num) ? 0 : num;
 }
 
-const API_URL = "https://epropertyvaluation.gmc.bt";
+//const API_URL = "https://epropertyvaluation.gmc.bt";
+const API_URL = "http://localhost:3000";
 
 $('#fetch-details').on('click', function() {
     const cid = $('#cid').val().trim();
