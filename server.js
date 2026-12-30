@@ -52,6 +52,14 @@ const BASE_URL = "http://localhost:3000"
 //https://be41-157-10-143-2.ngrok-free.app
 //**********************************************
 
+///JWT token
+const requiredEnv = ["DB_HOST", "DB_USER", "DB_NAME", "JWT_SECRET"];
+for (const key of requiredEnv) {
+  if (!process.env[key]) {
+    throw new Error(`Missing required environment variable: ${key}`);
+  }
+}
+
 //Database connection
 // Use mysql2/promise for easier async/await
 //-------------------
@@ -79,8 +87,10 @@ const connection = mysql.createPool({
   queueLimit: 0
 });
 
+
 // Wrap pool with promise API
 const promisePool = connection.promise();
+
 
 // // Test database connection on startup
 connection.getConnection((err, conn) => {
@@ -130,7 +140,29 @@ function ensureAuthenticated(req, res, next) {
     //res.redirect('/index.html');
   }
 }
+// Authentication middleware
+function authenticate(req, res, next) {
+  const authHeader = req.headers.authorization;
 
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({
+      status: "error",
+      message: "Authentication required. Send Authorization: Bearer <token>."
+    });
+  }
+
+  const token = authHeader.slice("Bearer ".length);
+
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch (err) {
+    return res.status(401).json({
+      status: "error",
+      message: "Invalid or expired login token"
+    });
+  }
+}
 
 //Middleware for session handling
 // Middleware to check login
@@ -472,10 +504,11 @@ app.post('/registeruser', async (req, res) => {
     }
   }
 });
-// // Your login route
+
+// Your login route
 // app.post('/login', (req, res) => {
-//   const { user, password } = req.body;
-//   console.log('Received login:', user, password);
+//   const { user, password, userlevel } = req.body;
+//   console.log('Received login:', user, password, userlevel);
   
 //   // Get a connection from the pool
 //   connection.getConnection((err, conn) => {
@@ -484,7 +517,7 @@ app.post('/registeruser', async (req, res) => {
 //       return res.status(500).json({ success: false, message: 'Database connection error' });
 //     }
 //     // Query the user
-//     conn.query('SELECT * FROM users WHERE user = ?', [user], async (err, results) => {
+//     conn.query('SELECT * FROM userT WHERE user = ?', [user], async (err, results) => {
 //       conn.release();
 
 //       if (err) {
@@ -502,60 +535,73 @@ app.post('/registeruser', async (req, res) => {
 //         const match = await bcrypt.compare(password, userRecord.password);
 //         if (match) {
 //           req.session.user = { username: userRecord.user };
-//           res.redirect('/main.html');
-//           //res.json({ success: true, message: 'Login successful' });
+//           // Send JSON with user level, no redirect
+//           // Assuming your user table has a 'userLevel' field
+//           return res.json({ success: true, userlevel: userRecord.userlevel });
 //         } else {
-//           res.status(401).json({ success: false, message: 'Invalid username or password' });
+//           return res.status(401).json({ success: false, message: 'Invalid username or password' });
 //         }
 //       } catch (bcryptErr) {
 //         console.error('Error comparing passwords:', bcryptErr);
-//         res.status(500).json({ success: false, message: 'Server error' });
+//         return res.status(500).json({ success: false, message: 'Server error' });
 //       }
 //     });
 //   });
 // });
-// Your login route
-app.post('/login', (req, res) => {
-  const { user, password, userlevel } = req.body;
-  console.log('Received login:', user, password, userlevel);
-  
-  // Get a connection from the pool
-  connection.getConnection((err, conn) => {
-    if (err) {
-      console.error('Error getting connection:', err);
-      return res.status(500).json({ success: false, message: 'Database connection error' });
+// Login: verifies credentials and returns a JWT
+app.post("/login", async (req, res) => {
+  try {
+    const { username, password } = req.body;
+
+    if (!username || !password) {
+      return res.status(400).json({
+        status: "error",
+        message: "Username and password are required"
+      });
     }
-    // Query the user
-    conn.query('SELECT * FROM userT WHERE user = ?', [user], async (err, results) => {
-      conn.release();
 
-      if (err) {
-        console.error('Query error:', err);
-        return res.status(500).json({ success: false, message: 'Query error' });
-      }
+    const [users] = await pool.promise().query(
+      `SELECT id, username, password_hash
+       FROM userT
+       WHERE username = ?
+       LIMIT 1`,
+      [username]
+    );
 
-      if (results.length === 0) {
-        return res.status(401).json({ success: false, message: 'Invalid username or password' });
-      }
+    if (users.length === 0) {
+      return res.status(401).json({
+        status: "error",
+        message: "Invalid username or password"
+      });
+    }
 
-      const userRecord = results[0];
+    const user = users[0];
+    const passwordMatches = await bcrypt.compare(password, user.password_hash);
 
-      try {
-        const match = await bcrypt.compare(password, userRecord.password);
-        if (match) {
-          req.session.user = { username: userRecord.user };
-          // Send JSON with user level, no redirect
-          // Assuming your user table has a 'userLevel' field
-          return res.json({ success: true, userlevel: userRecord.userlevel });
-        } else {
-          return res.status(401).json({ success: false, message: 'Invalid username or password' });
-        }
-      } catch (bcryptErr) {
-        console.error('Error comparing passwords:', bcryptErr);
-        return res.status(500).json({ success: false, message: 'Server error' });
-      }
+    if (!passwordMatches) {
+      return res.status(401).json({
+        status: "error",
+        message: "Invalid username or password"
+      });
+    }
+
+    const token = jwt.sign(
+      { userId: user.id, username: user.username },
+      process.env.JWT_SECRET,
+      { expiresIn: "8h" }
+    );
+
+    return res.json({
+      status: "success",
+      token
     });
-  });
+  } catch (err) {
+    console.error("Login error:", err);
+    return res.status(500).json({
+      status: "error",
+      message: "Login failed"
+    });
+  }
 });
 
 app.post('/logout', (req, res) => {
@@ -5527,62 +5573,71 @@ WHERE specq.structureId IS NOT NULL OR boqadj.structureId IS NOT NULL;`
 //         res.json({ status: 'error', message: 'Database error' });
 //     }
 // });
-const jwt = require("jsonwebtoken");
 
-function authenticate(req, res, next) {
-  const authHeader = req.headers.authorization;
-  const token = authHeader?.startsWith("Bearer ")
-    ? authHeader.slice(7)
-    : null;
-
-  if (!token) {
-    return res.status(401).json({
-      status: "error",
-      message: "Authentication required"
-    });
-  }
-
-  try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
-    next();
-  } catch {
-    return res.status(401).json({
-      status: "error",
-      message: "Invalid or expired login"
-    });
-  }
-}
-
+// Protected report route
 app.post("/fetch-report-all", authenticate, async (req, res) => {
   try {
-    const [rows] = await connection.promise().query(
-      `SELECT DISTINCT
-        od.plotid, od.cid, od.name AS owner_name, so.cid AS scid, so.owner,
-        od.contact, so.dkaccount, so.AoI, od.location, od.numberosStructures,
-        od.groupNo, sn.name AS structure_name, sd.structureId,
-        st.StructureType, sd.structureDescription, sd.photopath,
-        specq.costadjusted AS spec_costadjusted, specq.nooffloors,
-        specq.foundationplinth, specq.superstructure, specq.partitiowallfinish,
-        specq.doorframesshutter, specq.windowsframesshutter, specq.flooringfinish,
-        specq.ceilingfinish, specq.cornices, specq.roofingtruss,
-        specq.electricalwiringfitting, specq.plumbingsanitaryfitting,
-        specq.ratethetypefinishingprovided, specq.drainageplinthprotection,
-        specq.height, specq.roomNo, specq.ageofStructure,
-        specq.yearofconstruction, specq.economiclifespan,
-        specq.itemCode AS spec_itemCode, specq.baseRate, specq.costindex,
-        specq.deduction, specq.reasonfordeduction, specq.avRoomsize,
-        specq.avroomsizefactor, specq.costadjusted, boqadj.finalvaluestructure
-       FROM structureowner od
-       LEFT JOIN structure so ON od.plotid = so.plotid
-       INNER JOIN structure sd ON od.plotid = sd.plotid
-       INNER JOIN structurename sn ON sd.structureNameId = sn.id
-       INNER JOIN structuretype st ON sd.structureTypeId = st.id
-       LEFT JOIN specificationqcg specq ON sd.structureId = specq.structureId
-       LEFT JOIN boqadjustment boqadj ON sd.structureId = boqadj.structureId
-       WHERE specq.structureId IS NOT NULL OR boqadj.structureId IS NOT NULL
-       GROUP BY structureId
-       ORDER BY so.plotid`
-    );
+    const [rows] = await pool.promise().query(`
+      SELECT DISTINCT
+        od.plotid,
+        od.cid,
+        od.name AS owner_name,
+        so.cid AS scid,
+        so.owner,
+        od.contact,
+        so.dkaccount,
+        so.AoI,
+        od.location,
+        od.numberosStructures,
+        od.groupNo,
+        sn.name AS structure_name,
+        sd.structureId,
+        st.StructureType,
+        sd.structureDescription,
+        sd.photopath,
+        specq.costadjusted AS spec_costadjusted,
+        specq.nooffloors,
+        specq.foundationplinth,
+        specq.superstructure,
+        specq.partitiowallfinish,
+        specq.doorframesshutter,
+        specq.windowsframesshutter,
+        specq.flooringfinish,
+        specq.ceilingfinish,
+        specq.cornices,
+        specq.roofingtruss,
+        specq.electricalwiringfitting,
+        specq.plumbingsanitaryfitting,
+        specq.ratethetypefinishingprovided,
+        specq.drainageplinthprotection,
+        specq.height,
+        specq.roomNo,
+        specq.ageofStructure,
+        specq.yearofconstruction,
+        specq.economiclifespan,
+        specq.itemCode AS spec_itemCode,
+        specq.baseRate,
+        specq.costindex,
+        specq.deduction,
+        specq.reasonfordeduction,
+        specq.avRoomsize,
+        specq.avroomsizefactor,
+        specq.costadjusted,
+        boqadj.finalvaluestructure
+      FROM structureowner od
+      LEFT JOIN structure so ON od.plotid = so.plotid
+      INNER JOIN structure sd ON od.plotid = sd.plotid
+      INNER JOIN structurename sn ON sd.structureNameId = sn.id
+      INNER JOIN structuretype st ON sd.structureTypeId = st.id
+      LEFT JOIN specificationqcg specq
+        ON sd.structureId = specq.structureId
+      LEFT JOIN boqadjustment boqadj
+        ON sd.structureId = boqadj.structureId
+      WHERE specq.structureId IS NOT NULL
+         OR boqadj.structureId IS NOT NULL
+      GROUP BY sd.structureId
+      ORDER BY so.plotid
+    `);
 
     if (rows.length === 0) {
       return res.json({
@@ -5594,10 +5649,17 @@ app.post("/fetch-report-all", authenticate, async (req, res) => {
     return res.json({ status: "success", data: rows });
   } catch (err) {
     console.error("Database error:", err);
-    return res.status(500).json({ status: "error", message: "Database error" });
+    return res.status(500).json({
+      status: "error",
+      message: "Database error"
+    });
   }
 });
 
+const port = process.env.PORT || 3000;
+app.listen(port, () => {
+  console.log(`Server listening on port ${port}`);
+});
 //**********************************************************************************/
 // Report section
 //**********************************************************************************/
