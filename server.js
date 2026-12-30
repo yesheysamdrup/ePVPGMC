@@ -6920,94 +6920,92 @@ app.post(
 );
 
 //Api Claimant Compensation by AoI excluding Kanjur Lab
-app.get('/api/claimants1', (req, res) => {
-  const aoIParam = req.query.aoi; // Get AoI value from query parameter
+app.get('/api/claimants1', authenticate, (req, res) => {
+  const aoIParam = req.query.aoi;
 
-  // Validate aoIParam if necessary
   if (!aoIParam) {
     return res.status(400).json({ error: 'AoI parameter is required' });
   }
-  const sqlQuery = `
-SELECT
-  Claimants.cid,
-  Claimants.plotid,
-  Claimants.claimant,
-  Claimants.dk,
-  Claimants.AoI,
-  IFNULL(FruitsCosts.total_fruits_cost, 0) AS total_fruits_cost,
-  IFNULL(FodderCosts.total_fodder_cost, 0) AS total_fodder_cost,
-  IFNULL(TreesCosts.total_trees_cost, 0) AS total_trees_cost,
-  IFNULL(StructureCosts.total_structure_cost, 0) AS total_structure_cost
-FROM (
-  SELECT
-    cid,
-    plotid,
-    claimant,
-    dk,
-    AoI,
-    fruitType
-  FROM (
-      SELECT tcid AS cid, plotid, claimant, fodderTdkacc AS dk, AoI AS AoI, NULL AS fruitType FROM fodder
-      UNION
-      SELECT fruitTenantCID AS cid, plotid, claimant, fruitTenantDkacct AS dk, AoI AS AoI, fruitType FROM fruits WHERE fruitType != 33
-      UNION
-      SELECT treeTenantcid AS cid, plotid, claimant, treeTenantDkAcc AS dk, AoI AS AoI, NULL AS fruitType FROM trees
-      UNION
-      SELECT od.cid, od.plotid, od.name AS claimant, NULL AS dk, AoI AS AoI, NULL AS fruitType FROM structureowner od
-      UNION
-      SELECT sd.dkaccount AS cid, sd.plotid, NULL AS claimant, sd.dkaccount AS dk, AoI AS AoI, NULL AS fruitType FROM structure sd
-  ) AS RawClaimants
-  GROUP BY cid, plotid, claimant, dk, AoI, fruitType
-) AS Claimants
-LEFT JOIN (
-  SELECT fruitTenantCID AS cid, plotid, SUM(Amount) AS total_fruits_cost
-  FROM fruits
-  WHERE fruitType != 33
-  GROUP BY fruitTenantCID
-) AS FruitsCosts ON Claimants.cid = FruitsCosts.cid 
-LEFT JOIN (
-  SELECT tcid AS cid, SUM(Amount) AS total_fodder_cost
-  FROM fodder
-  GROUP BY tcid
-) AS FodderCosts ON Claimants.cid = FodderCosts.cid 
-LEFT JOIN (
-  SELECT treeTenantcid AS cid, SUM(GrandTotalAmount) AS total_trees_cost
-  FROM trees
-  GROUP BY treeTenantcid
-) AS TreesCosts ON Claimants.cid = TreesCosts.cid 
-LEFT JOIN (
-  SELECT sd.cid, sd.plotid, SUM(COALESCE(specq.costadjusted, 0) + COALESCE(boqadj.finalvaluestructure, 0)) AS total_structure_cost
-  FROM structureowner od
-  LEFT JOIN structure sd ON od.plotid = sd.plotid
-  LEFT JOIN structurename sn ON sd.structureNameId = sn.id
-  LEFT JOIN structuretype st ON sd.structureTypeId = st.id
-  LEFT JOIN specificationqcg specq ON sd.structureId = specq.structureId
-  LEFT JOIN boqadjustment boqadj ON sd.structureId = boqadj.structureId
-  GROUP BY sd.cid, sd.plotid   -- Fixed here: removed extra comma
-) AS StructureCosts ON Claimants.cid = StructureCosts.cid 
-WHERE
-  (IFNULL(FruitsCosts.total_fruits_cost, 0) +
-   IFNULL(FodderCosts.total_fodder_cost, 0) +
-   IFNULL(TreesCosts.total_trees_cost, 0) +
-   IFNULL(StructureCosts.total_structure_cost, 0)) > 0
-  AND Claimants.AoI = ?
-  AND (Claimants.fruitType IS NULL OR Claimants.fruitType != 33)
-GROUP BY
-  Claimants.cid;`;
 
-  // Run the query with aoI parameter
+  const sqlQuery = `
+    SELECT
+      Claimants.cid,
+      Claimants.plotid,
+      Claimants.claimant,
+      Claimants.dk,
+      Claimants.AoI,
+      IFNULL(FruitsCosts.total_fruits_cost, 0) AS total_fruits_cost,
+      IFNULL(FodderCosts.total_fodder_cost, 0) AS total_fodder_cost,
+      IFNULL(TreesCosts.total_trees_cost, 0) AS total_trees_cost,
+      IFNULL(StructureCosts.total_structure_cost, 0) AS total_structure_cost
+    FROM (
+      SELECT cid, plotid, claimant, dk, AoI, fruitType
+      FROM (
+        SELECT tcid AS cid, plotid, claimant, fodderTdkacc AS dk, AoI, NULL AS fruitType
+        FROM fodder
+        UNION
+        SELECT fruitTenantCID AS cid, plotid, claimant, fruitTenantDkacct AS dk, AoI, fruitType
+        FROM fruits WHERE fruitType != 33
+        UNION
+        SELECT treeTenantcid AS cid, plotid, claimant, treeTenantDkAcc AS dk, AoI, NULL AS fruitType
+        FROM trees
+        UNION
+        SELECT od.cid, od.plotid, od.name AS claimant, NULL AS dk, AoI, NULL AS fruitType
+        FROM structureowner od
+        UNION
+        SELECT sd.dkaccount AS cid, sd.plotid, NULL AS claimant, sd.dkaccount AS dk, AoI, NULL AS fruitType
+        FROM structure sd
+      ) AS RawClaimants
+      GROUP BY cid, plotid, claimant, dk, AoI, fruitType
+    ) AS Claimants
+    LEFT JOIN (
+      SELECT fruitTenantCID AS cid, plotid, SUM(Amount) AS total_fruits_cost
+      FROM fruits WHERE fruitType != 33
+      GROUP BY fruitTenantCID
+    ) AS FruitsCosts ON Claimants.cid = FruitsCosts.cid
+    LEFT JOIN (
+      SELECT tcid AS cid, SUM(Amount) AS total_fodder_cost
+      FROM fodder GROUP BY tcid
+    ) AS FodderCosts ON Claimants.cid = FodderCosts.cid
+    LEFT JOIN (
+      SELECT treeTenantcid AS cid, SUM(GrandTotalAmount) AS total_trees_cost
+      FROM trees GROUP BY treeTenantcid
+    ) AS TreesCosts ON Claimants.cid = TreesCosts.cid
+    LEFT JOIN (
+      SELECT sd.cid, sd.plotid,
+        SUM(COALESCE(specq.costadjusted, 0) +
+            COALESCE(boqadj.finalvaluestructure, 0)) AS total_structure_cost
+      FROM structureowner od
+      LEFT JOIN structure sd ON od.plotid = sd.plotid
+      LEFT JOIN structurename sn ON sd.structureNameId = sn.id
+      LEFT JOIN structuretype st ON sd.structureTypeId = st.id
+      LEFT JOIN specificationqcg specq ON sd.structureId = specq.structureId
+      LEFT JOIN boqadjustment boqadj ON sd.structureId = boqadj.structureId
+      GROUP BY sd.cid, sd.plotid
+    ) AS StructureCosts ON Claimants.cid = StructureCosts.cid
+    WHERE (
+      IFNULL(FruitsCosts.total_fruits_cost, 0) +
+      IFNULL(FodderCosts.total_fodder_cost, 0) +
+      IFNULL(TreesCosts.total_trees_cost, 0) +
+      IFNULL(StructureCosts.total_structure_cost, 0)
+    ) > 0
+      AND Claimants.AoI = ?
+      AND (Claimants.fruitType IS NULL OR Claimants.fruitType != 33)
+    GROUP BY Claimants.cid;
+  `;
+
   pool.query(sqlQuery, [aoIParam], (error, results) => {
     if (error) {
       console.error(error);
-      res.status(500).json({ error: 'Database error' });
-    } else {
-      res.json(results);
+      return res.status(500).json({ error: 'Database error' });
     }
+
+    res.json(results);
   });
 });
 
 //FruitsNew Kanjur Lib report
-app.get('/api/claimants2', (req, res) => {
+app.get('/api/claimants2', authenticate,(req, res) => {
   const aoIParam = req.query.aoi; // Get AoI value from query parameter
 
   // Validate aoIParam if necessary
