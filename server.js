@@ -8313,7 +8313,7 @@ app.get('/config', (req, res) => {
 module.exports.BASE_URL = BASE_URL;
 // ********************************************
 // Start the server
-app.listen(PORT, () => console.log(`✅ Server running at ${BASE_URL}`));
+app.listen(() => console.log(`✅ Server running at ${BASE_URL}`));
 // ********************************************
 
 //*******END********
