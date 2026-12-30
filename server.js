@@ -5815,10 +5815,11 @@ app.post("/fetch-report-all", authenticate, async (req, res) => {
   }
 });
 
-// const port = process.env.PORT || 3000;
-// app.listen(port, () => {
-//   console.log(`Server listening on port ${port}`);
-// });
+
+const port = process.env.PORT || 3000;
+app.listen(port, () => {
+  console.log(`Server listening on port ${port}`);
+});
 
 //**********************************************************************************/
 // Report section
