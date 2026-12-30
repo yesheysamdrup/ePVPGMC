@@ -549,82 +549,6 @@ app.use(express.urlencoded({ extended: true }));
 //     return res.status(500).send('Error registering user.');
 //   }
 // });
-// Inside your route handler:
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-
-app.post('/registeruser', async (req, res) => {
-  const { username, password, contact, email } = req.body;
-
-  if (!username || !password) {
-    return res.status(400).send('Username and password are required.');
-  }
-
-  try {
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    await pool.execute(
-      'INSERT INTO userT (user, password, contact, email) VALUES (?, ?, ?, ?)',
-      [username, hashedPassword, contact, email]
-    );
-
-    res.send('User registered successfully!');
-  } catch (err) {
-    console.error(err);
-
-    if (err.code === 'ER_DUP_ENTRY') {
-      res.status(409).send('Username already exists.');
-    } else {
-      res.status(500).send('Error registering user.');
-    }
-  }
-});
-
-// Your login route
-// app.post('/login', (req, res) => {
-//   const { user, password, userlevel } = req.body;
-//   console.log('Received login:', user, password, userlevel);
-  
-//   // Get a connection from the pool
-//   connection.getConnection((err, conn) => {
-//     if (err) {
-//       console.error('Error getting connection:', err);
-//       return res.status(500).json({ success: false, message: 'Database connection error' });
-//     }
-//     // Query the user
-//     conn.query('SELECT * FROM userT WHERE user = ?', [user], async (err, results) => {
-//       conn.release();
-
-//       if (err) {
-//         console.error('Query error:', err);
-//         return res.status(500).json({ success: false, message: 'Query error' });
-//       }
-
-//       if (results.length === 0) {
-//         return res.status(401).json({ success: false, message: 'Invalid username or password' });
-//       }
-
-//       const userRecord = results[0];
-
-//       try {
-//         const match = await bcrypt.compare(password, userRecord.password);
-//         if (match) {
-//           req.session.user = { username: userRecord.user };
-//           // Send JSON with user level, no redirect
-//           // Assuming your user table has a 'userLevel' field
-//           return res.json({ success: true, userlevel: userRecord.userlevel });
-//         } else {
-//           return res.status(401).json({ success: false, message: 'Invalid username or password' });
-//         }
-//       } catch (bcryptErr) {
-//         console.error('Error comparing passwords:', bcryptErr);
-//         return res.status(500).json({ success: false, message: 'Server error' });
-//       }
-//     });
-//   });
-// });
-// Login: verifies credentials and returns a JWT
-
 
 // Login route
 app.post("/login", async (req, res) => {
@@ -711,16 +635,92 @@ app.post("/login", async (req, res) => {
         userlevel: user.userlevel
       });
     });
-  } catch (error) {
-    // The detailed error is logged only in the server terminal.
-    console.error("Login error:", error);
+  } catch (err) {
+  console.error("Login error:", err.stack || err);
+  res.status(500).json({
+    status: "error",
+    message: "Login failed. Check the server terminal for the underlying error."
+  });
+}
+});
 
-    return res.status(500).json({
-      status: "error",
-      message: "Login failed. Check the server terminal for the underlying error."
-    });
+// Inside your route handler:
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+app.post('/registeruser', async (req, res) => {
+  const { username, password, contact, email } = req.body;
+
+  if (!username || !password) {
+    return res.status(400).send('Username and password are required.');
+  }
+
+  try {
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await pool.execute(
+      'INSERT INTO userT (user, password, contact, email) VALUES (?, ?, ?, ?)',
+      [username, hashedPassword, contact, email]
+    );
+
+    res.send('User registered successfully!');
+  } catch (err) {
+    console.error(err);
+
+    if (err.code === 'ER_DUP_ENTRY') {
+      res.status(409).send('Username already exists.');
+    } else {
+      res.status(500).send('Error registering user.');
+    }
   }
 });
+
+// Your login route
+// app.post('/login', (req, res) => {
+//   const { user, password, userlevel } = req.body;
+//   console.log('Received login:', user, password, userlevel);
+  
+//   // Get a connection from the pool
+//   connection.getConnection((err, conn) => {
+//     if (err) {
+//       console.error('Error getting connection:', err);
+//       return res.status(500).json({ success: false, message: 'Database connection error' });
+//     }
+//     // Query the user
+//     conn.query('SELECT * FROM userT WHERE user = ?', [user], async (err, results) => {
+//       conn.release();
+
+//       if (err) {
+//         console.error('Query error:', err);
+//         return res.status(500).json({ success: false, message: 'Query error' });
+//       }
+
+//       if (results.length === 0) {
+//         return res.status(401).json({ success: false, message: 'Invalid username or password' });
+//       }
+
+//       const userRecord = results[0];
+
+//       try {
+//         const match = await bcrypt.compare(password, userRecord.password);
+//         if (match) {
+//           req.session.user = { username: userRecord.user };
+//           // Send JSON with user level, no redirect
+//           // Assuming your user table has a 'userLevel' field
+//           return res.json({ success: true, userlevel: userRecord.userlevel });
+//         } else {
+//           return res.status(401).json({ success: false, message: 'Invalid username or password' });
+//         }
+//       } catch (bcryptErr) {
+//         console.error('Error comparing passwords:', bcryptErr);
+//         return res.status(500).json({ success: false, message: 'Server error' });
+//       }
+//     });
+//   });
+// });
+// Login: verifies credentials and returns a JWT
+
+
 
 // Example protected route showing how to use the JWT middleware.
 // Keep your existing route implementation if you already have this endpoint.
