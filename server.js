@@ -493,7 +493,7 @@ app.post('/login', (req, res) => {
       return res.status(500).json({ success: false, message: 'Database connection error' });
     }
     // Query the user
-    conn.query('SELECT * FROM userT WHERE user = ?', [user], async (err, results) => {
+    conn.query('SELECT * FROM user WHERE user = ?', [user], async (err, results) => {
       conn.release();
 
       if (err) {
