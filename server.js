@@ -5805,12 +5805,14 @@ app.post("/fetch-report-all", authenticate, async (req, res) => {
     }
 
     return res.json({ status: "success", data: rows });
-  } catch (err) {
+} catch (err) {
     console.error("Database error in /fetch-report-all:", err);
 
     return res.status(500).json({
       status: "error",
-      message: "Database error while fetching the report."
+      message: "Database error while fetching the report.",
+      detail: err.sqlMessage || err.message,
+      code: err.code
     });
   }
 });
