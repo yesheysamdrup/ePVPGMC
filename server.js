@@ -46,7 +46,7 @@ app.use((req, res, next) => {
 // ********************************************
 // Define your base URL (adjust as needed)
 // Use the ngrok URL if you are using ngrok for external access
-const BASE_URL = "http://localhost:3000"
+const BASE_URL = "http://localhost:3001"
 //const BASE_URL = "http://172.30.84.124:3000"
 //const BASE_URL = "https://epropertyvaluation.gmc.bt"
 //https://be41-157-10-143-2.ngrok-free.app
@@ -115,8 +115,8 @@ app.use(cors({
 
 
 app.use(cors({
-   origin: 'https://epropertyvaluation.gmc.bt', // or '*' to allow all origins (not recommended for production)
-    //origin: 'http://localhost:3000',
+   //origin: 'https://epropertyvaluation.gmc.bt', // or '*' to allow all origins (not recommended for production)
+    origin: 'http://localhost:3001',
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"]
    
