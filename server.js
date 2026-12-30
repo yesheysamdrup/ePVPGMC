@@ -1,3 +1,4 @@
+"use strict";
 const express = require('express');
 const mysql = require('mysql2');
 const mysql1 = require('mysql2/promise');
@@ -18,11 +19,43 @@ const basicAuth = require('basic-auth');
 require('dotenv').config();
 const crypto = require('crypto');
 const app = express();
-//const PORT = 3000;
+const PORT = 3000;
 app.use(express.json()); // to parse JSON request bodies
 app.use(express.urlencoded({ extended: true }));
 const session = require('express-session');
 const jwt = require("jsonwebtoken");
+
+const allowedOrigins = (process.env.FRONTEND_ORIGINS ||
+  "http://localhost:3000,http://localhost:5500,http://127.0.0.1:5500")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+ for (const key of requiredEnv) {
+  if (!process.env[key]) {
+    throw new Error(`Missing required environment variable: ${key}`);
+  }
+}
+
+// If deployed behind a reverse proxy and using secure cookies, enable this.
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
+
+app.use(cors({
+  origin(origin, callback) {
+    // Permit requests without an Origin header (for tools such as curl).
+    if (!origin || allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error(`CORS blocked origin: ${origin}`));
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"]
+}));
+
 
 app.use(session({
   secret: process.env.SESSION_SECRET, // set this in your environment
@@ -42,6 +75,7 @@ app.use((req, res, next) => {
   res.setHeader('Content-Security-Policy', "frame-ancestors 'none'"); // or specify allowed origins
   next();
 });
+
 
 // ********************************************
 // Define your base URL (adjust as needed)
@@ -88,30 +122,35 @@ const connection = mysql.createPool({
 });
 
 
-// Wrap pool with promise API
-const promisePool = connection.promise();
+// // Wrap pool with promise API
+// const promisePool = connection.promise();
 
 
-// // Test database connection on startup
-connection.getConnection((err, conn) => {
-    if (err) {
-        console.error('Database Connection Error:', err.stack);
-        // Depending on severity, you might want to exit the process here
-        // process.exit(1);
-        return;
-    }
-    console.log('✅ Connected to the MySQL database (using pool)');
-    conn.release(); // Release the connection
-});
+// // // Test database connection on startup
+// connection.getConnection((err, conn) => {
+//     if (err) {
+//         console.error('Database Connection Error:', err.stack);
+//         // Depending on severity, you might want to exit the process here
+//         // process.exit(1);
+//         return;
+//     }
+//     console.log('✅ Connected to the MySQL database (using pool)');
+//     conn.release(); // Release the connection
+// });
 
+
+// Check database connection at startup
+pool.getConnection()
+  .then((connection) => {
+    console.log("Connected to the MySQL database.");
+    connection.release();
+  })
+  .catch((error) => {
+    console.error("Database connection failed:", error.message);
+  });
 
 // Middleware - Order matters!
 // CORS middleware should be among the first to handle preflight requests
-app.use(cors({
-    origin: '*', // Allow all origins for development. For production, specify your frontend origin(s).
-    methods: ['GET', 'POST', 'PUT', 'DELETE'], // Allowed HTTP methods
-    allowedHeaders: ['Content-Type', 'Authorization'] // Allowed headers
-}));
 
 
 app.use(cors({
@@ -141,6 +180,7 @@ function ensureAuthenticated(req, res, next) {
   }
 }
 // Authentication middleware
+// JWT authentication middleware for protected API routes
 function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
 
@@ -155,17 +195,18 @@ function authenticate(req, res, next) {
 
   try {
     req.user = jwt.verify(token, process.env.JWT_SECRET);
-    next();
-  } catch (err) {
+    return next();
+  } catch (error) {
     return res.status(401).json({
       status: "error",
-      message: "Invalid or expired login token"
+      message: "Invalid or expired login token."
     });
   }
 }
 
+
 //Middleware for session handling
-// Middleware to check login
+// // Middleware to check login
 function isAuthenticated(req, res, next) {
   if (req.session && req.session.user) {
     return next();
@@ -174,6 +215,22 @@ function isAuthenticated(req, res, next) {
   }
 }
 
+// Session authentication middleware for existing session-protected routes
+function ensureAuthenticated(req, res, next) {
+  if (req.session && req.session.user) {
+    return next();
+  }
+
+  return res.status(401).json({
+    status: "error",
+    message: "Please log in first."
+  });
+}
+
+// Alias retained for routes that already use this middleware name.
+function isAuthenticated(req, res, next) {
+  return ensureAuthenticated(req, res, next);
+}
 // Serve the protected page
 app.get('/main.html',isAuthenticated, (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'main.html'));
@@ -549,6 +606,9 @@ app.post('/registeruser', async (req, res) => {
 //   });
 // });
 // Login: verifies credentials and returns a JWT
+
+
+// Login route
 app.post("/login", async (req, res) => {
   try {
     const username = String(req.body?.username || req.body?.user || "").trim();
@@ -557,14 +617,14 @@ app.post("/login", async (req, res) => {
     if (!username || !password) {
       return res.status(400).json({
         status: "error",
-        message: "Username and password are required"
+        message: "Username and password are required."
       });
     }
 
-    // Change `userlevel` here if your database uses a different column name.
+    // Make sure these table and column names match your database.
     const [users] = await pool.execute(
       `SELECT id, username, password_hash, userlevel
-       FROM users
+       FROM userT
        WHERE username = ?
        LIMIT 1`,
       [username]
@@ -573,26 +633,29 @@ app.post("/login", async (req, res) => {
     if (users.length === 0) {
       return res.status(401).json({
         status: "error",
-        message: "Invalid username or password"
+        message: "Invalid username or password."
       });
     }
 
     const user = users[0];
 
     if (!user.password_hash) {
-      console.error("Login error: password_hash is empty for user:", username);
+      console.error("Login failed: password_hash is empty for account:", username);
       return res.status(500).json({
         status: "error",
-        message: "Account password is not configured correctly"
+        message: "This account does not have a configured password."
       });
     }
 
-    const passwordMatches = await bcrypt.compare(password, user.password_hash);
+    const passwordMatches = await bcrypt.compare(
+      password,
+      user.password_hash
+    );
 
     if (!passwordMatches) {
       return res.status(401).json({
         status: "error",
-        message: "Invalid username or password"
+        message: "Invalid username or password."
       });
     }
 
@@ -605,22 +668,33 @@ app.post("/login", async (req, res) => {
       { expiresIn: "8h" }
     );
 
-    // Keep the existing session-based functionality too.
+    // Preserve session-based functionality.
     req.session.user = {
       id: user.id,
       username: user.username,
       userlevel: user.userlevel
     };
 
-    return res.json({
-      status: "success",
-      success: true,
-      token,
-      userlevel: user.userlevel
+    // Wait for the session to be saved before responding.
+    req.session.save((sessionError) => {
+      if (sessionError) {
+        console.error("Session save failed:", sessionError);
+        return res.status(500).json({
+          status: "error",
+          message: "Login succeeded, but the session could not be saved."
+        });
+      }
+
+      return res.json({
+        status: "success",
+        success: true,
+        token,
+        userlevel: user.userlevel
+      });
     });
-  } catch (err) {
-    // Log the real error in the server terminal, not in the browser response.
-    console.error("Login error:", err);
+  } catch (error) {
+    // The detailed error is logged only in the server terminal.
+    console.error("Login error:", error);
 
     return res.status(500).json({
       status: "error",
@@ -628,6 +702,59 @@ app.post("/login", async (req, res) => {
     });
   }
 });
+
+// Example protected route showing how to use the JWT middleware.
+// Keep your existing route implementation if you already have this endpoint.
+app.post("/fetch-report-all", authenticate, async (req, res) => {
+  return res.status(501).json({
+    status: "error",
+    message: "Add your existing fetch-report-all implementation here."
+  });
+});
+
+// General error handler, including rejected CORS origins.
+app.use((error, req, res, next) => {
+  console.error("Server error:", error.message);
+
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  return res.status(500).json({
+    status: "error",
+    message: "A server error occurred."
+  });
+});
+
+const server = app.listen(PORT, () => {
+  console.log(`Server listening at http://localhost:${PORT}`);
+});
+
+// Graceful shutdown
+async function shutdown() {
+  console.log("Shutting down server...");
+  server.close();
+
+  try {
+    await pool.end();
+  } catch (error) {
+    console.error("Error closing database pool:", error.message);
+  }
+
+  process.exit(0);
+}
+
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
+
+// Export middleware if other modules in your project need it.
+module.exports = {
+  app,
+  pool,
+  authenticate,
+  ensureAuthenticated,
+  isAuthenticated
+};
 
 app.post('/logout', (req, res) => {
     req.session.destroy(err=>{

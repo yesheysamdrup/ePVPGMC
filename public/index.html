@@ -100,7 +100,7 @@
 </head>
 
 <body>
-  <div class="login-container">
+  <main class="login-container">
     <h2>Welcome Back</h2>
 
     <form id="loginForm" autocomplete="on">
@@ -123,10 +123,10 @@
       <button id="loginButton" type="submit">Login</button>
       <p id="loginMessage" role="alert" aria-live="polite"></p>
     </form>
-  </div>
+  </main>
 
   <script>
-    // Use the port your server is actually listening on.
+    // Change this if your backend is hosted elsewhere.
     const API_URL = "http://localhost:3000";
 
     const loginForm = document.getElementById("loginForm");
@@ -147,11 +147,10 @@
       try {
         const response = await fetch(`${API_URL}/login`, {
           method: "POST",
+          credentials: "include",
           headers: {
             "Content-Type": "application/json"
           },
-          // "user" preserves your existing form's field name.
-          // "username" supports the backend example that expects username.
           body: JSON.stringify({
             user,
             username: user,
@@ -163,55 +162,34 @@
 
         if (!response.ok) {
           throw new Error(
-            (result && result.message) || "Invalid login credentials or server error."
+            result?.message || `Login failed (HTTP ${response.status}).`
           );
         }
 
-        if (!result || typeof result !== "object") {
-          throw new Error("Unexpected server response.");
-        }
-
-        /*
-         * The JWT backend example returns:
-         * { status: "success", token: "..." }
-         *
-         * This also accepts { success: true, token: "..." } in case your
-         * existing backend uses the success property.
-         */
-        const token = result.token;
-
-        if (!token) {
+        if (!result || typeof result !== "object" || !result.token) {
           throw new Error(
-            result.message ||
-            "Login succeeded, but the server did not return a token. Check the /login response."
+            result?.message || "The server did not return a login token."
           );
         }
 
-        // Save the JWT for authenticated API requests.
-        localStorage.setItem("token", token);
+        localStorage.setItem("token", result.token);
 
-        // Preserve your existing user-level behavior.
         const userlevel = result.userlevel;
 
         if (userlevel !== undefined && userlevel !== null) {
           localStorage.setItem("userlevel", String(userlevel));
         }
 
-        // Keep the existing redirects.
-        if (Number(userlevel) === 1) {
-          window.location.href = "main.html";
-        } else if (Number(userlevel) === 2) {
-          window.location.href = "mainu2.html";
-        } else if (Number(userlevel) === 3) {
-          window.location.href = "mainu3.html";
-        } else if (Number(userlevel) === 4) {
-          window.location.href = "mainu4.html";
-        } else if (Number(userlevel) === 5) {
-          window.location.href = "mainu5.html";
-        } else {
-          // Preserve the original fallback.
-          window.location.href = "main.html";
-        }
+        const destinations = {
+          1: "main.html",
+          2: "mainu2.html",
+          3: "mainu3.html",
+          4: "mainu4.html",
+          5: "mainu5.html"
+        };
+
+        window.location.href =
+          destinations[Number(userlevel)] || "main.html";
       } catch (error) {
         console.error("Login error:", error);
         loginMessage.textContent =
@@ -222,11 +200,6 @@
       }
     });
 
-    /*
-     * Call this function from a page that needs the report.
-     * Example:
-     *   const reportData = await fetchReportAll();
-     */
     async function fetchReportAll() {
       const token = localStorage.getItem("token");
 
@@ -238,7 +211,7 @@
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          "Authorization": `Bearer ${token}`
         }
       });
 
@@ -247,17 +220,17 @@
       if (!response.ok) {
         if (response.status === 401) {
           localStorage.removeItem("token");
+          localStorage.removeItem("userlevel");
         }
 
         throw new Error(
-          (reportData && reportData.message) || "Failed to fetch report."
+          reportData?.message || "Failed to fetch report."
         );
       }
 
       return reportData;
     }
 
-    // Make it available to scripts on your other pages if needed.
     window.fetchReportAll = fetchReportAll;
   </script>
 </body>
