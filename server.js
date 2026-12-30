@@ -16,13 +16,13 @@ const turf = require('@turf/turf');
 const multer = require('multer');
 const basicAuth = require('basic-auth');
 //const sharp = require('sharp');
-
-app.use(express.urlencoded({ extended: true }));
 const session = require('express-session');
 const jwt = require("jsonwebtoken");
 
 const crypto = require('crypto');
 const app = express();
+
+app.use(express.urlencoded({ extended: true }));
 
 app.use((req, res, next) => {
   console.log(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl}`);
