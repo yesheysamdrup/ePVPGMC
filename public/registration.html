@@ -106,7 +106,7 @@
 <body>
 <div class="register-container">
   <h2>Create an Account</h2>
-  <form id="registerForm" action="/register" method="POST" autocomplete="off">
+  <form id="registerForm" action="/registeruser" method="POST" autocomplete="off">
     <label for="username">Username:</label>
     <input type="text" id="username" name="username" placeholder="Enter your username" required />
 
@@ -128,15 +128,14 @@
 </div>
 
 <script>
-  document.getElementById('registerForm').addEventListener('submit', async function(e) {
+document.getElementById('registerForm').addEventListener('submit', async function (e) {
     e.preventDefault();
 
     const username = document.getElementById('username').value;
     const password = document.getElementById('password').value;
     const contact = document.getElementById('contact').value;
     const email = document.getElementById('email').value;
-    //const ulevel = 2;
-    
+
     try {
       const response = await fetch('/registeruser', {
         method: 'POST',
@@ -145,10 +144,15 @@
       });
 
       const result = await response.text();
+
+      if (!response.ok) {
+        throw new Error(result || `Request failed (${response.status})`);
+      }
+
       alert(result);
     } catch (error) {
       console.error('Registration error:', error);
-      alert('An error occurred. Please try again.');
+      alert(error.message || 'An error occurred. Please try again.');
     }
   });
 </script>
