@@ -5840,7 +5840,7 @@ app.post('/fetch-data-owner', async (req, res) => {
         // Using connection.promise() with await
         // ... (previous code)
 
-const [rows] = await connection.promise().query(
+const [rows] = await pool.query.query(
     `SELECT DISTINCT
         od.plotid,
         od.cid,
