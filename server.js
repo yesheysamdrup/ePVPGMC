@@ -471,6 +471,14 @@ app.get('/gmctreeplantation.html', isAuthenticated, (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'gmctreeplantation.html'));
 });
 
+
+// Serve the protected page
+app.get('/searchcompensationbyCIDOF.html', isAuthenticated, (req, res) => {
+  console.log(req.session);
+  res.sendFile(path.join(__dirname, 'public', 'searchcompensationbyCIDOF.html'));
+});
+
+
 //check log in 
 app.get('/api/checkLogin', (req, res) => {
   if (req.session && req.session.user) {
