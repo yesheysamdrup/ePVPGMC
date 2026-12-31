@@ -648,7 +648,7 @@ async function loginHandler(req, res) {
   }
 }
 // Register the handler as the POST /login route
-app.post("/login", loginHandler);
+app.post("/login", apiLimiter, loginHandler);
 
 //Api for register user
 app.post("/registeruser", async (req, res) => {
