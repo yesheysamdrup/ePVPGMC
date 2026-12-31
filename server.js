@@ -537,97 +537,30 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Login route
-// app.post("/login", async (req, res) => {
-//   try {
-//     console.log("Login body keys:", Object.keys(req.body || {}));
+const { rateLimit } = require('express-rate-limit');
 
-//     // Your table columns are `user`, `password`, and `userlevel`.
-//     const username = String(
-//       req.body?.username || req.body?.user || ""
-//     ).trim();
-//     const password = String(req.body?.password || "");
+const apiLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000, // 5 minutes
+  limit: 3,                // 3 requests per IP per window
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    status: 'error',
+    message: 'Too many requests. Please try again later.'
+  }
+});
 
-//     if (!username || !password) {
-//       return res.status(400).json({
-//         status: "error",
-//         message: "Username and password are required."
-//       });
-//     }
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10, // stricter limit for login attempts
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: {
+    status: 'error',
+    message: 'Too many login attempts. Please try again later.'
+  }
+});
 
-//     const [users] = await pool.execute(
-//       `SELECT id, \`user\`, \`password\`, userlevel
-//        FROM userT
-//        WHERE \`user\` = ?
-//        LIMIT 1`,
-//       [username]
-//     );
-
-//     if (users.length === 0) {
-//       return res.status(401).json({
-//         status: "error",
-//         message: "Invalid username or password."
-//       });
-//     }
-
-//     const user = users[0];
-
-//     if (!user.password) {
-//       console.error("Login failed: password is empty for account:", username);
-//       return res.status(500).json({
-//         status: "error",
-//         message: "This account does not have a configured password."
-//       });
-//     }
-
-//     const passwordMatches = await bcrypt.compare(password, user.password);
-
-//     if (!passwordMatches) {
-//       return res.status(401).json({
-//         status: "error",
-//         message: "Invalid username or password."
-//       });
-//     }
-
-//     const token = jwt.sign(
-//       {
-//         userId: user.id,
-//         username: user.user
-//       },
-//       process.env.JWT_SECRET,
-//       { expiresIn: "8h" }
-//     );
-
-//     // Preserve existing session-based functionality.
-//     req.session.user = {
-//       id: user.id,
-//       username: user.user,
-//       userlevel: user.userlevel
-//     };
-
-//     req.session.save((sessionError) => {
-//       if (sessionError) {
-//         console.error("Session save failed:", sessionError);
-//         return res.status(500).json({
-//           status: "error",
-//           message: "Login succeeded, but the session could not be saved."
-//         });
-//       }
-
-//       return res.json({
-//         status: "success",
-//         success: true,
-//         token,
-//         userlevel: user.userlevel
-//       });
-//     });
-//   } catch (err) {
-//     console.error("Login error:", err.stack || err);
-//     return res.status(500).json({
-//       status: "error",
-//       message: "Login failed. Check the server terminal for the underlying error."
-//     });
-//   }
-// });
 async function loginHandler(req, res) {
   try {
     const username = String(req.body?.username || req.body?.user || "").trim();
