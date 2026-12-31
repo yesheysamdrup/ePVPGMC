@@ -262,6 +262,20 @@ app.get('/mainu2.html',isAuthenticated, (req, res) => {
 });
 
 // Serve the protected page
+app.get('/mainu3.html',isAuthenticated, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'mainu3.html'));
+});
+
+// Serve the protected page
+app.get('/mainu4.html',isAuthenticated, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'mainu4.html'));
+});
+// Serve the protected page
+app.get('/mainu5.html',isAuthenticated, (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'mainu5.html'));
+});
+
+// Serve the protected page
 app.get('/searchcompensationbyCID.html', isAuthenticated, (req, res) => {
   console.log(req.session);
   res.sendFile(path.join(__dirname, 'public', 'searchcompensationbyCID.html'));
