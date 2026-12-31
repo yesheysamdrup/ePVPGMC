@@ -105,7 +105,9 @@
     <button type="button" id="submitBack">HOME</button>
     <script>
         // Define the API URL
-        let API_URL;
+       // let API_URL;
+        const API_URL = "http://localhost:3000";
+
         async function fetchConfig() {
             try {
                 const response = await fetch('/config');
