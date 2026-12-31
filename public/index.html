@@ -122,9 +122,19 @@
 
       <button id="loginButton" type="submit">Login</button>
       <p id="loginMessage" role="alert" aria-live="polite"></p>
+      <p id="loginMessage" role="alert" style="color: #c0392b; text-align: center;"></p>
+
     </form>
   </main>
 
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const message = params.get('message');
+
+  if (message) {
+    document.getElementById('loginMessage').textContent = message;
+  }
+</script>
   <script>
     // Change this if your backend is hosted elsewhere.
     const API_URL = "http://localhost:3000";

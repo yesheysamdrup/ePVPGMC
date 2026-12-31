@@ -217,15 +217,34 @@ function isAuthenticated(req, res, next) {
 }
 
 // Session authentication middleware for existing session-protected routes
+// function ensureAuthenticated(req, res, next) {
+//   if (req.session && req.session.user) {
+//     return next();
+//   }
+
+//   return res.status(401).json({
+//     status: "error",
+//     message: "Please log in first."
+//   });
+// }
 function ensureAuthenticated(req, res, next) {
   if (req.session && req.session.user) {
     return next();
   }
 
-  return res.status(401).json({
-    status: "error",
-    message: "Please log in first."
-  });
+  const message = 'Please log in first!';
+
+  // API requests should receive JSON; page requests should be redirected.
+  if (req.originalUrl.startsWith('/api/')) {
+    return res.status(401).json({
+      status: 'error',
+      message
+    });
+  }
+
+  return res.redirect(
+    `/index.html?message=${encodeURIComponent(message)}`
+  );
 }
 
 // Alias retained for routes that already use this middleware name.
