@@ -112,7 +112,7 @@
             try {
                 const response = await fetch('/config');
                 const data = await response.json();
-                API_URL = data.BASE_URL; // Set the global API_URL variable
+                //API_URL = data.BASE_URL; // Set the global API_URL variable
                 console.log(`API URL set to: ${API_URL}`); // Log for debugging
             } catch (error) {
                 console.error("Failed to fetch API config:", error);
