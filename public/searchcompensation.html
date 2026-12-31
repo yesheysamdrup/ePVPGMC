@@ -105,14 +105,13 @@
     <button type="button" id="submitBack">HOME</button>
     <script>
         // Define the API URL
-       // let API_URL;
-        const API_URL = "http://localhost:3000";
-
+        let API_URL;
+        
         async function fetchConfig() {
             try {
                 const response = await fetch('/config');
                 const data = await response.json();
-                //API_URL = data.BASE_URL; // Set the global API_URL variable
+                API_URL = data.BASE_URL; // Set the global API_URL variable
                 console.log(`API URL set to: ${API_URL}`); // Log for debugging
             } catch (error) {
                 console.error("Failed to fetch API config:", error);
@@ -130,6 +129,7 @@
                 }
 
                 try {
+                    
                     const response = await fetch(`${API_URL}/searchcompensation-data`, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
