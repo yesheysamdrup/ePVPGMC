@@ -177,7 +177,7 @@ function ensureAuthenticated(req, res, next) {
     return next();
   } else {
     // Redirect to login or show an error
-    //res.redirect('/index.html');
+    res.redirect('/index.html');
   }
 }
 // Authentication middleware
@@ -537,14 +537,100 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Login route
-app.post("/login", async (req, res) => {
-  try {
-    console.log("Login body keys:", Object.keys(req.body || {}));
+// app.post("/login", async (req, res) => {
+//   try {
+//     console.log("Login body keys:", Object.keys(req.body || {}));
 
-    // Your table columns are `user`, `password`, and `userlevel`.
-    const username = String(
-      req.body?.username || req.body?.user || ""
-    ).trim();
+//     // Your table columns are `user`, `password`, and `userlevel`.
+//     const username = String(
+//       req.body?.username || req.body?.user || ""
+//     ).trim();
+//     const password = String(req.body?.password || "");
+
+//     if (!username || !password) {
+//       return res.status(400).json({
+//         status: "error",
+//         message: "Username and password are required."
+//       });
+//     }
+
+//     const [users] = await pool.execute(
+//       `SELECT id, \`user\`, \`password\`, userlevel
+//        FROM userT
+//        WHERE \`user\` = ?
+//        LIMIT 1`,
+//       [username]
+//     );
+
+//     if (users.length === 0) {
+//       return res.status(401).json({
+//         status: "error",
+//         message: "Invalid username or password."
+//       });
+//     }
+
+//     const user = users[0];
+
+//     if (!user.password) {
+//       console.error("Login failed: password is empty for account:", username);
+//       return res.status(500).json({
+//         status: "error",
+//         message: "This account does not have a configured password."
+//       });
+//     }
+
+//     const passwordMatches = await bcrypt.compare(password, user.password);
+
+//     if (!passwordMatches) {
+//       return res.status(401).json({
+//         status: "error",
+//         message: "Invalid username or password."
+//       });
+//     }
+
+//     const token = jwt.sign(
+//       {
+//         userId: user.id,
+//         username: user.user
+//       },
+//       process.env.JWT_SECRET,
+//       { expiresIn: "8h" }
+//     );
+
+//     // Preserve existing session-based functionality.
+//     req.session.user = {
+//       id: user.id,
+//       username: user.user,
+//       userlevel: user.userlevel
+//     };
+
+//     req.session.save((sessionError) => {
+//       if (sessionError) {
+//         console.error("Session save failed:", sessionError);
+//         return res.status(500).json({
+//           status: "error",
+//           message: "Login succeeded, but the session could not be saved."
+//         });
+//       }
+
+//       return res.json({
+//         status: "success",
+//         success: true,
+//         token,
+//         userlevel: user.userlevel
+//       });
+//     });
+//   } catch (err) {
+//     console.error("Login error:", err.stack || err);
+//     return res.status(500).json({
+//       status: "error",
+//       message: "Login failed. Check the server terminal for the underlying error."
+//     });
+//   }
+// });
+async function loginHandler(req, res) {
+  try {
+    const username = String(req.body?.username || req.body?.user || "").trim();
     const password = String(req.body?.password || "");
 
     if (!username || !password) {
@@ -562,20 +648,13 @@ app.post("/login", async (req, res) => {
       [username]
     );
 
-    if (users.length === 0) {
+    const user = users[0];
+
+    // Keep the same response for unknown usernames and incorrect passwords.
+    if (!user || !user.password) {
       return res.status(401).json({
         status: "error",
         message: "Invalid username or password."
-      });
-    }
-
-    const user = users[0];
-
-    if (!user.password) {
-      console.error("Login failed: password is empty for account:", username);
-      return res.status(500).json({
-        status: "error",
-        message: "This account does not have a configured password."
       });
     }
 
@@ -588,6 +667,14 @@ app.post("/login", async (req, res) => {
       });
     }
 
+    if (!process.env.JWT_SECRET) {
+      console.error("JWT_SECRET is not configured.");
+      return res.status(500).json({
+        status: "error",
+        message: "Login is temporarily unavailable."
+      });
+    }
+
     const token = jwt.sign(
       {
         userId: user.id,
@@ -597,7 +684,6 @@ app.post("/login", async (req, res) => {
       { expiresIn: "8h" }
     );
 
-    // Preserve existing session-based functionality.
     req.session.user = {
       id: user.id,
       username: user.user,
@@ -609,7 +695,7 @@ app.post("/login", async (req, res) => {
         console.error("Session save failed:", sessionError);
         return res.status(500).json({
           status: "error",
-          message: "Login succeeded, but the session could not be saved."
+          message: "The session could not be saved."
         });
       }
 
@@ -621,13 +707,15 @@ app.post("/login", async (req, res) => {
       });
     });
   } catch (err) {
-    console.error("Login error:", err.stack || err);
+    console.error("Login error:", err);
     return res.status(500).json({
       status: "error",
-      message: "Login failed. Check the server terminal for the underlying error."
+      message: "Login failed."
     });
   }
-});
+}
+// Register the handler as the POST /login route
+app.post("/login", loginHandler);
 
 //Api for register user
 app.post("/registeruser", async (req, res) => {
@@ -842,97 +930,10 @@ app.get('/get-fruit-rates', (req, res) => {
   });
 });
 
-// app.post('/update-fruit-info', (req, res) => {
-//   const {
-//     cid,
-//     plotID,
-//     thram,
-//     fruitTenantCID,
-//     claimant,
-//     fruitTenantContact,
-//     fruitTenantDkacc,
-//     tag
-//   } = req.body;
-
-//   // Validate input
-//   if (!cid && !plotID && !thram) {
-//     return res.status(400).json({ status: 'error', message: 'Provide CID, Plot ID, or Thram to identify the record' });
-//   }
-
-//   const conditions = [];
-//   const values = [];
-
-//   if (cid) {
-//     conditions.push('owner_cid = ?');
-//     values.push(cid);
-//   }
-//   if (plotID) {
-//     conditions.push('fruit_plotid = ?');
-//     values.push(plotID);
-//   }
-//   if (thram) {
-//     conditions.push('thram = ?');
-//     values.push(thram);
-//   }
-
-//   const updateFields = [];
-//   const updateValues = [];
-
-//   if (typeof fruitTenantCID !== 'undefined') {
-//     updateFields.push('fruitTenantCID = ?');
-//     updateValues.push(fruitTenantCID);
-//   }
-//  if (typeof claimant !== 'undefined') {
-//     updateFields.push('claimant = ?');
-//     updateValues.push(claimant);
-//   }
-//   if (typeof fruitTenantContact !== 'undefined') {
-//     updateFields.push('fruitTenantContact = ?');
-//     updateValues.push(fruitTenantContact);
-//   }
-//   if (typeof fruitTenantDkacc !== 'undefined') {
-//     updateFields.push('fruitTenantDkacc = ?');
-//     updateValues.push(fruitTenantDkacc);
-//   }
-//  if (typeof tag !== 'undefined') {
-//     updateFields.push('scannedfileauthletter = ?');
-//     updateValues.push(tag);
-//   }
-
-
-//   if (updateFields.length === 0) {
-//     return res.status(400).json({ status: 'error', message: 'No fields to update' });
-//   }
-
-//   // Combine all parameters
-//   const allValues = [...updateValues, ...values];
-
-//   const query = `
-//     UPDATE 1phasefruits
-//     SET ${updateFields.join(', ')}
-//     WHERE ${conditions.join(' AND ')}
-//   `;
-
-//   // Debug logs
-//   console.log('SQL Query:', query);
-//   console.log('Values:', allValues);
-
-//   connection.query(query, allValues, (err, result) => {
-//     if (err) {
-//       console.error('Update error:', err);
-//       return res.status(500).json({ status: 'error', message: 'Database update error' });
-//     }
-//     // Check if rows were affected
-//     if (result.affectedRows === 0) {
-//       return res.json({ status: 'error', message: 'No matching record found' });
-//     }
-//     res.json({ status: 'success' });
-//   });
-// });
 
 //update compensation details fruits
 // POST endpoint for update/insertion
-app.post('/update-fruits', async (req, res) => {
+app.post('/update-fruits',ensureAuthenticated, async (req, res) => {
   const dataObject = req.body;
 
   console.log('Received dataObject:', dataObject);
@@ -1035,7 +1036,7 @@ app.post('/update-fruits', async (req, res) => {
 });
 
 
-app.post('/update-fruit-info', (req, res) => {
+app.post('/update-fruit-info', ensureAuthenticated,(req, res) => {
   const {
     cid,
     plotID,
@@ -1195,106 +1196,8 @@ app.post('/fetch-datafodder', (req, res) => {
     });
 });
 
-// app.post('/update-fodder-info', (req, res) => {
-//   console.log('Received body:', req.body); 
-//   const {
-//     tcid,
-//     plotID,
-//     claimant,
-//     fodderTenantContact,
-//     fodderTenantDkacc,
-//     tag
-//   } = req.body;
-
-//   // Check that at least one of the identifiers is provided
-//   if (!tcid && !plotID) {
-//     return res.status(400).json({ status: 'error', message: 'Provide CID and Plot ID to identify the record' });
-//   }
-
-//   // Build dynamic WHERE clause based on which identifier is provided
-//   let whereClause = '';
-//   const values = [];
-
-//   if (tcid) {
-//     whereClause = 'cid = ?';
-//     values.push(tcid);
-//   } 
-//   // else if (plotID) {
-//   //   whereClause = 'plotid = ?';
-//   //   values.push(plotID);
-//   // } else if (thram) {
-//   //   whereClause = 'thram = ?';
-//   //   values.push(thram);
-//   //}
-
-//   const updateFields = [];
-//   const updateValues = [];
-
-//   if (typeof tcid !== 'undefined') {
-//     updateFields.push('tcid = ?');
-//     updateValues.push(tcid);
-//   }
-//   if (typeof claimant !== 'undefined') {
-//     updateFields.push('claimant = ?');
-//     updateValues.push(claimant);
-//   }
-//   if (typeof fodderTenantContact !== 'undefined') {
-//     updateFields.push('fodderTenantContact = ?');
-//     updateValues.push(fodderTenantContact);
-//   }
-//   if (typeof fodderTenantDkacc !== 'undefined') {
-//     updateFields.push('fodderTenantDkacc = ?');
-//     updateValues.push(fodderTenantDkacc);
-//   }
-//   if (typeof tag !== 'undefined') {
-//     updateFields.push('scannedfileauthletter = ?');
-//     updateValues.push(tag);
-//   }
-
-//   if (updateFields.length === 0) {
-//     return res.status(400).json({ status: 'error', message: 'No fields to update' });
-//   }
-
-//   const sql = `
-//     UPDATE fodder
-//     SET ${updateFields.join(', ')}
-//     WHERE ${whereClause}
-//   `;
-
-//   const allValues = [...updateValues, ...values];
-
-//   // Log the SQL and parameters for debugging
-//   console.log('Executing SQL:', sql);
-//   console.log('With values:', allValues);
-
-//   // First, verify the record exists
-//   connection.query(`SELECT * FROM fodder WHERE ${whereClause}`, values, (err, rows) => {
-//     if (err) {
-//       console.error('Select error:', err);
-//       return res.status(500).json({ status: 'error', message: 'Database error during verification' });
-//     }
-
-//     if (rows.length === 0) {
-//       return res.json({ status: 'error', message: 'No matching record found' });
-//     }
-
-//     // Proceed with the update
-//     connection.query(sql, allValues, (err, result) => {
-//       if (err) {
-//         console.error('Update error:', err);
-//         return res.status(500).json({ status: 'error', message: 'Database update error' });
-//       }
-
-//       console.log('Update affected rows:', result.affectedRows);
-//       if (result.affectedRows === 0) {
-//         return res.json({ status: 'error', message: 'No rows updated' });
-//       }
-
-//       return res.json({ status: 'success' });
-//     });
-//   });
-// });
-app.post('/update-fodder-info', (req, res) => {
+//api update fodder
+app.post('/update-fodder-info', ensureAuthenticated,(req, res) => {
   console.log('Received body:', req.body); 
   const {
     tcid,
@@ -1439,91 +1342,8 @@ app.get('/get-fodder-by-plotid', (req, res) => {
   });
 });
 
-// Update record
-// app.post('/update-fodder', (req, res) => {
-
-//   //console.log('CID:', cid,tcid);
-//   const {
-//     tcid,
-//     plotid,
-//     claimant,
-//     fodderType,
-//     fodderArea,
-//     fodderCount,
-//     ownerortenant,
-//     fodderTcontact,
-//     fodderOwnerdkacc,
-//     fodderTdkacc
-//   } = req.body;
-
-//   if (!tcid) {
-//     return res.json({ status: 'error', message: 'Record CID / PlotID is required' });
-//   }
-
-//   const updateFields = [];
-//   const updateValues = [];
-
-//   if (tcid !== undefined) {
-//     updateFields.push('tcid = ?');
-//     updateValues.push(tcid);
-//   }
-//   if (plotid !== undefined) {
-//     updateFields.push('plotid = ?');
-//     updateValues.push(plotid);
-//   }
-
-//   if (claimant !== undefined) {
-//     updateFields.push('claimant = ?');
-//     updateValues.push(claimant);
-//   }
-//   if (fodderType !== undefined) {
-//     updateFields.push('fodderType = ?');
-//     updateValues.push(fodderType);
-//   }
-//   if (fodderArea !== undefined) {
-//     updateFields.push('fodderArea = ?');
-//     updateValues.push(fodderArea);
-//   }
-//   if (fodderCount !== undefined) {
-//     updateFields.push('fodderCount = ?');
-//     updateValues.push(fodderCount);
-//   }
-//   if (ownerortenant !== undefined) {
-//     updateFields.push('ownerortenant = ?');
-//     updateValues.push(ownerortenant);
-//   }
-//   if (fodderTcontact !== undefined) {
-//     updateFields.push('fodderTcontact = ?');
-//     updateValues.push(fodderTcontact);
-//   }
-//   if (fodderOwnerdkacc !== undefined) {
-//     updateFields.push('fodderOwnerdkacc = ?');
-//     updateValues.push(fodderOwnerdkacc);
-//   }
-//   if (fodderTdkacc !== undefined) {
-//     updateFields.push('fodderTdkacc = ?');
-//     updateValues.push(fodderTdkacc);
-//   }
-
-//   if (updateFields.length === 0) {
-//     return res.json({ status: 'error', message: 'No fields to update' });
-//   }
-
-//   const sql = `UPDATE fodder SET ${updateFields.join(', ')} WHERE tcid = ?`;
-//   const params = [...updateValues, tcid];
-
-//   connection.query(sql, params, (err, result) => {
-//     if (err) {
-//       console.error('Update error:', err);
-//       return res.json({ status: 'error', message: 'Database update error' });
-//     }
-//     if (result.affectedRows === 0) {
-//       return res.json({ status: 'error', message: 'No record updated' });
-//     }
-//     res.json({ status: 'success', message: 'Record updated successfully' });
-//   });
-// });
-app.post('/update-fodder1', (req, res) => {
+//Api fodder 1 
+app.post('/update-fodder1', ensureAuthenticated,(req, res) => {
   const {
     tcid,
     plotid,
@@ -1713,7 +1533,7 @@ app.post('/fetch-datatree', (req, res) => {
         });
     });
 });
-app.post('/update-tree-info', (req, res) => {
+app.post('/update-tree-info',ensureAuthenticated, (req, res) => {
     console.log('Received body:', req.body); 
   const {
     cid,
@@ -1854,7 +1674,7 @@ app.post('/fetch-datastructure', (req, res) => {
         });
     });
 });
-app.post('/update-structure-info', (req, res) => {
+app.post('/update-structure-info',ensureAuthenticated, (req, res) => {
   console.log('Received body:', req.body);
 
   const {
@@ -2006,7 +1826,7 @@ app.post('/fetch-datatenant', (req, res) => {
     });
 });
 
-app.post('/update-tenant-info', (req, res) => {
+app.post('/update-tenant-info', ensureAuthenticated,(req, res) => {
   console.log('Received body:', req.body); 
   const {
     CID,
@@ -2173,7 +1993,7 @@ app.get('/structures', (req, res) => {
 //------------------------------
 // Endpoint to update structure
 //------------------------------
-app.put('/update-structure/:id', async (req, res) => {
+app.put('/update-structure/:id', ensureAuthenticated,async (req, res) => {
     const sid = req.params.id;
     const { plotid, dk,contact,loc,structurename, sdes, structuretype, photo, enu } = req.body;
 
@@ -2223,7 +2043,7 @@ app.post('/searchgeneral-data', async (req, res) => {
 //---------------------------------------------------------------
 // Route to submit data for General HOuseHold Info
 //---------------------------------------------------------------
-app.post('/submit-general-household', async (req, res) => {
+app.post('/submit-general-household',ensureAuthenticated, async (req, res) => {
     console.log("Received Data:", req.body); // Log the request payload
 
     const { cid, ownerName, plotID, contact, altpl, dzongkhagPreference, rssamepl, dzongkhagPreference1, rentsup, transsup, studentaff, wetdry, conzone, team } = req.body;
@@ -2282,7 +2102,7 @@ app.post('/searchcompensation-data', async (req, res) => {
 //---------------------------------------------------------------
 // Route to submit data for compensation
 //---------------------------------------------------------------
-app.post('/submit-compensation', async (req, res) => {
+app.post('/submit-compensation', ensureAuthenticated,async (req, res) => {
     console.log("Received Data:", req.body); // Log the request payload
     const { plotID, ct, hybridoption, doul, dzongkhagPreference, subAd, entirepor, team } = req.body;
     console.log("Parsed Values:", plotID, ct, hybridoption, doul, dzongkhagPreference, subAd, entirepor, team);
@@ -2343,7 +2163,7 @@ app.post('/searchtenant-data', async (req, res) => {
 //---------------------------------------------------------------
 // Route to submit data for tenant Info
 //---------------------------------------------------------------
-app.post('/submit-tenant', async (req, res) => {
+app.post('/submit-tenant', ensureAuthenticated,async (req, res) => {
     console.log("Received Data:", req.body); // Log the request payload
 
     const { cid, name, plotID, contact, dkaccount,altpl, dzongkhagPreference, rssamepl, rentsup, transsup, nopeople, studentaff, agincome, liveincome, busincome, rentingyear, monthlyrent,enumerator, enumeratorC ,team } = req.body;
@@ -2371,7 +2191,7 @@ app.post('/submit-tenant', async (req, res) => {
 //---------------------------------------------------------------
 // Route to submit data for Land Info parcelbased
 //---------------------------------------------------------------
-app.post('/submit-pbland', async (req, res) => {
+app.post('/submit-pbland', ensureAuthenticated,async (req, res) => {
     console.log("Received Data:", req.body); // Log the request payload
 
     const { plotID, fallow, road, water, soil, topo, value, busi, landact, othercrops, year, emp, busiin, owntenant, cid, team } = req.body;
@@ -2401,7 +2221,7 @@ app.post('/submit-pbland', async (req, res) => {
 //---------------------------------------------------------------
 // Route to submit data for Crops Info parcelbased
 //---------------------------------------------------------------
-app.post('/submit-pbcrops', async (req, res) => {
+app.post('/submit-pbcrops',ensureAuthenticated, async (req, res) => {
     console.log("Received Data:", req.body); // Log the request payload
 
     const { plotID, croptype, cropo, areacul, annualincome, ot, tcid,tcontact,tdkacc, avpro, pro, rate, amt, team } = req.body;
@@ -2473,197 +2293,11 @@ app.get('/fetch-cropsdetails/:cid', async (req, res) => {
     }
 });
 
-//update and upload crops
-// Set up multer storage
-// Your route to handle updating crop CID with file uploads
-// Create upload directory if it doesn't exist
-const uploadPath = 'uploads/crops/';
-fs.mkdirSync(uploadPath, { recursive: true });
-
-// Configure multer storage
-// const storage1 = multer.diskStorage({
-//   destination: (req, file, cb) => {
-//     cb(null, uploadPath);
-//   },
-//   filename: (req, file, cb) => {
-//     const cid = req.body.cid;
-//     const ext = path.extname(file.originalname);
-//     let filename = '';
-
-//     // if (file.fieldname === 'scannedDoc1') {
-//     //   filename = `${cid}_auth_letter${ext}`;
-//     // } else if (file.fieldname === 'scannedDoc2') {
-//     //   filename = `${cid}_affidavit${ext}`;
-//     // } else {
-//     //   filename = `${cid}_unknown${ext}`;
-//     // }
-
-//     cb(null, filename);
-//   }
-// });
-
-// // Initialize multer upload before route
-// const upload1 = multer({ storage: storage1 });
-
-// // Your route to handle updating crop CID with file uploads
-// app.post('/update-crop-cid', upload1.fields([
-//   { name: 'scannedDoc1', maxCount: 1 },
-//   { name: 'scannedDoc2', maxCount: 1 }
-// ]), (req, res) => {
-//   const { cid, CropsTenantCID, CropsTenantContact, CropsTenantDkacc } = req.body;
-//   const files = req.files;
-
-//   const filePaths = {};
-//   if (files['scannedDoc1']) {
-//     filePaths.authLetter = files['scannedDoc1'][0].path;
-//   }
-//   if (files['scannedDoc2']) {
-//     filePaths.affidavit = files['scannedDoc2'][0].path;
-//   }
-
-//   const sql = `
-//     UPDATE 1phasecrops
-//     SET CropTenantCID=?, contact=?, dkaccount=?, scannedfileauthletter=?, scannedfileAff=?
-//     WHERE cid=?
-//   `;
-//   const params = [
-//     CropsTenantCID,
-//     CropsTenantContact,
-//     CropsTenantDkacc,
-//     filePaths.authLetter || null,
-//     filePaths.affidavit || null,
-//     cid
-//   ];
-
-//   connection.query(sql, params, (err, results) => {
-//     if (err) {
-//       console.error('DB error:', err);
-//       return res.status(500).json({ error: 'Database error' });
-//     }
-//     if (results.affectedRows === 0) {
-//       return res.status(404).json({ error: 'CID not found' });
-//     }
-//     res.json({ message: 'Record updated successfully' });
-//   });
-// });
-
-
-
-//update fruits
-// app.post('/update-fruit-cid', (req, res) => {
-//     const { cid, FruitTenantCID, FruitTenantContact, FruitTenantDkacc } = req.body;
-
-//     if (!cid) {
-//         return res.status(400).json({ error: 'CID is required' });
-//     }
-
-//     const sql = `
-//         UPDATE 1phasefruits
-//         SET FruitTenantCID=?, FruitTenantContact=?, fruitTenantDkacc=?, scannedfileauthletter=?,scannedfileAff=? 
-//         WHERE cid=?
-//     `;
-
-//     connection.query(sql, [FruitTenantCID, FruitTenantContact, FruitTenantDkacc, cid], (err, results) => {
-//         if (err) {
-//             console.error('Database error:', err);
-//             return res.status(500).json({ error: 'Database error' });
-//         }
-
-//         if (results.affectedRows === 0) {
-//             return res.status(404).json({ error: 'CID not found' });
-//         }
-
-//         res.json({ message: 'Record updated successfully' });
-//     });
-// });
-
-// const uploadPath2 = 'uploads/fruits/';
-// fs.mkdirSync(uploadPath2, { recursive: true });
-
-// // Configure multer storage
-// const storage3 = multer.diskStorage({
-//   destination: (req, file, cb) => {
-//     cb(null, uploadPath1);
-//   },
-//   filename: (req, file, cb) => {
-//     const cid = req.body.cid;
-//     const ext = path.extname(file.originalname);
-//     let filename = '';
-
-//     // if (file.fieldname === 'scannedDoc1') {
-//     //   filename = `${cid}_auth_letter${ext}`;
-//     // } else if (file.fieldname === 'scannedDoc2') {
-//     //   filename = `${cid}_affidavit${ext}`;
-//     // } else {
-//     //   filename = `${cid}_unknown${ext}`;
-//     // }
-
-//     cb(null, filename);
-//   }
-// });
-
-// // Initialize multer upload before route
-// const upload3 = multer({ storage: storage3 });
-// //const multer = require('multer');
-// //const upload3 = multer({ dest: 'uploads/' }); // configure storage as needed
-
-// app.post('/update-fruits-cid', upload3.fields([
-//   { name: 'scannedDoc1', maxCount: 1 },
-//   { name: 'scannedDoc2', maxCount: 1 }
-// ]), (req, res) => {
-//   console.log('req.files:', req.files); // debug
-//   console.log('req.body:', req.body);   // debug
-
-//   const { 
-//     cid, 
-//     FruitTenantCID, 
-//     FruitTenantContact, 
-//     FruitTenantDkacc 
-//   } = req.body;
-
-//   const files = req.files;
-
-//   const filePaths = {};
-//   if (files['scannedDoc1']) {
-//     // Save the file path
-//     filePaths.authLetter = files['scannedDoc1'][0].path;
-//   }
-//   if (files['scannedDoc2']) {
-//     filePaths.affidavit = files['scannedDoc2'][0].path;
-//   }
-
-//   const sql = `
-//     UPDATE 1phasefruits
-//     SET fruitTenantcid=?, fruitTenantcontact=?, fruitTenantdkacc=?, scannedfileauthletter=?, scannedfileAff=?
-//     WHERE cid=?
-//   `;
-//   const params = [
-//     FruitTenantCID,
-//     FruitTenantContact,
-//     FruitTenantDkacc,
-//     filePaths.authLetter || null,
-//     filePaths.affidavit || null,
-//     cid
-//   ];
-
-//   connection.query(sql, params, (err, results) => {
-//     if (err) {
-//       console.error('DB error:', err);
-//       return res.status(500).json({ error: 'Database error' });
-//     }
-//     if (results.affectedRows === 0) {
-//       return res.status(404).json({ error: 'CID not found' });
-//     }
-//     res.json({ message: 'Record updated successfully' });
-//   });
-// });
-
-
 
 //---------------------------------------------------------------
 // Route to get lastest data entered
 //---------------------------------------------------------------
-app.get('/get-latest-table-data', (req, res) => {
+app.get('/get-latest-table-data',ensureAuthenticated, (req, res) => {
     const query = 'SELECT plotID, fruitType, fruitYear FROM fruits';
 
     db.all(query, [], (err, rows) => {
@@ -2716,7 +2350,7 @@ app.post('/check-duplicate-fruit', (req, res) => {
 //---------------------------------------------------------------
 // Route to submit data for Fruits Info parcelbased
 //---------------------------------------------------------------
-app.post('/submit-pbfruits', async (req, res) => {
+app.post('/submit-pbfruits',ensureAuthenticated, async (req, res) => {
     console.log("Received Data:", req.body); // Log the request payload
 
     const { plotID, fruitname, fruito, fcount, mf, age, fbearing, annualincome, ot, tcid, claimant,tcontact, odk,tdkacc, rate, amt, enumerator, enumeratorC, team, aoi } = req.body;
@@ -2742,7 +2376,7 @@ app.post('/submit-pbfruits', async (req, res) => {
 //---------------------------------------------------------------
 // Route to submit data for New Fruits Info parcelbased
 //---------------------------------------------------------------
-app.post('/submit-pbfruitsnew', async (req, res) => {
+app.post('/submit-pbfruitsnew', ensureAuthenticated,async (req, res) => {
   console.log("Received Data:", req.body); // Log the request payload
 
   // Access the array of data objects
@@ -2857,7 +2491,7 @@ app.post('/get-scientific-name', async (req, res) => {
 //---------------------------------------------------------------
 // Route to submit data for Trees Info parcelbased
 //---------------------------------------------------------------
-app.post('/submit-pbtrees', async (req, res) => {
+app.post('/submit-pbtrees',ensureAuthenticated, async (req, res) => {
     console.log("Received Data:", req.body); // Log the request payload
     const {
       plotID,
@@ -3087,88 +2721,11 @@ app.get('/fetch-treedetails/:cid', async (req, res) => {
     }
 });
 
-// //update tree
-// const uploadPath5 = 'uploads/tree/';
-// fs.mkdirSync(uploadPath5, { recursive: true });
-
-// // Configure multer storage
-// const storage6 = multer.diskStorage({
-//   destination: (req, file, cb) => {
-//     cb(null, uploadPath5);
-//   },
-//   filename: (req, file, cb) => {
-//     const cid = req.body.cid;
-//     const ext = path.extname(file.originalname);
-//     let filename = '';
-
-//     // if (file.fieldname === 'scannedDoc1') {
-//     //   filename = `${cid}_auth_letter${ext}`;
-//     // } else if (file.fieldname === 'scannedDoc2') {
-//     //   filename = `${cid}_affidavit${ext}`;
-//     // } else {
-//     //   filename = `${cid}_unknown${ext}`;
-//     // }
-
-//     cb(null, filename);
-//   }
-// });
-// const upload6 = multer({ storage: storage6 });
-
-// app.post('/update-tree-cid', upload6.fields([
-//     { name: 'scannedDoc1', maxCount: 1 },
-//     { name: 'scannedDoc2', maxCount: 1 }
-//   ]), (req, res) => {
-//     console.log('req.files:', req.files); // debug
-//     console.log('req.body:', req.body);   // debug
-  
-//     const { 
-//       cid, 
-//       TreeTenantCID, 
-//       TreeTenantContact, 
-//       TreeTenantDkacc  
-//     } = req.body;
-  
-//     const files = req.files;
-  
-//     const filePaths = {};
-//     if (files['scannedDoc1']) {
-//       filePaths.authLetter = files['scannedDoc1'][0].path;
-//     }
-//     if (files['scannedDoc2']) {
-//       filePaths.affidavit = files['scannedDoc2'][0].path;
-//     }
-  
-//     const sql = `
-//       UPDATE 1phasetrees
-//       SET treeTenantcid=?, treeTenantcontact=?, treeTenantdkacc=?, scannedfileauthletter=?, scannedfileAff=?
-//       WHERE cid=?
-//     `;
-//     const params = [
-//       TreeTenantCID,
-//       TreeTenantContact,
-//       TreeTenantDkacc,
-//       filePaths.authLetter || null,
-//       filePaths.affidavit || null,
-//       cid
-//     ];
-  
-//     connection.query(sql, params, (err, results) => {
-//       if (err) {
-//         console.error('DB error:', err);
-//         return res.status(500).json({ error: 'Database error' });
-//       }
-//       if (results.affectedRows === 0) {
-//         return res.status(404).json({ error: 'CID not found' });
-//       }
-//       res.json({ message: 'Record updated successfully' });
-//     });
-//   });
-
 
 //---------------------------------------------------------------
 // Route to submit data for Fodder Info parcelbased
 //---------------------------------------------------------------
-app.post('/submit-pbfodder', async (req, res) => {
+app.post('/submit-pbfodder',ensureAuthenticated, async (req, res) => {
     console.log("Received Data:", req.body); // Log the request payload
     const { plotID, foddert, farea, foddercount, ot, tcid,claimant,tcontact,tdkacc, rate, amt,enumerator,enumeratorC, team,aoi } = req.body;
     console.log("Parsed Values:", plotID, foddert, farea, foddercount, ot, tcid,claimant,tcontact,tdkacc, rate, amt,enumerator,enumeratorC,team,aoi);
@@ -3251,89 +2808,11 @@ app.get('/fetch-fodderdetails/:cid', async (req, res) => {
     }
 });
 
-//Update and Upload fooder
-// const uploadPath1 = 'uploads/fodder/';
-// fs.mkdirSync(uploadPath1, { recursive: true });
-
-// // Configure multer storage
-// const storage2 = multer.diskStorage({
-//   destination: (req, file, cb) => {
-//     cb(null, uploadPath1);
-//   },
-//   filename: (req, file, cb) => {
-//     const cid = req.body.cid;
-//     const ext = path.extname(file.originalname);
-//     let filename = '';
-
-//     // if (file.fieldname === 'scannedDoc1') {
-//     //   filename = `${cid}_auth_letter${ext}`;
-//     // } else if (file.fieldname === 'scannedDoc2') {
-//     //   filename = `${cid}_affidavit${ext}`;
-//     // } else {
-//     //   filename = `${cid}_unknown${ext}`;
-//     // }
-
-//     cb(null, filename);
-//   }
-// });
-
-// // Initialize multer upload before route
-// const upload2 = multer({ storage: storage2 });
-// app.post('/update-fodder-cid', upload2.fields([
-//   { name: 'scannedDoc1', maxCount: 1 },
-//   { name: 'scannedDoc2', maxCount: 1 }
-// ]), (req, res) => {
-//   console.log('req.files:', req.files); // debug
-//   console.log('req.body:', req.body);   // debug
-
-//   // Use exact keys from req.body
-//   const { 
-//     cid, 
-//     FodderTenantCID, 
-//     FodderTenantContact, 
-//     FodderTenantDkacc 
-//   } = req.body;
-
-//   const files = req.files;
-
-//   const filePaths = {};
-//   if (files['scannedDoc1']) {
-//     filePaths.authLetter = files['scannedDoc1'][0].path;
-//   }
-//   if (files['scannedDoc2']) {
-//     filePaths.affidavit = files['scannedDoc2'][0].path;
-//   }
-
-//   const sql = `
-//     UPDATE 1phasefodder
-//     SET fodderTenantcid=?, fodderTenantcontact=?, fodderTenantdkacc=?, scannedfileauthletter=?, scannedfileAff=?
-//     WHERE cid=?
-//   `;
-//   const params = [
-//     FodderTenantCID,
-//     FodderTenantContact,
-//     FodderTenantDkacc,
-//     filePaths.authLetter || null,
-//     filePaths.affidavit || null,
-//     cid
-//   ];
-
-//   connection.query(sql, params, (err, results) => {
-//     if (err) {
-//       console.error('DB error:', err);
-//       return res.status(500).json({ error: 'Database error' });
-//     }
-//     if (results.affectedRows === 0) {
-//       return res.status(404).json({ error: 'CID not found' });
-//     }
-//     res.json({ message: 'Record updated successfully' });
-//   });
-// });
 
 //---------------------------------------------------------------
 // Route to submit data for Structure Owner Info parcelbased
 //---------------------------------------------------------------
-app.post('/submit-structureOwner', async (req, res) => {
+app.post('/submit-structureOwner',ensureAuthenticated, async (req, res) => {
     console.log("Received Data:", req.body); // Log the request payload
     const { plotID, cid, name, contact,location, noofstructure, team } = req.body;
     console.log("Parsed Values:", plotID, cid, name, contact, noofstructure, team);
@@ -3429,7 +2908,7 @@ const storage5 = multer.diskStorage({
   }
 });
 const upload5 = multer({ storage: storage5 });
-app.post('/update-structure-cid', upload5.fields([
+app.post('/update-structure-cid', ensureAuthenticated,upload5.fields([
     { name: 'scannedDoc1', maxCount: 1 },
     { name: 'scannedDoc2', maxCount: 1 }
   ]), (req, res) => {
@@ -3512,7 +2991,7 @@ const upload = multer({ storage: storage }); // Initialize multer
 
 
 // Handle form submission for structure details with photo upload
-app.post('/submit-structureDetails', upload.single('uploadphoto'), async (req, res) => {
+app.post('/submit-structureDetails',ensureAuthenticated, upload.single('uploadphoto'), async (req, res) => {
     // Check if upload was successful
     console.log("Full req.body:", req.body);
     if (!req.file) {
@@ -3604,7 +3083,7 @@ app.get('/areas/:structureId', async (req, res) => {
 
 // Endpoint to handle updating area data (This endpoint seems to refer to a global areaData array which is not defined. Likely needs to update the DB)
 // Assuming this should update the DB:
-app.put('/update-methodqcgarea/:areaNo', async (req, res) => {
+app.put('/update-methodqcgarea/:areaNo', ensureAuthenticated, async (req, res) => {
     const areaNo = parseInt(req.params.areaNo, 10);
     const { length, width, no } = req.body; // Assuming 'no' is the quantity column name
 
@@ -3803,7 +3282,7 @@ app.get('/fetch-avRSF', async (req, res) => {
 //---------------------------------------------------
 // Endpoint to submit form for QCG specification data
 //----------------------------------------------------
-app.post('/submit-specqcg', upload.none(), async (req, res) => {
+app.post('/submit-specqcg', ensureAuthenticated,upload.none(), async (req, res) => {
     console.log("Full Request Body:", req.body); // Log the full request body
 
     const { structureId, nooffloors, foundationp, ss, pw, df, wf, ff, cf, cornices, rr, ef, pf, ratethetype, dp, totarea, height, roomno, ages, yearcons,
@@ -3872,7 +3351,7 @@ app.get('/maxAreano-data', async (req, res) => {
 //--------------------------------------------------
 // Endpoint to submit form for Method QCG Areas data
 //--------------------------------------------------
-app.post('/submit-methodqcgarea', upload.none(), async (req, res) => {
+app.post('/submit-methodqcgarea',ensureAuthenticated, upload.none(), async (req, res) => {
     console.log("Full Request Body:", req.body); // Log the full request body
 
     // Since req.body is an array, loop through each item in it
@@ -4083,7 +3562,7 @@ app.put('/areas/:structureId/:areaNo', async (req, res) => {
 //--------------------------------------------
 // Endpoint to submit form for Method BoQ data
 //--------------------------------------------
-app.post('/submit-methodboq', upload.none(), async (req, res) => {
+app.post('/submit-methodboq',ensureAuthenticated, upload.none(), async (req, res) => {
     console.log("Full Request Body:", req.body); // Log the full request body
 
     // Ensure request body is an array and not empty
@@ -4238,7 +3717,7 @@ app.get('/get-methodbillofqty-data', (req, res) => {
 //--------------------------------------------------
 // Endpoint to submit form for Method BoQ adjustment data
 //--------------------------------------------------
-app.post('/submit-methodboqadj', async (req, res) => {
+app.post('/submit-methodboqadj',ensureAuthenticated, async (req, res) => {
     console.log("Received data for boq adjustment:", req.body);
 
     if (!Array.isArray(req.body) || req.body.length === 0) {
@@ -7206,7 +6685,7 @@ WHERE
 
 //Claimant Fruits New
 // Endpoint to fetch data from fruitsNew table
-app.get('/api/fruitsNewdata', (req, res) => {
+app.get('/api/fruitsNewdata',ensureAuthenticated, (req, res) => {
   const query = `
     SELECT fn.*, f.fname
     FROM fruitsNew fn
@@ -7276,7 +6755,7 @@ app.post('/fetch-fodder', (req, res) => {
   });
 });
 //Update Fodder
-app.post('/update-fodder', (req, res) => {
+app.post('/update-fodder', ensureAuthenticated,(req, res) => {
   const { tcid, claimant, fodderTcontact, fodderTDkacc, tag } = req.body;
 
   // Validate required fields
@@ -7396,54 +6875,8 @@ app.post('/fetch-fruit', (req, res) => {
     });
   });
 });
-//Update Fruits
-// app.post('/update-fruit', (req, res) => {
-//   const { fruitTenantCID, claimant, fruitTenantcontact, fruitTenantDkacct,tag } = req.body;
 
-//   // Validate required fields
-//   if (!tcid) {
-//     return res.json({ status: 'error', message: 'CID is required' });
-//   }
-
-//   // Build update object
-//   const updateData = {
-//     claimant: claimant,
-//     fruitTenantcontact: fruitTenantcontact,
-//     fruitTenantDkacct: fruitTenantDkacct,
-//     //fruitbearingcount:fruitbearingcount
-//     // Include 'tag' if needed
-//     // tag: tag
-//   };
-
-//   // Remove undefined or null or empty string values
-//   Object.keys(updateData).forEach(key => {
-//     if (updateData[key] === undefined || updateData[key] === null || updateData[key] === '') {
-//       delete updateData[key];
-//     }
-//   });
-
-//   // Ensure there's data to update
-//   if (Object.keys(updateData).length === 0) {
-//     return res.json({ status: 'error', message: 'No data provided to update' });
-//   }
-
-//   // Update query: match by CID
-//   const sql = 'UPDATE fruits SET ? WHERE fruitTenantCID = ?';
-
-//   connection.query(sql, [updateData, fruitTenantCID], (err, result) => {
-//     if (err) {
-//       console.error('Update error:', err);
-//       return res.json({ status: 'error', message: 'Database update error' });
-//     }
-
-//     if (result.affectedRows > 0) {
-//       res.json({ status: 'success', message: 'Record updated successfully' });
-//     } else {
-//       res.json({ status: 'error', message: 'No record found with the given CID' });
-//     }
-//   });
-// });
-app.post('/update-fruit', (req, res) => {
+app.post('/update-fruit', ensureAuthenticated,(req, res) => {
   const {
     fruitTenantCID,
     claimant,
@@ -7514,7 +6947,7 @@ app.post('/fetch-fruitsnew', (req, res) => {
   });
 });
 //api update fruitsnew
-app.post('/update-fruitsnew', (req, res) => {
+app.post('/update-fruitsnew', ensureAuthenticated,(req, res) => {
   const { cid, claimant, contact, dk, yr0, yr1, yr2, yr3, yr4, yr5, amount } = req.body;
 
   const updateFields = {};
@@ -7565,7 +6998,7 @@ app.post('/fetch-trees', (req, res) => {
 });
 
 // Update trees by CID
-app.post('/update-trees', (req, res) => {
+app.post('/update-trees', ensureAuthenticated,(req, res) => {
   const { cid, claimant, treeTenantContact, treeTenantDkAcc } = req.body;
 
   // Validate CID presence
@@ -7622,7 +7055,7 @@ app.get('/structure/:cid', (req, res) => {
 
 
 // Update record by CID
-app.post('/update-structure', (req, res) => {
+app.post('/update-structure',ensureAuthenticated, (req, res) => {
   const { cid, owner, contact, dkaccount } = req.body;
 
   if (!cid) {
@@ -7652,7 +7085,7 @@ app.post('/update-structure', (req, res) => {
 });
 
 // Endpoint API for GMC Land Transaction
-app.post('/submit-gmclandtrans', async (req, res) => {
+app.post('/submit-gmclandtrans',ensureAuthenticated, async (req, res) => {
   console.log('Received data:', req.body);
   try {
     const query = `
@@ -7826,7 +7259,7 @@ app.post('/fetch-verification', (req, res) => {
 
 // Endpoint to handle land verification update
 // Endpoint to handle land verification update
-app.post('/update-land-verification', (req, res) => {
+app.post('/update-land-verification',ensureAuthenticated, (req, res) => {
   const { cid, update_land_team, land_team_by, signature } = req.body;
 
   if (!cid || !update_land_team || !land_team_by || !signature) {
@@ -7854,7 +7287,7 @@ app.post('/update-land-verification', (req, res) => {
 });
 
 //end point for update final verification
-app.post('/update-land-verification-final', (req, res) => {
+app.post('/update-land-verification-final',ensureAuthenticated, (req, res) => {
   console.log('Received update request:', req.body);
   const { cid, update_approve, approve_by, signature } = req.body;
 
@@ -7895,7 +7328,7 @@ app.post('/update-land-verification-final', (req, res) => {
 //     }
 //   });
 // });
-app.get('/api/gmclandtransactions', (req, res) => {
+app.get('/api/gmclandtransactions', ensureAuthenticated, (req, res) => {
   const query = `
    SELECT *
    FROM GMCLandTransaction t
@@ -7924,7 +7357,7 @@ app.get('/api/landverification', authenticate, (req, res) => {
 
 // Handle GMC Tree issue form submission
 // Handle GMC Tree issue form submission
-app.post('/submit-gmc-tree', (req, res) => {
+app.post('/submit-gmc-tree', ensureAuthenticated,(req, res) => {
   console.log('Received /submit-gmc-tree POST request');
    console.log('Request body:', req.body); // debug
   let {
@@ -8128,7 +7561,7 @@ app.get('/getTreePhotos', (req, res) => {
 
 
   // API route to fetch data tree record all
-app.get('/api/get-tree-records', (req, res) => {
+app.get('/api/get-tree-records', ensureAuthenticated, (req, res) => {
   connection.query(`
     SELECT 
       *
@@ -8143,7 +7576,7 @@ app.get('/api/get-tree-records', (req, res) => {
 });
 
 //update geolocation by CID
-app.post('/update-geolocation', (req, res) => {
+app.post('/update-geolocation', ensureAuthenticated,(req, res) => {
   const { cid, geolocation_link } = req.body;
 
   // Validate inputs
@@ -8210,7 +7643,7 @@ app.delete('/delete-tree/:id', (req, res) => {
 
 
 // //submission tree plantation
-app.post('/submit-gmc-treeplantation', (req, res) => {
+app.post('/submit-gmc-treeplantation',ensureAuthenticated, (req, res) => {
   console.log('Received /submit-gmc-treeplantation POST request');
    console.log('Request body:', req.body); // debug
   let {
@@ -8261,7 +7694,7 @@ app.post('/submit-gmc-treeplantation', (req, res) => {
 });
 
 // Update existing tree record
-app.put('/update-gmc-tree/:treeid', (req, res) => {
+app.put('/update-gmc-tree/:treeid',ensureAuthenticated, (req, res) => {
   const treeId = req.params.treeid;
   console.log('Received update for tree ID:', treeId);
   console.log('Request body:', req.body);
@@ -8330,7 +7763,7 @@ const storageptree = multer.diskStorage({
 const uploadptree = multer({ storage: storageptree });
 
 // Handle multiple file uploads
-app.post('/submit-treephotos', uploadptree.array('uploadphoto', 10), async (req, res) => {
+app.post('/submit-treephotos',ensureAuthenticated, uploadptree.array('uploadphoto', 10), async (req, res) => {
   console.log("Full req.body:", req.body);
   console.log("Uploaded files:", req.files);
 
